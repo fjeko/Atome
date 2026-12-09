@@ -1,0 +1,120 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-22-t5-s03",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.2 – Installer, tester et déployer une solution d'infrastructure réseau › Thème 5 – Accès distant sécurisé et cryptographie",
+  "sequence": null,
+  "seance": "Le serveur SSH : installation et configuration",
+  "ordre": 3,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu installes OpenSSH côté serveur, tu règles sshd_config (port, root, mot de passe), tu redémarres le service et tu comprends l'empreinte de la clé d'hôte et known_hosts.",
+  "notions": [
+    "Installation d'OpenSSH",
+    "sshd_config",
+    "Redémarrage du service",
+    "Empreinte de la clé d'hôte",
+    "Fichier known_hosts"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-22-t5-s03-s01",
+      "titre": "Installer et lancer OpenSSH",
+      "contenu": "**SSH** donne un accès distant chiffré à un serveur. Le laboratoire « Bio-Nord » veut administrer son serveur Debian sans se déplacer.\n\n```bash\nsudo apt update\nsudo apt install openssh-server\nsystemctl status ssh\nss -tlnp | grep :22\n```\n\nLe paquet `openssh-server` installe le démon `sshd`. Sous Debian le service s'appelle `ssh`. Il écoute par défaut sur le port TCP 22. Depuis un autre poste :\n\n```bash\nssh admin@192.168.10.20\n```\n\nSi un pare-feu est actif, il faut y autoriser le port. Sans cette règle, la connexion expire.\n\nTelnet, lui, transmet identifiants et données en clair : on ne l'utilise plus. SSH chiffre toute la session.",
+      "notions": [
+        "Installation d'OpenSSH"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t5-s03-s02",
+      "titre": "Le fichier sshd_config",
+      "contenu": "La configuration du démon est dans `/etc/ssh/sshd_config`. Les directives importantes :\n\n```text\nPort 2222\nPermitRootLogin no\nPasswordAuthentication yes\nPubkeyAuthentication yes\nAllowUsers admin technicien\n```\n\n- `Port` : le port d'écoute (changer de port réduit le bruit des scans, mais ne protège pas à lui seul) ;\n- `PermitRootLogin no` : interdit la connexion directe de `root` ;\n- `PasswordAuthentication` : autorise ou non les mots de passe ;\n- `AllowUsers` : liste des seuls comptes autorisés.\n\nAprès modification, on **vérifie la syntaxe**, puis on **redémarre** :\n\n```bash\nsudo sshd -t\nsudo systemctl restart ssh\n```\n\n`sshd -t` ne répond rien si la syntaxe est correcte. Piège : redémarrer avec une erreur peut empêcher le service de repartir. Garde aussi une **session ouverte** pendant que tu testes une nouvelle connexion dans un autre terminal. Si tu changes le port, ouvre-le dans le pare-feu et connecte-toi avec `ssh -p 2222 admin@192.168.10.20`.",
+      "notions": [
+        "sshd_config",
+        "Redémarrage du service"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t5-s03-s03",
+      "titre": "Empreinte de la clé d'hôte et known_hosts",
+      "contenu": "À la première connexion, le client affiche l'empreinte de la clé du serveur :\n\n```text\nThe authenticity of host '192.168.10.20' can't be established.\nED25519 key fingerprint is SHA256:Xq3...kL0.\nAre you sure you want to continue connecting (yes/no)?\n```\n\nNe réponds pas « yes » sans réfléchir : compare cette empreinte avec celle du serveur, obtenue en passant par un canal sûr :\n\n```bash\nssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub\n```\n\nSi tu acceptes, le client mémorise la clé dans `~/.ssh/known_hosts`. Aux connexions suivantes, il vérifie que la clé n'a pas changé. Si elle diffère, tu vois :\n\n```text\nWARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!\n```\n\nCela peut venir d'une réinstallation légitime du serveur, mais aussi d'une **attaque de l'homme du milieu**. Piège : ignorer l'avertissement ou supprimer la ligne sans vérifier. On contacte l'administrateur, et seulement si le changement est confirmé on supprime l'ancienne entrée : `ssh-keygen -R 192.168.10.20`.",
+      "notions": [
+        "Empreinte de la clé d'hôte",
+        "Fichier known_hosts"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-22-t5-s03-c001",
+      "section": "libre-sisr-22-t5-s03-s01",
+      "type": "question",
+      "recto": "Quelle commande installe le serveur SSH sur Debian et sur quel port écoute-t-il par défaut ?",
+      "verso": "`sudo apt install openssh-server` ; il écoute sur le port TCP 22.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t5-s03-c002",
+      "section": "libre-sisr-22-t5-s03-s01",
+      "type": "qcm",
+      "question": "Pourquoi préfère-t-on SSH à Telnet ?",
+      "choix": [
+        "SSH est plus rapide",
+        "SSH chiffre la session, Telnet transmet identifiants et données en clair",
+        "Telnet n'existe plus sous Linux",
+        "SSH n'a pas besoin de mot de passe"
+      ],
+      "bonneReponse": 1,
+      "explication": "SSH apporte la confidentialité et l'authentification du serveur.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t5-s03-c003",
+      "section": "libre-sisr-22-t5-s03-s02",
+      "type": "exercice",
+      "enonce": "Écris les lignes de `sshd_config` pour : écoute sur le port 2222, interdire la connexion de root, et n'autoriser que les comptes `admin` et `labo`. Donne ensuite les deux commandes pour vérifier et appliquer.",
+      "etapes": [
+        "`Port 2222`",
+        "`PermitRootLogin no`",
+        "`AllowUsers admin labo`",
+        "Vérification de la syntaxe : `sudo sshd -t`",
+        "Application : `sudo systemctl restart ssh`"
+      ],
+      "reponse": "Trois directives (Port 2222, PermitRootLogin no, AllowUsers admin labo), puis `sshd -t` et `systemctl restart ssh`.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t5-s03-c004",
+      "section": "libre-sisr-22-t5-s03-s02",
+      "type": "question",
+      "recto": "Pourquoi interdire la connexion directe de root par SSH ?",
+      "verso": "Le compte root existe sur tous les systèmes : c'est la cible de toutes les attaques. Avec un compte nominatif puis `sudo`, on gagne aussi en traçabilité.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t5-s03-c005",
+      "section": "libre-sisr-22-t5-s03-s03",
+      "type": "qcm",
+      "question": "Tu vois « REMOTE HOST IDENTIFICATION HAS CHANGED » alors que personne n'a touché au serveur. Que fais-tu ?",
+      "choix": [
+        "Tu supprimes la ligne de known_hosts et tu te connectes",
+        "Tu te connectes avec l'option qui ignore les clés",
+        "Tu t'arrêtes et tu vérifies auprès de l'administrateur : ce peut être une attaque",
+        "Tu changes ton mot de passe et tu continues"
+      ],
+      "bonneReponse": 2,
+      "explication": "Une clé d'hôte inattendue peut signaler un homme du milieu : on vérifie avant d'agir.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t5-s03-c006",
+      "section": "libre-sisr-22-t5-s03-s03",
+      "type": "question",
+      "recto": "À quoi sert le fichier `~/.ssh/known_hosts` ?",
+      "verso": "Il mémorise les clés des serveurs déjà acceptés, pour détecter un changement de clé lors des connexions suivantes.",
+      "difficulte": 1
+    }
+  ]
+}

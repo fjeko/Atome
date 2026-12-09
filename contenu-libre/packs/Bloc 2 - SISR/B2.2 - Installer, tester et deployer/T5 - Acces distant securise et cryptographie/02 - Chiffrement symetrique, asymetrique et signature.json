@@ -1,0 +1,167 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-22-t5-s02",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.2 – Installer, tester et déployer une solution d'infrastructure réseau › Thème 5 – Accès distant sécurisé et cryptographie",
+  "sequence": null,
+  "seance": "Chiffrement symétrique, asymétrique et signature",
+  "ordre": 2,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu compares chiffrement symétrique et asymétrique, tu sais quelle clé sert à chiffrer, déchiffrer, signer et vérifier, et tu manipules openssl.",
+  "notions": [
+    "Algorithme public, clé secrète",
+    "Chiffrement symétrique",
+    "Nombre de clés pour N personnes",
+    "Chiffrement asymétrique",
+    "Qui chiffre avec quoi",
+    "Tailles de clés",
+    "Signature numérique",
+    "Chiffrement hybride",
+    "Autorité de certification",
+    "Certificat X.509",
+    "Chaîne de confiance"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-22-t5-s02-s01",
+      "titre": "Chiffrement symétrique",
+      "contenu": "Un algorithme de chiffrement est **public** (AES par exemple) : sa sécurité repose uniquement sur le secret de la **clé**. En **symétrique**, la même clé chiffre et déchiffre. C'est rapide, et adapté aux gros volumes.\n\nProblème : il faut partager ce secret avec le correspondant par un canal sûr. De plus, pour que **N personnes** puissent communiquer deux à deux de façon privée, il faut une clé par paire :\n\n$$\\frac{N(N-1)}{2}$$\n\nPour 10 personnes : $10 \\times 9 / 2 = 45$ clés. Pour 100 personnes : 4 950. Cela devient ingérable.\n\nAvec openssl, on chiffre un fichier avec un mot de passe (AES-256) :\n\n```bash\nopenssl enc -aes-256-cbc -pbkdf2 -salt -in resultats.txt -out resultats.enc\nopenssl enc -d -aes-256-cbc -pbkdf2 -in resultats.enc -out resultats.clair.txt\n```\n\nL'option `-pbkdf2` calcule la clé à partir du mot de passe de manière robuste. Même mot de passe et mêmes options pour déchiffrer.",
+      "notions": [
+        "Algorithme public, clé secrète",
+        "Chiffrement symétrique",
+        "Nombre de clés pour N personnes"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t5-s02-s02",
+      "titre": "Chiffrement asymétrique",
+      "contenu": "En **asymétrique**, chaque personne possède une **paire de clés** : une **clé publique**, diffusable à tous, et une **clé privée**, gardée secrète. Ce qui est chiffré avec l'une se déchiffre avec l'autre.\n\n| Besoin | On chiffre / signe avec | On déchiffre / vérifie avec |\n| --- | --- | --- |\n| Confidentialité (envoyer à Alice) | clé publique d'Alice | clé privée d'Alice |\n| Authentification / signature | clé privée de l'émetteur | clé publique de l'émetteur |\n\nPour N personnes, il suffit de **$2N$ clés** (N paires). Pour 100 personnes : 200 clés au lieu de 4 950.\n\nLes clés asymétriques sont plus longues pour une sécurité équivalente : RSA demande 2048 bits au minimum, 3072 de préférence ; une clé de 128 bits suffit en symétrique (AES-128 ou 256). Les courbes elliptiques (Ed25519) offrent la même sécurité avec des clés beaucoup plus courtes.\n\nPiège : on ne donne **jamais** sa clé privée. On diffuse uniquement la publique.",
+      "notions": [
+        "Chiffrement asymétrique",
+        "Qui chiffre avec quoi",
+        "Tailles de clés"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t5-s02-s03",
+      "titre": "Signature numérique et chiffrement hybride",
+      "contenu": "La **signature numérique** prouve qui a émis un document et qu'il n'a pas été modifié : on calcule l'empreinte du document, puis on la chiffre avec la **clé privée** de l'émetteur. Le destinataire utilise la **clé publique** pour déchiffrer la signature et compare avec l'empreinte qu'il recalcule. Si tout correspond : authentification, intégrité et non-répudiation.\n\nLe chiffrement asymétrique est lent. On utilise donc le **chiffrement hybride** : une clé symétrique aléatoire (clé de session) chiffre les données, et cette petite clé de session est chiffrée avec la clé publique du destinataire. C'est ce que font TLS et SSH.\n\nManipulations openssl :\n\n```bash\nopenssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out prive.pem\nopenssl pkey -in prive.pem -pubout -out public.pem\nopenssl dgst -sha256 -sign prive.pem -out rapport.sig rapport.pdf\nopenssl dgst -sha256 -verify public.pem -signature rapport.sig rapport.pdf\n```\n\nLa dernière commande affiche `Verified OK` si le fichier est authentique et intact. Si le fichier change d'un seul octet, elle affiche un échec.",
+      "notions": [
+        "Signature numérique",
+        "Chiffrement hybride"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t5-s02-s04",
+      "titre": "Certificats et autorité de certification",
+      "contenu": "Une clé publique seule ne dit pas à qui elle appartient. Un **certificat X.509** associe une clé publique à une identité, avec une signature d'une **autorité de certification (AC)**.\n\nUn certificat contient notamment : le **sujet** (nom du serveur ou de la personne), la **clé publique**, l'**émetteur** (l'AC), les **dates de validité**, un numéro de série et la **signature** de l'AC.\n\nLa **chaîne de confiance** : le navigateur ou le système connaît des AC racines. Le certificat d'un site est signé par une AC intermédiaire, elle-même signée par une racine. Si chaque signature est valide, le certificat est accepté. Un certificat expiré, au mauvais nom ou signé par une AC inconnue déclenche un avertissement.\n\n```bash\nopenssl x509 -in serveur.crt -noout -subject -issuer -dates\n```\n\nCette commande affiche le sujet, l'émetteur et les dates de validité.",
+      "notions": [
+        "Autorité de certification",
+        "Certificat X.509",
+        "Chaîne de confiance"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-22-t5-s02-c001",
+      "section": "libre-sisr-22-t5-s02-s01",
+      "type": "question",
+      "recto": "Combien de clés faut-il en symétrique pour que 10 personnes communiquent deux à deux en privé ?",
+      "verso": "$10 \\times 9 / 2 = 45$ clés.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t5-s02-c002",
+      "section": "libre-sisr-22-t5-s02-s01",
+      "type": "qcm",
+      "question": "Quelle est la limite principale du chiffrement symétrique ?",
+      "choix": [
+        "Il est trop lent",
+        "Il faut partager le secret en sécurité, et le nombre de clés croît vite avec le nombre de personnes",
+        "Il ne permet pas de chiffrer des fichiers",
+        "Son algorithme doit rester secret"
+      ],
+      "bonneReponse": 1,
+      "explication": "Le problème est la distribution des clés ; l'algorithme, lui, est public.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t5-s02-c003",
+      "section": "libre-sisr-22-t5-s02-s02",
+      "type": "qcm",
+      "question": "Bob souhaite transmettre un message confidentiel à Alice, en chiffrement asymétrique. Avec quelle clé chiffre-t-il ?",
+      "choix": [
+        "La clé publique d'Alice",
+        "La clé privée d'Alice",
+        "La clé privée de Bob",
+        "La clé publique de Bob"
+      ],
+      "bonneReponse": 0,
+      "explication": "Seule la clé privée d'Alice, qu'elle garde, pourra déchiffrer.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t5-s02-c004",
+      "section": "libre-sisr-22-t5-s02-s02",
+      "type": "exercice",
+      "enonce": "Une équipe de 20 personnes veut échanger des messages privés deux à deux. Calcule le nombre de clés nécessaires en symétrique, puis en asymétrique, et conclus.",
+      "etapes": [
+        "Symétrique : $N(N-1)/2 = 20 \\times 19 / 2 = 190$ clés.",
+        "Asymétrique : $2N = 40$ clés (20 paires).",
+        "Comparaison : l'asymétrique est bien plus simple à gérer."
+      ],
+      "reponse": "190 clés en symétrique, 40 en asymétrique.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t5-s02-c005",
+      "section": "libre-sisr-22-t5-s02-s03",
+      "type": "qcm",
+      "question": "Quelle clé sert à signer un document, et quelle clé à en vérifier la signature ?",
+      "choix": [
+        "On signe avec la clé publique, on vérifie avec la clé privée",
+        "On signe avec la clé privée de l'émetteur, on vérifie avec sa clé publique",
+        "On signe et on vérifie avec la clé publique du destinataire",
+        "On signe avec une empreinte seule"
+      ],
+      "bonneReponse": 1,
+      "explication": "La signature prouve que l'émetteur détient la clé privée : n'importe qui peut vérifier avec la clé publique.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t5-s02-c006",
+      "section": "libre-sisr-22-t5-s02-s03",
+      "type": "question",
+      "recto": "Pourquoi utilise-t-on le chiffrement hybride plutôt que de tout chiffrer en asymétrique ?",
+      "verso": "L'asymétrique est lent : on chiffre les données avec une clé symétrique de session, et on protège seulement cette clé avec la clé publique.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t5-s02-c007",
+      "section": "libre-sisr-22-t5-s02-s04",
+      "type": "question",
+      "recto": "À quoi sert une autorité de certification ?",
+      "verso": "Elle vérifie l'identité du demandeur et signe son certificat pour garantir que la clé publique lui appartient.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t5-s02-c008",
+      "section": "libre-sisr-22-t5-s02-s04",
+      "type": "qcm",
+      "question": "Un navigateur affiche une alerte car le certificat d'un site est expiré. Quel élément du certificat est en cause ?",
+      "choix": [
+        "Le sujet",
+        "Les dates de validité",
+        "La clé publique",
+        "Le numéro de série"
+      ],
+      "bonneReponse": 1,
+      "explication": "Les dates de validité sont vérifiées : au-delà de la date de fin, le certificat est refusé.",
+      "difficulte": 2
+    }
+  ]
+}

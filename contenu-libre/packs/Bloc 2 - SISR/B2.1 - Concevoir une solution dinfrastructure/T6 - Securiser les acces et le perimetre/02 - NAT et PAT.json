@@ -1,0 +1,170 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-21-t6-s02",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.1 – Concevoir une solution d'infrastructure réseau › Thème 6 – Sécuriser les accès et le périmètre",
+  "sequence": null,
+  "seance": "NAT et PAT",
+  "ordre": 2,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu comprends pourquoi on traduit les adresses (pénurie d'IPv4, plages privées), les trois formes de NAT (statique, dynamique, PAT) et comment publier un serveur par redirection de port.",
+  "notions": [
+    "Pénurie IPv4",
+    "Plages privées",
+    "Traduction d'adresses",
+    "NAT statique",
+    "NAT dynamique",
+    "PAT",
+    "Masquerade",
+    "Configuration NAT",
+    "ip nat inside",
+    "ip nat outside",
+    "Redirection de port",
+    "NAT de destination"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-21-t6-s02-s01",
+      "titre": "Pourquoi traduire les adresses ?",
+      "contenu": "Il n'existe qu'environ 4,3 milliards d'adresses IPv4, bien moins que d'appareils connectés. Pour économiser les adresses publiques, les réseaux locaux utilisent des **adresses privées**, non routées sur Internet :\n\n- `10.0.0.0/8`\n- `172.16.0.0/12`\n- `192.168.0.0/16`\n\nUn paquet qui sort de ton LAN avec l'adresse source `192.168.1.20` ne reviendrait jamais : Internet ne sait pas où est ce réseau privé. Le routeur de bordure remplace donc l'adresse source privée par une adresse **publique** : c'est la **traduction d'adresses** (NAT, *Network Address Translation*). Il conserve la correspondance dans une **table de traduction**, ce qui permet de renvoyer les réponses au bon poste.\n\nVocabulaire Cisco : l'adresse privée côté LAN est dite **inside local** ; son équivalent public est **inside global**.\n\nLe NAT est aussi un effet de bord pratique : les adresses internes ne sont pas visibles de l'extérieur. Mais **ce n'est pas une protection suffisante** : le NAT n'a pas vocation à filtrer, seul un pare-feu le fait (voir la séance 3).",
+      "notions": [
+        "Pénurie IPv4",
+        "Plages privées",
+        "Traduction d'adresses"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t6-s02-s02",
+      "titre": "NAT statique, dynamique et PAT",
+      "contenu": "Il existe trois façons de traduire.\n\n| Type | Principe | Cas d'usage |\n| --- | --- | --- |\n| NAT statique | 1 adresse privée ↔ 1 adresse publique, fixe | Serveur joignable de l'extérieur |\n| NAT dynamique | Un **pool** d'adresses publiques, attribuées à la demande | Peu utilisé aujourd'hui |\n| PAT (surcharge) | **Une seule** adresse publique, partagée grâce aux **ports** | Accès Internet de tout le LAN |\n\nLe **PAT** (*Port Address Translation*, appelé *masquerade* sous Linux) est le cas le plus courant. Chaque connexion sortante reçoit un **port source** différent sur l'unique adresse publique.\n\nExemple avec l'adresse publique `203.0.113.10` :\n\n| Inside local | Inside global |\n| --- | --- |\n| 192.168.1.20:50000 | 203.0.113.10:50000 |\n| 192.168.1.21:50000 | 203.0.113.10:50001 |\n\nVu d'Internet, tout le monde sort avec la **même adresse** : `203.0.113.10`. Un serveur distant ne voit jamais l'adresse privée du poste. Le PAT permet à des centaines de postes de partager une seule adresse publique.",
+      "notions": [
+        "NAT statique",
+        "NAT dynamique",
+        "PAT",
+        "Masquerade"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t6-s02-s03",
+      "titre": "Configuration de principe sur un routeur Cisco",
+      "contenu": "Sur un routeur Cisco, la configuration NAT suit toujours le même schéma : désigner les interfaces, puis dire quoi traduire.\n\n```text\nR1(config)# interface gigabitEthernet 0/0\nR1(config-if)# ip address 192.168.1.1 255.255.255.0\nR1(config-if)# ip nat inside\nR1(config-if)# exit\nR1(config)# interface gigabitEthernet 0/1\nR1(config-if)# ip address 203.0.113.10 255.255.255.0\nR1(config-if)# ip nat outside\nR1(config-if)# exit\nR1(config)# access-list 1 permit 192.168.1.0 0.0.0.255\nR1(config)# ip nat inside source list 1 interface gigabitEthernet 0/1 overload\n```\n\n- `ip nat inside` / `ip nat outside` : marquent le côté LAN et le côté Internet.\n- `access-list 1 permit 192.168.1.0 0.0.0.255` : liste des adresses **à traduire**.\n- `ip nat inside source list 1 interface g0/1 overload` : PAT. Le mot-clé `overload` active le partage de l'adresse par les ports.\n\nPour vérifier :\n\n```text\nR1# show ip nat translations\nR1# show ip nat statistics\n```\n\nSi `overload` est oublié, une seule adresse peut être utilisée à la fois : un seul poste sortirait en même temps.",
+      "notions": [
+        "Configuration NAT",
+        "ip nat inside",
+        "ip nat outside"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t6-s02-s04",
+      "titre": "Publier un serveur : redirection de port",
+      "contenu": "Un PAT laisse sortir les postes, mais empêche d'entrer : une connexion venant d'Internet ne correspond à aucune entrée de la table. Pour **publier un serveur** interne (par exemple un site web), tu crées une traduction **fixe** : c'est la redirection de port, ou **NAT de destination** (*port forwarding*, DNAT).\n\nExemple : le site web est en `192.168.1.50` et l'adresse publique est `203.0.113.10`. On veut que tout ce qui arrive sur `203.0.113.10:80` aille vers `192.168.1.50:80`.\n\n```text\nR1(config)# ip nat inside source static tcp 192.168.1.50 80 203.0.113.10 80\n```\n\nSous Linux (nftables), c'est l'équivalent d'une règle DNAT :\n\n```bash\nnft add rule ip nat prerouting iifname \"eth1\" tcp dport 80 dnat to 192.168.1.50:80\n```\n\nTu peux publier plusieurs services sur la même adresse publique en changeant les ports (par exemple 80 vers le web, 2222 vers le SSH d'un autre serveur).\n\n**Piège** : un serveur publié par redirection reste **dans le réseau interne** et est directement exposé. C'est pourquoi on préfère le placer en zone démilitarisée (séance 3).",
+      "notions": [
+        "Redirection de port",
+        "NAT de destination",
+        "NAT statique"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-21-t6-s02-c001",
+      "section": "libre-sisr-21-t6-s02-s01",
+      "type": "question",
+      "recto": "Quelles sont les trois plages d'adresses privées IPv4 ?",
+      "verso": "10.0.0.0/8, 172.16.0.0/12 et 192.168.0.0/16.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t6-s02-c002",
+      "section": "libre-sisr-21-t6-s02-s01",
+      "type": "qcm",
+      "question": "Un poste en 192.168.1.20 envoie un paquet vers Internet. Pourquoi le routeur doit-il traduire l'adresse source ?",
+      "choix": [
+        "Pour chiffrer le paquet",
+        "Parce qu'une adresse privée n'est pas routable sur Internet et la réponse ne reviendrait pas",
+        "Pour augmenter le débit",
+        "Pour changer le port de destination"
+      ],
+      "bonneReponse": 1,
+      "explication": "Internet ne route pas les adresses privées : le NAT les remplace par une adresse publique.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t6-s02-c003",
+      "section": "libre-sisr-21-t6-s02-s02",
+      "type": "question",
+      "recto": "Quelle adresse source voit un serveur Internet quand deux postes du LAN (192.168.1.20 et 192.168.1.21) naviguent derrière un PAT dont l'adresse publique est 203.0.113.10 ?",
+      "verso": "Il voit 203.0.113.10 pour les deux postes, avec des ports sources différents.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t6-s02-c004",
+      "section": "libre-sisr-21-t6-s02-s02",
+      "type": "qcm",
+      "question": "Quelle forme de NAT permet à tout un LAN de partager une seule adresse publique ?",
+      "choix": [
+        "NAT statique",
+        "NAT dynamique avec un pool de 20 adresses",
+        "PAT (surcharge, ou masquerade sous Linux)",
+        "NAT 1:1"
+      ],
+      "bonneReponse": 2,
+      "explication": "Le PAT distingue les connexions par le numéro de port, donc une seule adresse publique suffit.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t6-s02-c005",
+      "section": "libre-sisr-21-t6-s02-s03",
+      "type": "question",
+      "recto": "Quel mot-clé transforme un NAT dynamique en PAT sur un routeur Cisco ?",
+      "verso": "Le mot-clé `overload` à la fin de la commande `ip nat inside source list ... interface ... overload`.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t6-s02-c006",
+      "section": "libre-sisr-21-t6-s02-s03",
+      "type": "qcm",
+      "question": "Quelle commande permet de voir les traductions en cours sur un routeur Cisco ?",
+      "choix": [
+        "show ip route",
+        "show running-config nat",
+        "show ip nat translations",
+        "show interfaces nat"
+      ],
+      "bonneReponse": 2,
+      "explication": "`show ip nat translations` affiche la table de traduction (inside local / inside global).",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t6-s02-c007",
+      "section": "libre-sisr-21-t6-s02-s04",
+      "type": "question",
+      "recto": "Pourquoi un PAT seul ne permet-il pas à un visiteur d'Internet d'atteindre le serveur web interne ?",
+      "verso": "Il n'existe aucune entrée dans la table de traduction pour une connexion initiée de l'extérieur. Il faut une redirection de port (NAT de destination).",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t6-s02-c008",
+      "section": "libre-sisr-21-t6-s02-s04",
+      "type": "exercice",
+      "enonce": "L'adresse publique d'une association est `198.51.100.20`. Son serveur web interne est en `10.1.0.80` (port 80) et son serveur SSH d'administration est en `10.1.0.90` (port 22). Tu veux publier le web sur le port public 80 et le SSH sur le port public 2222. Écris les deux commandes Cisco de NAT statique par port.",
+      "etapes": [
+        "Pour le web : traduire `10.1.0.80` port 80 en `198.51.100.20` port 80, en TCP.",
+        "Pour le SSH : traduire `10.1.0.90` port 22 en `198.51.100.20` port 2222, en TCP."
+      ],
+      "reponse": "```text\nip nat inside source static tcp 10.1.0.80 80 198.51.100.20 80\nip nat inside source static tcp 10.1.0.90 22 198.51.100.20 2222\n```",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t6-s02-c009",
+      "section": "libre-sisr-21-t6-s02-s04",
+      "type": "question",
+      "recto": "Le NAT suffit-il à protéger un réseau interne ?",
+      "verso": "Non. Il masque les adresses mais ne filtre pas : une redirection de port expose directement un service, et le NAT n'inspecte rien. Il faut un pare-feu.",
+      "difficulte": 2
+    }
+  ]
+}

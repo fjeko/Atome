@@ -1,0 +1,150 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-21-t1-s03",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.1 – Concevoir une solution d'infrastructure réseau › Thème 1 – Câblage, architecture et sans-fil",
+  "sequence": null,
+  "seance": "Architecture hiérarchique et redondance",
+  "ordre": 3,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu étudies le modèle à trois couches (accès, distribution, cœur), sa version à deux niveaux, ainsi que la redondance et l'extensibilité.",
+  "notions": [
+    "Couche accès",
+    "Couche distribution",
+    "Couche cœur",
+    "Cœur replié",
+    "Modèle à trois niveaux",
+    "Modèle à deux niveaux",
+    "Redondance des liens",
+    "Redondance des équipements",
+    "Extensibilité"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-21-t1-s03-s01",
+      "titre": "Les trois couches",
+      "contenu": "Dans un réseau de taille moyenne ou grande, on n'empile pas les commutateurs au hasard : on les organise en **trois couches**, chacune avec un rôle précis. C'est le **modèle hiérarchique**.\n\n| Couche | Rôle | Équipements |\n| --- | --- | --- |\n| **Accès** | connecter les postes, imprimantes, points d'accès, téléphones IP | commutateurs d'étage (nombreux ports RJ45, parfois PoE) |\n| **Distribution** | rassembler les commutateurs d'accès, appliquer les règles (VLAN, filtrage, routage entre VLAN) | commutateurs de niveau 3 |\n| **Cœur** | transporter très vite le trafic entre les distributions, vers les serveurs et vers Internet | commutateurs très rapides, liens 10 Gbit/s ou plus |\n\nPour la **Cave des Coteaux de Vaurelle** : les commutateurs de chaque étage forment l'accès ; deux commutateurs au rez-de-chaussée regroupent ces étages (distribution) ; un commutateur central en salle serveur relie le tout aux serveurs et au routeur (cœur).\n\n**Pourquoi cette organisation ?**\n\n- Elle est **lisible** : chaque équipement a une place et un rôle.\n- Elle **limite l'impact des pannes** : un commutateur d'accès en panne n'affecte que son étage.\n- Elle permet de dimensionner : plus on monte, plus les liens sont rapides.\n\nLe piège : relier directement des commutateurs d'accès entre eux « pour aller plus vite ». On crée des chemins imprévus et on perd la lisibilité.",
+      "notions": [
+        "Couche accès",
+        "Couche distribution",
+        "Couche cœur"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t1-s03-s02",
+      "titre": "Cœur replié : le modèle à deux niveaux",
+      "contenu": "Un modèle à trois niveaux est utile dans un grand campus. Pour un petit site, avoir un commutateur dédié à chaque couche serait du gaspillage.\n\nOn **replie** alors le cœur dans la distribution : les mêmes commutateurs jouent les deux rôles. On obtient un modèle à **deux niveaux** (accès + cœur replié), aussi appelé *collapsed core*.\n\n| | Trois niveaux | Deux niveaux (cœur replié) |\n| --- | --- | --- |\n| Taille du site | grand campus, plusieurs bâtiments | petit à moyen site, un ou deux bâtiments |\n| Nombre d'équipements | plus nombreux | moindre |\n| Coût | plus élevé | plus faible |\n| Évolution | très souple | suffisante pour la plupart des PME |\n\nExemple : le cabinet de géomètres Tessier & Associés, avec 60 postes sur un seul site, n'a pas besoin de trois couches. Deux commutateurs de cœur-distribution reliés à quatre commutateurs d'accès suffisent.\n\n**Comment choisir ?** On regarde le nombre de postes et de bâtiments, ainsi que la croissance prévue. En cas de doute, on part du modèle à deux niveaux : on pourra ajouter une couche plus tard sans tout refaire, à condition d'avoir prévu des ports de réserve et des liens rapides.",
+      "notions": [
+        "Cœur replié",
+        "Modèle à trois niveaux",
+        "Modèle à deux niveaux"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t1-s03-s03",
+      "titre": "Redondance et extensibilité",
+      "contenu": "Un réseau doit rester disponible même si un équipement ou un câble tombe en panne. On y arrive par la **redondance** : on prévoit un chemin ou un équipement de secours.\n\n**Redondance des liens.** Chaque commutateur d'accès est relié à **deux** commutateurs de distribution, pas à un seul. Si un lien (câble coupé, port en panne) tombe, le trafic passe par l'autre. On peut aussi **regrouper plusieurs liens** physiques en un lien logique pour augmenter le débit et la tolérance aux pannes (agrégation de liens).\n\n**Redondance des équipements.** On double les équipements critiques : deux commutateurs de cœur, deux routeurs, deux alimentations. Un commutateur avec **double alimentation** continue de fonctionner si l'une des deux tombe.\n\n**Un point de vigilance.** Deux chemins entre commutateurs créent des **boucles** : sans protection, une trame de diffusion tourne indéfiniment et sature le réseau. On active alors un protocole qui bloque temporairement l'un des chemins (le Spanning Tree, vu avec la commutation).\n\n**Extensibilité.** Un réseau évolue : on prévoit dès le départ **des ports de réserve**, des **ports montants** de débit supérieur (SFP+), et de la place en baie. Ajouter un étage ou un service doit se faire sans tout reconstruire.\n\nLe piège : acheter exactement le nombre de ports nécessaires au jour J. Dès qu'on embauche, on manque de ports.",
+      "notions": [
+        "Redondance des liens",
+        "Redondance des équipements",
+        "Extensibilité"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-21-t1-s03-c001",
+      "section": "libre-sisr-21-t1-s03-s01",
+      "type": "question",
+      "recto": "Cite les trois couches du modèle hiérarchique et le rôle de la couche accès.",
+      "verso": "Accès, distribution, cœur. La couche accès connecte les équipements terminaux (postes, imprimantes, points d'accès, téléphones IP).",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t1-s03-c002",
+      "section": "libre-sisr-21-t1-s03-s01",
+      "type": "qcm",
+      "question": "Dans le modèle hiérarchique, quelle couche applique les VLAN et assure le routage entre eux ?",
+      "choix": [
+        "Accès",
+        "Distribution",
+        "Aucune, c'est le rôle du câblage",
+        "Cœur, car c'est la couche la plus rapide"
+      ],
+      "bonneReponse": 1,
+      "explication": "La distribution agrège les commutateurs d'accès et applique les règles (VLAN, routage entre VLAN, filtrage). Le cœur transporte vite, sans faire de politique.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t1-s03-c003",
+      "section": "libre-sisr-21-t1-s03-s01",
+      "type": "question",
+      "recto": "Pour quelle raison évite-t-on de relier entre eux les commutateurs d'accès ?",
+      "verso": "On perdrait la lisibilité et on créerait des chemins imprévus. Les commutateurs d'accès remontent vers la distribution, ce qui garde une structure claire et limite l'impact des pannes.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t1-s03-c004",
+      "section": "libre-sisr-21-t1-s03-s02",
+      "type": "qcm",
+      "question": "Qu'appelle-t-on « cœur replié » ?",
+      "choix": [
+        "Un cœur de réseau en fibre optique pliée",
+        "Un modèle à deux niveaux où les couches distribution et cœur sont assurées par les mêmes commutateurs",
+        "Un modèle à quatre couches",
+        "Un réseau sans commutateur de cœur"
+      ],
+      "bonneReponse": 1,
+      "explication": "Dans le cœur replié (modèle à deux niveaux), la distribution et le cœur sont fusionnés pour économiser du matériel sur un petit site.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t1-s03-c005",
+      "section": "libre-sisr-21-t1-s03-s02",
+      "type": "question",
+      "recto": "Pour un site unique de 60 postes, quel modèle choisirais-tu : trois niveaux ou deux niveaux ? Justifie.",
+      "verso": "Deux niveaux (cœur replié) : le site est petit, un cœur séparé serait du gaspillage. On pourra ajouter une couche si le site grandit.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t1-s03-c006",
+      "section": "libre-sisr-21-t1-s03-s03",
+      "type": "question",
+      "recto": "Quel est l'intérêt de relier un commutateur d'accès à deux commutateurs de distribution ?",
+      "verso": "La redondance : si un lien ou un commutateur de distribution tombe en panne, le trafic passe par l'autre chemin et le réseau reste disponible.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t1-s03-c007",
+      "section": "libre-sisr-21-t1-s03-s03",
+      "type": "qcm",
+      "question": "Deux chemins relient deux commutateurs sans protocole adapté. Quel risque principal court-on ?",
+      "choix": [
+        "Une baisse du débit de la fibre",
+        "Une boucle de commutation : les trames de diffusion tournent et saturent le réseau",
+        "Une coupure de l'alimentation électrique",
+        "Un conflit d'adresses MAC avec le routeur"
+      ],
+      "bonneReponse": 1,
+      "explication": "Les chemins redondants forment une boucle ; un protocole comme le Spanning Tree bloque un des chemins pour l'éviter.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t1-s03-c008",
+      "section": "libre-sisr-21-t1-s03-s03",
+      "type": "exercice",
+      "enonce": "Un cabinet de 40 postes installe un commutateur d'accès de 48 ports, avec 4 ports occupés par des liaisons vers d'autres équipements. Une embauche est prévue : +10 postes dans l'année. Le commutateur peut-il absorber la croissance ? Quel est le principe d'extensibilité ?",
+      "etapes": [
+        "Ports disponibles pour les postes : 48 - 4 = 44.",
+        "Besoin actuel : 40 postes, donc 44 - 40 = 4 ports libres.",
+        "Besoin futur : 40 + 10 = 50 postes, soit 6 ports de plus que les 44 disponibles.",
+        "Conclusion : il ne tient pas. Il fallait prévoir plus de ports (par exemple un second commutateur ou un modèle plus gros) dès le départ."
+      ],
+      "reponse": "Non : 50 postes futurs pour 44 ports utilisables. Il faut prévoir une marge (ports de réserve, place en baie) dès l'étude.",
+      "difficulte": 2
+    }
+  ]
+}

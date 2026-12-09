@@ -1,0 +1,203 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-22-t6-s04",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.2 – Installer, tester et déployer une solution d'infrastructure réseau › Thème 6 – Services d'infrastructure Linux et disponibilité",
+  "sequence": null,
+  "seance": "Hyperviseurs de type 1 et conteneurs",
+  "ordre": 4,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu distingues hyperviseurs de type 1 et 2, grappes de virtualisation avec migration à chaud, instantanés et sauvegardes, puis machines virtuelles et conteneurs avec les commandes Docker de base.",
+  "notions": [
+    "Hyperviseurs de type 1 et type 2",
+    "Plateforme de virtualisation en grappe",
+    "Migration à chaud et haute disponibilité",
+    "Instantanés et sauvegardes",
+    "Différence entre un conteneur et une VM",
+    "Image et conteneur",
+    "Commandes Docker de base"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-22-t6-s04-s01",
+      "titre": "Hyperviseurs de type 1 et de type 2",
+      "contenu": "La **virtualisation** permet de faire tourner plusieurs systèmes (des **machines virtuelles**, VM) sur une même machine physique. Le logiciel qui crée et gère ces VM est l'**hyperviseur**.\n\n| | Type 1 (bare metal) | Type 2 (hébergé) |\n| --- | --- | --- |\n| Installation | Directement sur le matériel | Comme une application dans un système existant (Windows, Linux) |\n| Performances | Très bonnes, peu de couches | Moindres : le système hôte s'interpose |\n| Usage | Serveurs de production | Poste de travail, tests, apprentissage |\n| Exemples | KVM/Proxmox VE, VMware ESXi, Hyper-V (rôle serveur), Xen | VirtualBox, VMware Workstation |\n\nUn hyperviseur de type 1 est le **système** de la machine : il n'y a pas d'autre OS en dessous. Proxmox VE, par exemple, est un Debian modifié avec KVM et une interface web de gestion. Un hyperviseur de type 2 est un logiciel qui s'installe sur un système existant : pratique pour essayer un serveur sur ton portable, mais ce n'est pas ce que l'on met en production.\n\nChaque VM reçoit des ressources virtuelles : processeurs, mémoire, disque (un fichier ou un volume), carte réseau reliée à un **commutateur virtuel**. Chaque VM a **son propre noyau** et son propre système d'exploitation complet.\n\nExemple fictif : l'école de langues consolide cinq vieux serveurs physiques (DHCP, DNS, fichiers, intranet, messagerie) sur **une seule machine** sous Proxmox VE avec cinq VM. Avantages : moins de matériel, moins d'électricité, sauvegardes plus simples. Inconvénient : cette machine devient un **point unique de défaillance**, d'où l'intérêt de la grappe.",
+      "notions": [
+        "Hyperviseurs de type 1 et type 2"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t6-s04-s02",
+      "titre": "Plateforme en grappe : migration à chaud et haute disponibilité",
+      "contenu": "Une **grappe** (cluster) réunit plusieurs hyperviseurs, appelés **nœuds**, gérés ensemble. Les VM peuvent s'exécuter sur l'un ou l'autre.\n\nPour cela, les nœuds partagent un **stockage commun** (SAN, NAS en NFS, Ceph...) où se trouvent les disques des VM, ainsi qu'un réseau dédié à la gestion et à la migration.\n\nDeux fonctions à distinguer :\n\n- **Migration à chaud** (live migration) : on déplace une VM **allumée** d'un nœud vers un autre, sans l'arrêter (ou avec une coupure d'une fraction de seconde). C'est une opération **planifiée** : on s'en sert pour une maintenance sur un nœud (mise à jour, changement de barrette).\n- **Haute disponibilité** (HA) de la plateforme : si un nœud **tombe en panne**, la grappe le détecte et **redémarre automatiquement** ses VM sur les nœuds restants. Il y a une interruption (le temps du redémarrage), car la mémoire de la VM était sur le nœud mort.\n\n| | Migration à chaud | HA |\n| --- | --- | --- |\n| Déclencheur | Décision de l'administrateur | Panne détectée |\n| Interruption | Quasi nulle | Redémarrage de la VM (quelques minutes) |\n| But | Maintenance sans coupure | Reprise après panne |\n\nCondition importante : une grappe a besoin de **quorum** (majorité des nœuds qui se voient) pour décider, d'où l'usage d'au moins **trois** nœuds (ou deux plus un arbitre). Avec deux nœuds seulement, une coupure du lien entre eux peut donner deux moitiés qui pensent chacune être la bonne.\n\nExemple : le réseau de jardineries héberge sa caisse centralisée sur une grappe de trois nœuds ; la nuit du changement de disque d'un nœud, ses VM sont migrées à chaud.",
+      "notions": [
+        "Plateforme de virtualisation en grappe",
+        "Migration à chaud et haute disponibilité"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t6-s04-s03",
+      "titre": "Instantanés et sauvegardes de machines virtuelles",
+      "contenu": "Deux fonctions sont souvent confondues.\n\nUn **instantané** (snapshot) enregistre l'état d'une VM à un instant donné (disque, parfois mémoire). Il est créé en quelques secondes et permet un **retour arrière rapide**, par exemple juste avant une mise à jour risquée. Mais il reste **stocké avec la VM** sur le même disque : il dépend du disque d'origine et s'accumule en espace.\n\nUne **sauvegarde** est une **copie indépendante**, placée sur un **autre support** ou un autre site. Elle protège contre la perte du stockage, une erreur humaine, un rançongiciel, un incendie.\n\n| | Instantané | Sauvegarde |\n| --- | --- | --- |\n| Emplacement | Sur le même stockage que la VM | Ailleurs (autre serveur, bande, cloud) |\n| Si le stockage meurt | Perdu avec la VM | Conservée |\n| Durée de vie | Courte (quelques jours) | Longue (rétention planifiée) |\n| Usage | Retour arrière avant intervention | Reprise après sinistre |\n\n**Piège** : garder des instantanés pendant des mois. Chaque instantané ajoute une chaîne de différences : les performances baissent, l'espace disque grossit et la suppression finale peut être longue. Un instantané n'est **jamais** une sauvegarde.\n\nExemple d'usage raisonnable : avant de mettre à jour le serveur de billetterie du festival, l'administrateur prend un instantané, applique la mise à jour, teste, puis supprime l'instantané. La sauvegarde nocturne, elle, est envoyée sur un NAS séparé.\n\nSous Proxmox, on automatise les sauvegardes complètes avec l'outil `vzdump`, planifiées dans l'interface.",
+      "notions": [
+        "Instantanés et sauvegardes"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t6-s04-s04",
+      "titre": "Conteneurs et VM : quelle différence ?",
+      "contenu": "Un **conteneur** isole une application avec ses dépendances **tout en partageant le noyau** de la machine hôte. Une VM, elle, embarque **son propre noyau** et un système complet.\n\n| | Machine virtuelle | Conteneur |\n| --- | --- | --- |\n| Noyau | Un noyau par VM | **Noyau de l'hôte partagé** |\n| Taille | Plusieurs Go | De quelques Mo à quelques centaines de Mo |\n| Démarrage | Dizaines de secondes | Moins d'une seconde |\n| Isolation | Forte (matériel virtuel) | Plus légère (isolation par le noyau) |\n| Système invité | Peut être différent de l'hôte (Windows sur Linux) | Même famille de noyau que l'hôte |\n\n**Piège classique** : croire qu'un conteneur embarque son propre noyau. Non : un conteneur Linux utilise le noyau Linux de l'hôte, il ne contient que les programmes et bibliothèques de l'application. On ne peut donc pas faire tourner nativement un conteneur Windows sur un noyau Linux.\n\nDeux mots à bien distinguer :\n\n- une **image** : modèle en lecture seule (application, bibliothèques, configuration) ;\n- un **conteneur** : une instance en cours d'exécution (ou arrêtée) créée à partir d'une image. Plusieurs conteneurs peuvent partir de la même image.\n\nCommandes **Docker** de base :\n\n```bash\ndocker pull nginx:stable                      # télécharge une image\ndocker images                                 # liste les images locales\ndocker run -d --name site -p 8080:80 nginx:stable   # crée et lance un conteneur\ndocker ps                                     # conteneurs en cours\ndocker ps -a                                  # tous les conteneurs\ndocker logs site                              # journaux du conteneur\ndocker exec -it site sh                       # ouvre un shell dedans\ndocker stop site                              # arrête\ndocker rm site                                # supprime le conteneur\n```\n\n`-p 8080:80` relie le port 8080 de l'hôte au port 80 du conteneur. Quand on supprime un conteneur, ce qui était écrit dedans disparaît, sauf si l'on a utilisé un **volume** (`-v`).\n\n**Choisir** : conteneur pour déployer vite plusieurs instances d'une même application ; VM quand il faut un autre système d'exploitation, une isolation forte, ou un service lourd avec son système complet.",
+      "notions": [
+        "Différence entre un conteneur et une VM",
+        "Image et conteneur",
+        "Commandes Docker de base"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-22-t6-s04-c001",
+      "section": "libre-sisr-22-t6-s04-s01",
+      "type": "question",
+      "recto": "Où s'installe un hyperviseur de type 1 ?",
+      "verso": "Directement sur le matériel physique, sans système d'exploitation hôte en dessous (ex. Proxmox VE, ESXi).",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t6-s04-c002",
+      "section": "libre-sisr-22-t6-s04-s01",
+      "type": "qcm",
+      "question": "Quel produit est un hyperviseur de type 2 ?",
+      "choix": [
+        "Proxmox VE",
+        "VMware ESXi",
+        "VirtualBox",
+        "Hyper-V en rôle sur Windows Server cœur"
+      ],
+      "bonneReponse": 2,
+      "explication": "VirtualBox s'exécute comme une application dans un système hôte existant. Les autres s'installent comme hyperviseurs de type 1.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t6-s04-c003",
+      "section": "libre-sisr-22-t6-s04-s02",
+      "type": "question",
+      "recto": "Quelle est la différence entre migration à chaud et haute disponibilité dans une grappe ?",
+      "verso": "La migration à chaud déplace une VM allumée à la demande de l'administrateur, sans coupure. La HA redémarre automatiquement les VM d'un nœud tombé en panne sur les nœuds restants, avec une interruption.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t6-s04-c004",
+      "section": "libre-sisr-22-t6-s04-s02",
+      "type": "qcm",
+      "question": "Un nœud d'une grappe de virtualisation tombe en panne brutalement. Que fait la HA ?",
+      "choix": [
+        "Elle migre à chaud les VM, sans aucune coupure",
+        "Elle redémarre les VM de ce nœud sur les autres nœuds",
+        "Elle restaure les VM depuis un instantané",
+        "Elle éteint la grappe pour éviter les conflits"
+      ],
+      "bonneReponse": 1,
+      "explication": "Le nœud est mort : la mémoire des VM est perdue, une migration à chaud n'est plus possible. La HA les redémarre sur d'autres nœuds, avec les disques stockés sur le stockage partagé.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t6-s04-c005",
+      "section": "libre-sisr-22-t6-s04-s02",
+      "type": "question",
+      "recto": "Pourquoi les nœuds d'une grappe partagent-ils un stockage commun ?",
+      "verso": "Pour que chaque nœud puisse accéder aux disques de n'importe quelle VM : c'est indispensable pour migrer une VM ou la redémarrer ailleurs après une panne.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t6-s04-c006",
+      "section": "libre-sisr-22-t6-s04-s03",
+      "type": "question",
+      "recto": "Pourquoi un instantané ne remplace-t-il pas une sauvegarde ?",
+      "verso": "Il est stocké avec la VM sur le même stockage : si le disque ou le serveur est perdu, l'instantané l'est aussi. Une sauvegarde est une copie indépendante sur un autre support.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t6-s04-c007",
+      "section": "libre-sisr-22-t6-s04-s03",
+      "type": "qcm",
+      "question": "Avant une mise à jour risquée d'une VM, que fais-tu pour pouvoir revenir en arrière en quelques secondes ?",
+      "choix": [
+        "Une sauvegarde sur bande uniquement",
+        "Un instantané de la VM",
+        "Une migration à chaud",
+        "Un clone sur le même nœud"
+      ],
+      "bonneReponse": 1,
+      "explication": "L'instantané permet un retour arrière très rapide. Il doit être supprimé après vérification, et ne remplace pas la sauvegarde.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t6-s04-c008",
+      "section": "libre-sisr-22-t6-s04-s03",
+      "type": "exercice",
+      "enonce": "Un administrateur garde 12 instantanés d'une VM de base de données depuis 4 mois, sans autre copie. Le disque du serveur de stockage tombe en panne. Décris ce qui est perdu et propose deux corrections de procédure.",
+      "etapes": [
+        "Les instantanés sont sur le même stockage que la VM : ils sont perdus avec elle.",
+        "Aucune sauvegarde externe : la récupération des données est impossible ou très partielle.",
+        "Corrections : planifier des sauvegardes complètes vers un support distinct, ne conserver les instantanés que quelques jours."
+      ],
+      "reponse": "Tout est perdu (VM et instantanés). Corrections : sauvegardes régulières sur un autre support/site avec test de restauration, et suppression des instantanés après intervention (durée de vie courte).",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t6-s04-c009",
+      "section": "libre-sisr-22-t6-s04-s04",
+      "type": "question",
+      "recto": "Un conteneur embarque-t-il son propre noyau ? Explique.",
+      "verso": "Non : il partage le noyau de la machine hôte. Il ne contient que l'application et ses dépendances, alors qu'une VM a son propre noyau.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t6-s04-c010",
+      "section": "libre-sisr-22-t6-s04-s04",
+      "type": "qcm",
+      "question": "Quelle commande lance en arrière-plan un conteneur nginx nommé site, accessible sur le port 8080 de l'hôte ?",
+      "choix": [
+        "docker pull -p 8080:80 nginx",
+        "docker run -d --name site -p 8080:80 nginx",
+        "docker start nginx 8080",
+        "docker exec -d site nginx:8080"
+      ],
+      "bonneReponse": 1,
+      "explication": "docker run crée et démarre le conteneur ; -d le met en arrière-plan, --name le nomme, -p 8080:80 publie le port.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t6-s04-c011",
+      "section": "libre-sisr-22-t6-s04-s04",
+      "type": "qcm",
+      "question": "Une équipe doit déployer un système Windows Server avec son propre noyau pour un test d'application ancienne, sur un hôte Linux. Quel choix est le plus adapté ?",
+      "choix": [
+        "Un conteneur Docker Linux",
+        "Une machine virtuelle",
+        "Un hôte virtuel Nginx",
+        "Un instantané"
+      ],
+      "bonneReponse": 1,
+      "explication": "Un conteneur Linux partage le noyau Linux de l'hôte : il ne peut pas exécuter Windows. Une VM embarque son propre noyau et son système.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t6-s04-c012",
+      "section": "libre-sisr-22-t6-s04-s04",
+      "type": "exercice",
+      "enonce": "Sur un serveur Docker, tu veux lancer un conteneur du site de billetterie à partir de l'image nginx:stable, nommé billetterie, publié sur le port 9090 de l'hôte, puis vérifier qu'il tourne et lire ses journaux. Écris les trois commandes.",
+      "etapes": [
+        "Lancement avec docker run -d, un nom, et la publication de port 9090 vers le port 80 du conteneur.",
+        "Vérification avec docker ps.",
+        "Lecture des journaux avec docker logs."
+      ],
+      "reponse": "```bash\ndocker run -d --name billetterie -p 9090:80 nginx:stable\ndocker ps\ndocker logs billetterie\n```",
+      "difficulte": 2
+    }
+  ]
+}

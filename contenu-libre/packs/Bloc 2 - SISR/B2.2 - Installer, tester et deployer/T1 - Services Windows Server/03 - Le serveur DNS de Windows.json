@@ -1,0 +1,161 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-22-t1-s03",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.2 – Installer, tester et déployer une solution d'infrastructure réseau › Thème 1 – Services Windows Server",
+  "sequence": null,
+  "seance": "Le serveur DNS de Windows",
+  "ordre": 3,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu installes le rôle DNS, tu crées des zones directes et inverses, tu connais les enregistrements courants et tu testes la résolution avec nslookup.",
+  "notions": [
+    "Types de zones",
+    "Zone intégrée à l'annuaire",
+    "Mise à jour dynamique sécurisée",
+    "Zone directe",
+    "Zone de recherche inversée",
+    "Enregistrements PTR",
+    "Enregistrements A, AAAA, CNAME, MX, SRV, TXT",
+    "Redirecteurs",
+    "Test avec nslookup"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-22-t1-s03-s01",
+      "titre": "Installer le DNS et comprendre les types de zones",
+      "contenu": "Une **zone** est un morceau de l'espace de noms dont le serveur est responsable. Chez une maison de santé fictive, **Val Clair**, le domaine est `valclair.lan` et le serveur DNS tourne sur le contrôleur `192.168.30.10`.\n\n```powershell\nInstall-WindowsFeature DNS -IncludeManagementTools\n```\n\n(Si tu as promu le serveur avec `-InstallDns`, c'est déjà fait.)\n\nLes types de zones :\n\n| Type | Contenu | Usage |\n| --- | --- | --- |\n| **Principale** | Copie modifiable de la zone | Le serveur fait autorité et accepte les modifications |\n| **Secondaire** | Copie en **lecture seule**, récupérée par transfert de zone | Tolérance de panne, site distant |\n| **Stub** | Seulement les enregistrements SOA, NS et colle | Savoir à qui demander une autre zone |\n\nUne zone principale peut être **intégrée à Active Directory** : elle est stockée dans l'annuaire et suit sa réplication (plus de fichier à transférer). Chaque contrôleur de domaine DNS la modifie. On choisit l'étendue de réplication (domaine, forêt).\n\nLa **mise à jour dynamique sécurisée** autorise seulement les machines **authentifiées du domaine** à créer ou modifier leurs enregistrements. Elle n'existe que sur une zone intégrée. Le mode « non sécurisé » est à éviter : n'importe quel appareil pourrait écrire dans la zone.\n\n```powershell\nAdd-DnsServerPrimaryZone -Name \"valclair.lan\" -ReplicationScope \"Domain\" -DynamicUpdate Secure\n```",
+      "notions": [
+        "Types de zones",
+        "Zone intégrée à l'annuaire",
+        "Mise à jour dynamique sécurisée"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t1-s03-s02",
+      "titre": "Zone directe et zone de recherche inversée",
+      "contenu": "La **zone directe** répond à « quelle adresse pour ce nom ? ». La **zone de recherche inversée** répond à l'inverse : « quel nom pour cette adresse ? ». Elle sert aux journaux lisibles, à certains outils de messagerie et à des diagnostics.\n\nUne zone inversée porte un nom particulier : on écrit les octets du réseau **à l'envers**, suivis de `in-addr.arpa`. Pour `192.168.30.0/24`, la zone est `30.168.192.in-addr.arpa`.\n\n```powershell\n# Zone inversée intégrée, avec mise à jour dynamique sécurisée\nAdd-DnsServerPrimaryZone -NetworkId \"192.168.30.0/24\" -ReplicationScope \"Domain\" -DynamicUpdate Secure\n```\n\nLes enregistrements de la zone inversée sont des **PTR**. Le dernier octet de l'adresse est le nom de l'enregistrement :\n\n```powershell\nAdd-DnsServerResourceRecordPtr -Name \"20\" -ZoneName \"30.168.192.in-addr.arpa\" `\n    -PtrDomainName \"imprimante.valclair.lan\"\n```\n\nIci, `192.168.30.20` est associé à `imprimante.valclair.lan`. Dans la console, un enregistrement A peut créer automatiquement le PTR associé (case « Créer un pointeur PTR associé »).\n\n**Piège** : sans zone inversée, `nslookup 192.168.30.20` affiche « Server UnKnown » : la résolution fonctionne, mais le nom du serveur DNS n'a pas pu être retrouvé.",
+      "notions": [
+        "Zone directe",
+        "Zone de recherche inversée",
+        "Enregistrements PTR"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t1-s03-s03",
+      "titre": "Les enregistrements courants",
+      "contenu": "Chaque enregistrement répond à une question précise.\n\n| Type | Rôle | Exemple |\n| --- | --- | --- |\n| **A** | Nom vers IPv4 | `srv-dc` vers 192.168.30.10 |\n| **AAAA** | Nom vers IPv6 | `srv-dc` vers `fd00:30::10` |\n| **CNAME** | Alias vers un autre nom | `intranet` vers `srv-web.valclair.lan` |\n| **MX** | Serveur de messagerie du domaine (avec priorité) | `mail.valclair.lan`, priorité 10 |\n| **PTR** | Adresse vers nom (zone inversée) | 20 vers `imprimante.valclair.lan` |\n| **SRV** | Localise un service (nom, port) | contrôleur de domaine, LDAP, Kerberos |\n| **TXT** | Texte libre (vérifications, SPF) | `v=spf1 mx -all` |\n\n```powershell\nAdd-DnsServerResourceRecordA -ZoneName \"valclair.lan\" -Name \"srv-web\" -IPv4Address 192.168.30.11\nAdd-DnsServerResourceRecordAAAA -ZoneName \"valclair.lan\" -Name \"srv-web\" -IPv6Address \"fd00:30::11\"\nAdd-DnsServerResourceRecordCName -ZoneName \"valclair.lan\" -Name \"intranet\" -HostNameAlias \"srv-web.valclair.lan\"\nAdd-DnsServerResourceRecordMX -ZoneName \"valclair.lan\" -Name \".\" -MailExchange \"mail.valclair.lan\" -Preference 10\nAdd-DnsServerResourceRecord -ZoneName \"valclair.lan\" -Name \"@\" -Txt -DescriptiveText \"v=spf1 mx -all\"\n```\n\nLes enregistrements **SRV** sont créés **automatiquement** par le service Net Logon d'un contrôleur de domaine, dans des sous-domaines comme `_msdcs` ; tu les consultes plus que tu ne les crées. Le client y lit : « pour le service `_ldap._tcp`, voici le serveur et le port ».\n\n**Piège** : un CNAME ne peut pas coexister avec un autre enregistrement du même nom, et un MX doit pointer vers un nom (A), jamais vers un CNAME.",
+      "notions": [
+        "Enregistrements A, AAAA, CNAME, MX, SRV, TXT"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t1-s03-s04",
+      "titre": "Redirecteurs et tests avec nslookup",
+      "contenu": "Un serveur DNS interne ne connaît que ses zones. Pour résoudre un nom Internet, il envoie la question à un **redirecteur** (par exemple le DNS du fournisseur d'accès ou de la box). Sans redirecteur, il utilise les serveurs racines (résolution itérative), ce qui est souvent bloqué par le pare-feu.\n\n```powershell\nAdd-DnsServerForwarder -IPAddress 203.0.113.53\nGet-DnsServerForwarder\nClear-DnsServerCache -Force        # vider le cache après un changement\n```\n\nTest client avec `nslookup` :\n\n```text\nC:\\> nslookup intranet.valclair.lan\nServeur :   srv-dc.valclair.lan\nAddress:  192.168.30.10\n\nNom :    srv-web.valclair.lan\nAddress:  192.168.30.11\nAliases:  intranet.valclair.lan\n```\n\nLecture : le serveur qui a répondu est `srv-dc` (`192.168.30.10`) ; l'alias `intranet` pointe vers `srv-web`, qui a l'adresse `192.168.30.11`. Le champ **Serveur** te dit quel DNS a répondu : c'est le premier point à vérifier.\n\nAutres outils : `nslookup 192.168.30.20` (test de la zone inversée), `ipconfig /flushdns` (cache du client), `Resolve-DnsName intranet.valclair.lan`.",
+      "notions": [
+        "Redirecteurs",
+        "Test avec nslookup"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-22-t1-s03-c001",
+      "section": "libre-sisr-22-t1-s03-s01",
+      "type": "qcm",
+      "question": "Quelle zone DNS est une copie en lecture seule obtenue par transfert depuis un serveur principal ?",
+      "choix": [
+        "Principale",
+        "Secondaire",
+        "Stub",
+        "Intégrée à l'annuaire"
+      ],
+      "bonneReponse": 1,
+      "explication": "La zone secondaire est une copie en lecture seule, alimentée par transfert de zone depuis une zone principale.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t1-s03-c002",
+      "section": "libre-sisr-22-t1-s03-s01",
+      "type": "question",
+      "recto": "Quel avantage donne l'intégration d'une zone DNS à Active Directory ?",
+      "verso": "La zone est répliquée avec l'annuaire (plusieurs serveurs peuvent la modifier) et la mise à jour dynamique sécurisée devient possible.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t1-s03-c003",
+      "section": "libre-sisr-22-t1-s03-s02",
+      "type": "exercice",
+      "enonce": "Écris le nom de la zone inversée pour le réseau 192.168.30.0/24 et la commande PowerShell qui associe 192.168.30.25 au nom `scanner.valclair.lan`.",
+      "etapes": [
+        "Les octets du réseau à l'envers : 30.168.192, suivis de `.in-addr.arpa`.",
+        "Le nom de l'enregistrement PTR est le dernier octet de l'adresse : 25.",
+        "Commande : `Add-DnsServerResourceRecordPtr -Name \"25\" -ZoneName \"30.168.192.in-addr.arpa\" -PtrDomainName \"scanner.valclair.lan\"`"
+      ],
+      "reponse": "Zone : `30.168.192.in-addr.arpa` ; enregistrement PTR : nom `25`, cible `scanner.valclair.lan`.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t1-s03-c004",
+      "section": "libre-sisr-22-t1-s03-s02",
+      "type": "qcm",
+      "question": "Quel est le nom de la zone inversée de 192.168.30.0/24 ?",
+      "choix": [
+        "192.168.30.in-addr.arpa",
+        "30.168.192.in-addr.arpa",
+        "0.30.168.192.arpa",
+        "in-addr.arpa.30.168.192"
+      ],
+      "bonneReponse": 1,
+      "explication": "Les octets du réseau sont écrits à l'envers : 30.168.192, suivis de in-addr.arpa.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t1-s03-c005",
+      "section": "libre-sisr-22-t1-s03-s03",
+      "type": "qcm",
+      "question": "Quel enregistrement permet à un poste de localiser un contrôleur de domaine ?",
+      "choix": [
+        "A",
+        "CNAME",
+        "PTR",
+        "SRV"
+      ],
+      "bonneReponse": 3,
+      "explication": "Les enregistrements SRV (par exemple _ldap._tcp.dc._msdcs) indiquent quel serveur fournit un service et sur quel port.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t1-s03-c006",
+      "section": "libre-sisr-22-t1-s03-s03",
+      "type": "question",
+      "recto": "Comment distinguer un enregistrement A d'un CNAME ?",
+      "verso": "Un enregistrement A relie un nom à une adresse IPv4. Un CNAME est un alias : il associe un nom à un autre nom, qui sera lui-même résolu.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t1-s03-c007",
+      "section": "libre-sisr-22-t1-s03-s04",
+      "type": "question",
+      "recto": "À quoi sert un redirecteur DNS ?",
+      "verso": "À transmettre les requêtes que le serveur ne sait pas résoudre (noms Internet) à un autre serveur DNS, plutôt que de passer par les serveurs racines.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t1-s03-c008",
+      "section": "libre-sisr-22-t1-s03-s04",
+      "type": "exercice",
+      "enonce": "`nslookup www.valclair.lan` renvoie : Serveur `srv-dc.valclair.lan` (192.168.30.10), Nom `srv-web.valclair.lan`, Address `192.168.30.11`, Aliases `www.valclair.lan`. Explique quel enregistrement est utilisé pour `www` et lequel pour `srv-web`, et quel serveur a répondu.",
+      "etapes": [
+        "Le DNS qui a répondu est srv-dc, à 192.168.30.10.",
+        "`www` apparaît dans Aliases : c'est donc un CNAME qui pointe vers srv-web.",
+        "`srv-web` est résolu par un enregistrement A vers 192.168.30.11."
+      ],
+      "reponse": "www est un CNAME vers srv-web (enregistrement A en 192.168.30.11), réponse du serveur 192.168.30.10.",
+      "difficulte": 2
+    }
+  ]
+}

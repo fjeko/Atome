@@ -1,0 +1,145 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-21-t6-s04",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.1 – Concevoir une solution d'infrastructure réseau › Thème 6 – Sécuriser les accès et le périmètre",
+  "sequence": null,
+  "seance": "Les VPN",
+  "ordre": 4,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu découvres le tunnel chiffré d'un VPN, la différence entre VPN site à site et accès nomade, les grandes familles de protocoles et l'intérêt de l'authentification forte.",
+  "notions": [
+    "VPN",
+    "Tunnel chiffré",
+    "Site à site",
+    "Accès nomade",
+    "IPsec",
+    "OpenVPN",
+    "WireGuard",
+    "Authentification forte",
+    "Tunnel et filtrage",
+    "Ports VPN",
+    "Bonnes pratiques"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-21-t6-s04-s01",
+      "titre": "Le principe du VPN et ses deux usages",
+      "contenu": "Un **VPN** (*Virtual Private Network*) fait passer le trafic dans un **tunnel chiffré** au travers d'un réseau non sûr (Internet) : les paquets sont encapsulés dans d'autres paquets et chiffrés. Pour les participants, tout se passe comme s'ils étaient sur le même réseau privé.\n\nDeux usages principaux :\n\n| Type | Qui est relié ? | Exemple |\n| --- | --- | --- |\n| **Site à site** | Deux réseaux entiers, via leurs routeurs/pare-feu | Siège et agence d'une société |\n| **Accès nomade** (accès distant) | Un poste isolé vers le réseau de l'entreprise | Un technicien en télétravail |\n\nDans le site à site, les postes n'ont **rien à installer** : le tunnel est géré par les équipements en bordure. Dans l'accès nomade, chaque poste utilise un **logiciel client** VPN.\n\nLe VPN apporte trois choses : **confidentialité** (chiffrement), **intégrité** (on détecte une modification) et **authentification** des extrémités.\n\nChoisis selon le besoin : relier deux sites en permanence → site à site ; permettre à des salariés mobiles de se connecter → accès nomade.",
+      "notions": [
+        "VPN",
+        "Tunnel chiffré",
+        "Site à site",
+        "Accès nomade"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t6-s04-s02",
+      "titre": "Familles de protocoles et authentification forte",
+      "contenu": "Trois grandes familles de protocoles VPN, à connaître.\n\n- **IPsec** : standard très répandu, présent dans la plupart des routeurs et pare-feu. Idéal en site à site, interopérable entre constructeurs. Plus complexe à configurer.\n- **OpenVPN** : solution open source basée sur TLS, souple, très utilisée pour l'accès nomade.\n- **WireGuard** : récent, **simple** et rapide, code court et facile à auditer ; configuration par échange de clés publiques.\n\n| Protocole | Points forts | Usage fréquent |\n| --- | --- | --- |\n| IPsec | Standard, matériel réseau | Site à site |\n| OpenVPN | Open source, flexible, TLS | Accès nomade |\n| WireGuard | Simple, performant | Site à site et nomade |\n\nUn tunnel chiffré ne protège pas si **n'importe qui** peut s'y connecter avec un mot de passe volé. On renforce avec l'**authentification forte** (ou multifacteur, MFA) : on combine au moins deux éléments parmi ce que tu **sais** (mot de passe), ce que tu **possèdes** (téléphone, clé, certificat) et ce que tu **es** (biométrie).\n\nExemple : mot de passe + code à usage unique, ou certificat installé sur le poste + mot de passe.\n\n**Piège** : confondre VPN et anonymat. Un VPN d'entreprise protège le trafic jusqu'au réseau de l'entreprise ; il ne rend pas le poste anonyme.",
+      "notions": [
+        "IPsec",
+        "OpenVPN",
+        "WireGuard",
+        "Authentification forte"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t6-s04-s03",
+      "titre": "VPN et pare-feu : bien intégrer le tunnel",
+      "contenu": "Un VPN ne remplace pas le pare-feu : il **s'y ajoute**. Le tunnel doit lui-même pouvoir s'établir, donc le pare-feu de bordure autorise le **port du protocole VPN** vers l'équipement concerné : par exemple UDP 51820 pour WireGuard (port par défaut), UDP 1194 pour OpenVPN (par défaut), UDP 500 et 4500 pour IPsec.\n\nUne fois le tunnel monté, les flux qui le traversent doivent **aussi** être filtrés avec le principe du moindre privilège. Un commercial nomade n'a pas besoin d'atteindre tout le réseau : on ne lui ouvre que l'intranet, par exemple.\n\nQuelques bonnes pratiques :\n\n- N'autoriser que les sous-réseaux nécessaires dans le tunnel, pas « tout le LAN ».\n- Utiliser des clés ou certificats **individuels** par utilisateur, révocables un par un.\n- Garder les logiciels à jour : un VPN vulnérable est une porte d'entrée directe.\n- Journaliser les connexions pour détecter les accès anormaux.\n\n**Piège** : croire qu'une fois dans le tunnel, un poste est « de confiance » : un portable nomade infecté peut ramener un logiciel malveillant dans le réseau.",
+      "notions": [
+        "Tunnel et filtrage",
+        "Ports VPN",
+        "Bonnes pratiques"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-21-t6-s04-c001",
+      "section": "libre-sisr-21-t6-s04-s01",
+      "type": "question",
+      "recto": "En quoi un VPN site à site se distingue-t-il d'un VPN d'accès nomade ?",
+      "verso": "Le site à site relie deux réseaux entiers via leurs équipements de bordure ; l'accès nomade relie un poste isolé (avec un client VPN) au réseau de l'entreprise.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t6-s04-c002",
+      "section": "libre-sisr-21-t6-s04-s01",
+      "type": "qcm",
+      "question": "Deux agences d'une association d'aide à domicile doivent partager leur réseau en permanence, sans rien installer sur les postes. Quelle solution ?",
+      "choix": [
+        "VPN d'accès nomade avec client sur chaque poste",
+        "Telnet entre les routeurs",
+        "VPN site à site entre les deux routeurs",
+        "Un simple PAT"
+      ],
+      "bonneReponse": 2,
+      "explication": "Un VPN site à site relie les réseaux via les équipements de bordure, de façon transparente pour les postes.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t6-s04-c003",
+      "section": "libre-sisr-21-t6-s04-s02",
+      "type": "question",
+      "recto": "Cite les trois familles de protocoles VPN vues dans ce cours.",
+      "verso": "IPsec, OpenVPN et WireGuard.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t6-s04-c004",
+      "section": "libre-sisr-21-t6-s04-s02",
+      "type": "qcm",
+      "question": "Pourquoi ajoute-t-on une authentification forte à un VPN d'accès nomade ?",
+      "choix": [
+        "Pour accélérer le tunnel",
+        "Pour qu'un mot de passe volé ne suffise pas à entrer dans le réseau",
+        "Pour supprimer la nécessité du chiffrement",
+        "Pour remplacer le pare-feu"
+      ],
+      "bonneReponse": 1,
+      "explication": "En combinant au moins deux facteurs, un mot de passe volé seul ne permet plus la connexion.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t6-s04-c005",
+      "section": "libre-sisr-21-t6-s04-s02",
+      "type": "exercice",
+      "enonce": "Une imprimerie de labeur veut : (a) relier son atelier et son siège, deux sites fixes, en permanence ; (b) permettre à deux commerciaux en déplacement de consulter l'intranet. Choisis le type de VPN pour chaque besoin et propose une authentification adaptée pour (b).",
+      "etapes": [
+        "Besoin (a) : deux réseaux entiers à relier, de façon permanente.",
+        "Besoin (b) : des postes isolés et mobiles.",
+        "Pour (b), imposer deux facteurs."
+      ],
+      "reponse": "(a) VPN site à site (IPsec ou WireGuard entre les routeurs). (b) VPN d'accès nomade avec client (OpenVPN ou WireGuard), avec mot de passe plus code à usage unique (authentification forte).",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t6-s04-c006",
+      "section": "libre-sisr-21-t6-s04-s03",
+      "type": "question",
+      "recto": "Pourquoi faut-il encore filtrer les flux à l'intérieur d'un VPN ?",
+      "verso": "Le tunnel ne rend pas le poste de confiance ; on applique le moindre privilège pour que l'utilisateur n'atteigne que les ressources nécessaires.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t6-s04-c007",
+      "section": "libre-sisr-21-t6-s04-s03",
+      "type": "qcm",
+      "question": "Quel port UDP est utilisé par défaut par WireGuard ?",
+      "choix": [
+        "UDP 22",
+        "UDP 53",
+        "UDP 51820",
+        "UDP 3389"
+      ],
+      "bonneReponse": 2,
+      "explication": "WireGuard écoute par défaut sur UDP 51820 ; le pare-feu doit l'autoriser pour que le tunnel s'établisse.",
+      "difficulte": 2
+    }
+  ]
+}

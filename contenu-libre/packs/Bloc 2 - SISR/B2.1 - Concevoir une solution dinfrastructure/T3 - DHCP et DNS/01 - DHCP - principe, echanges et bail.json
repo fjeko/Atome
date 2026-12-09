@@ -1,0 +1,186 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-21-t3-s01",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.1 – Concevoir une solution d'infrastructure réseau › Thème 3 – DHCP et DNS",
+  "sequence": null,
+  "seance": "DHCP : principe, échanges et bail",
+  "ordre": 1,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu comprends à quoi sert DHCP, comment un poste obtient son adresse en quatre messages, comment le bail se renouvelle, et ce qui se passe quand aucun serveur ne répond.",
+  "notions": [
+    "Rôle de DHCP",
+    "Adressage dynamique",
+    "Adressage statique",
+    "Découverte, offre, requête, accusé",
+    "Ports UDP 67 et 68",
+    "Diffusion",
+    "Bail",
+    "Renouvellement à 50 %",
+    "Renouvellement à 87,5 %",
+    "ipconfig /release et /renew",
+    "APIPA",
+    "Adresse 169.254.x.x"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-21-t3-s01-s01",
+      "titre": "À quoi sert DHCP ? Adresse dynamique ou fixe",
+      "contenu": "À la **Cave des Coteaux de Vaurelle**, 40 postes, 6 imprimantes et 15 tablettes sont reliés au réseau. Configurer à la main l'adresse IP, le masque, la passerelle et le DNS de chacun serait long et source d'erreurs (deux machines avec la même adresse, un masque oublié).\n\n**DHCP** (*Dynamic Host Configuration Protocol*) automatise cela : un **serveur DHCP** distribue aux clients, quand ils démarrent, une configuration complète :\n\n- une **adresse IP** et son **masque** ;\n- la **passerelle** par défaut ;\n- les **serveurs DNS** ;\n- éventuellement le nom de domaine et d'autres options.\n\nL'adresse est **prêtée** pour une durée limitée : c'est le **bail**. On parle d'**adressage dynamique**.\n\n**Quand faut-il fixer une adresse (adressage statique) ?** Pour les équipements que d'autres machines doivent toujours retrouver à la même adresse :\n\n- les **serveurs** (DHCP lui-même, DNS, fichiers, impression) ;\n- les **imprimantes** réseau ;\n- les **équipements réseau** (routeurs, commutateurs administrables, points d'accès).\n\nPour les postes de travail et les appareils mobiles, le dynamique est plus pratique.\n\nUne variante intermédiaire : la **réservation** (le serveur DHCP donne toujours la même adresse à une adresse MAC précise). On la voit en séance 2.\n\nLe piège : un serveur DHCP qui n'est pas lui-même en adresse fixe (il ne peut pas se donner une adresse à lui-même).",
+      "notions": [
+        "Rôle de DHCP",
+        "Adressage dynamique",
+        "Adressage statique"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t3-s01-s02",
+      "titre": "Les quatre messages d'une négociation",
+      "contenu": "Quand un poste démarre sans adresse, il ne connaît même pas l'adresse du serveur DHCP. Il va donc **crier dans le réseau** (diffusion) et la négociation se fait en **quatre messages**, souvent retenus par l'acronyme **DORA** :\n\n| Étape | Message | Émetteur | Diffusion ? | Contenu |\n| --- | --- | --- | --- | --- |\n| 1 | **Discover** (découverte) | client | oui (255.255.255.255) | « Y a-t-il un serveur DHCP ? » |\n| 2 | **Offer** (offre) | serveur | souvent oui (parfois unicast) | propose une adresse et ses options |\n| 3 | **Request** (requête) | client | oui | « J'accepte cette offre » (précise quel serveur) |\n| 4 | **Ack** (accusé) | serveur | souvent oui | confirme le bail |\n\nAu départ, le client n'a pas d'adresse : il utilise **0.0.0.0** comme adresse source dans le Discover.\n\n**Ports UDP** : le serveur écoute sur le port **67**, le client sur le port **68**. DHCP utilise donc **UDP** (pas de connexion : le client n'a pas encore d'adresse).\n\n**Pourquoi le Request est-il aussi en diffusion ?** Parce que plusieurs serveurs DHCP ont pu répondre : en diffusant sa requête, le client informe tous les serveurs de son choix. Les autres retirent leur offre.\n\nUn exemple d'échange sur le réseau de la cave :\n\n```text\nDiscover : 0.0.0.0        -> 255.255.255.255  (UDP 68 -> 67)\nOffer    : 192.168.10.2   -> client           (UDP 67 -> 68)  propose 192.168.10.45\nRequest  : 0.0.0.0        -> 255.255.255.255  (UDP 68 -> 67)  « je prends .45 »\nAck      : 192.168.10.2   -> client           (UDP 67 -> 68)  bail confirmé\n```\n\nLe piège : inverser les ports. Retiens : **67 = serveur** (S comme Serveur... ou 6-7 en haut), **68 = client**.",
+      "notions": [
+        "Découverte, offre, requête, accusé",
+        "Ports UDP 67 et 68",
+        "Diffusion"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t3-s01-s03",
+      "titre": "Le bail et son renouvellement",
+      "contenu": "L'adresse n'est pas donnée pour toujours : elle est **louée** pour une **durée de bail** (8 jours, par exemple, pour des postes fixes, quelques heures pour un Wi-Fi invité très fréquenté).\n\nTant que le client reste connecté, il **renouvelle** son bail avant expiration :\n\n- à **50 % de la durée** (mi-bail) : il demande directement au serveur d'origine (Request en unicast) de prolonger. Si le serveur répond (Ack), le bail repart pour toute sa durée ;\n- si pas de réponse, à **87,5 % de la durée** : il diffuse une requête à n'importe quel serveur ;\n- si le bail expire sans réponse, le client **abandonne l'adresse** et recommence une négociation complète.\n\nCalcul pour un bail de 8 heures :\n\n$$0{,}5 \\times 8\\,\\text{h} = 4\\,\\text{h} \\qquad 0{,}875 \\times 8\\,\\text{h} = 7\\,\\text{h}$$\n\nSous Windows, on force ces opérations avec :\n\n```powershell\nipconfig /release   # abandonne l'adresse actuelle\nipconfig /renew     # redemande une adresse au serveur\nipconfig /all       # montre le serveur DHCP et les dates du bail\n```\n\nLe piège : un bail trop court fait tourner les messages inutilement ; un bail trop long garde des adresses réservées à des machines parties (on risque d'épuiser l'étendue dans un lieu de passage comme la médiathèque).",
+      "notions": [
+        "Bail",
+        "Renouvellement à 50 %",
+        "Renouvellement à 87,5 %",
+        "ipconfig /release et /renew"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t3-s01-s04",
+      "titre": "Aucun serveur ne répond : l'adressage automatique privé",
+      "contenu": "Si un client DHCP ne reçoit **aucune offre** (serveur éteint, câble débranché, relais absent), Windows se donne lui-même une adresse dans la plage **169.254.0.0/16** (masque 255.255.255.0 selon l'implémentation). C'est l'**adressage automatique privé** (APIPA, ou *link-local*).\n\nLe client choisit une adresse au hasard dans cette plage, vérifie que personne ne l'utilise, puis la garde. **Cette adresse ne permet de parler qu'aux machines du même réseau local, également en 169.254**. Pas de passerelle : pas d'accès à Internet, pas d'accès aux autres sous-réseaux.\n\n```text\nCarte Ethernet :\n   Adresse IPv4 autoconfiguration : 169.254.37.212\n   Masque de sous-réseau . . . . : 255.255.0.0\n   Passerelle par défaut . . . . : (vide)\n```\n\n**Réflexe de diagnostic** : si un poste affiche une adresse en 169.254.x.x, c'est le signe que **DHCP n'a pas répondu**. On ne cherche pas du côté du DNS ou d'Internet, mais :\n\n1. Le câble ou le Wi-Fi est-il branché ?\n2. Le serveur DHCP est-il démarré et son étendue active ?\n3. Y a-t-il un **relais DHCP** si le serveur est dans un autre sous-réseau (séance suivante) ?\n4. L'étendue est-elle **pleine** ?\n\nLe piège : prendre une adresse 169.254 pour un problème d'Internet. C'est un problème de DHCP.",
+      "notions": [
+        "APIPA",
+        "Adresse 169.254.x.x"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-21-t3-s01-c001",
+      "section": "libre-sisr-21-t3-s01-s01",
+      "type": "question",
+      "recto": "Que distribue un serveur DHCP à un client, en plus de l'adresse IP ?",
+      "verso": "Le masque, la passerelle par défaut, les serveurs DNS, et éventuellement le nom de domaine et d'autres options.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t3-s01-c002",
+      "section": "libre-sisr-21-t3-s01-s01",
+      "type": "qcm",
+      "question": "Pour quel type d'équipement préfère-t-on une adresse IP fixe ?",
+      "choix": [
+        "Une tablette de passage",
+        "Un serveur de fichiers",
+        "Un portable de visiteur",
+        "Un smartphone"
+      ],
+      "bonneReponse": 1,
+      "explication": "Un serveur doit être joignable à une adresse stable que les autres machines connaissent. Les appareils mobiles ou de passage conviennent bien au dynamique.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t3-s01-c003",
+      "section": "libre-sisr-21-t3-s01-s02",
+      "type": "question",
+      "recto": "Dans l'ordre, quels sont les quatre messages d'une négociation DHCP ?",
+      "verso": "Discover (découverte), Offer (offre), Request (requête), Ack (accusé de réception). Les deux premiers viennent du client puis du serveur, et ainsi de suite en alternance.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t3-s01-c004",
+      "section": "libre-sisr-21-t3-s01-s02",
+      "type": "qcm",
+      "question": "Quels ports UDP utilisent le serveur et le client DHCP ?",
+      "choix": [
+        "Serveur 68, client 67",
+        "Serveur 53, client 67",
+        "Serveur 67, client 68",
+        "Serveur 80, client 68"
+      ],
+      "bonneReponse": 2,
+      "explication": "Le serveur DHCP écoute sur le port UDP 67 ; le client utilise le port UDP 68.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t3-s01-c005",
+      "section": "libre-sisr-21-t3-s01-s02",
+      "type": "exercice",
+      "enonce": "Un poste démarre sans adresse sur un réseau. Décris le premier message de la négociation : qui l'envoie, avec quelles adresses source et destination, et pourquoi en diffusion.",
+      "etapes": [
+        "C'est le client qui émet, car c'est lui qui cherche un serveur : le message s'appelle Discover.",
+        "Il n'a pas d'adresse : l'adresse source est 0.0.0.0.",
+        "Il ne connaît pas le serveur : la destination est l'adresse de diffusion 255.255.255.255.",
+        "Ports : UDP 68 (client) vers UDP 67 (serveur)."
+      ],
+      "reponse": "Discover du client : 0.0.0.0 vers 255.255.255.255, UDP 68 vers 67, en diffusion car il ne connaît ni son adresse ni le serveur.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t3-s01-c006",
+      "section": "libre-sisr-21-t3-s01-s03",
+      "type": "question",
+      "recto": "À quel moment du bail un client DHCP tente-t-il un premier renouvellement, et auprès de qui ?",
+      "verso": "À 50 % de la durée du bail, auprès du serveur qui lui a attribué l'adresse (en unicast).",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t3-s01-c007",
+      "section": "libre-sisr-21-t3-s01-s03",
+      "type": "qcm",
+      "question": "Un bail dure 24 heures. À quel moment le client tente-t-il le second renouvellement en diffusion ?",
+      "choix": [
+        "À 12 heures",
+        "À 18 heures",
+        "À 21 heures",
+        "À 24 heures"
+      ],
+      "bonneReponse": 2,
+      "explication": "87,5 % de 24 h = 21 h. À 12 h (50 %), c'est le premier renouvellement.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t3-s01-c008",
+      "section": "libre-sisr-21-t3-s01-s03",
+      "type": "question",
+      "recto": "À quoi servent les commandes ipconfig /release puis ipconfig /renew ?",
+      "verso": "/release abandonne l'adresse obtenue par DHCP ; /renew redemande au serveur une configuration. Utile pour tester le serveur ou prendre en compte un changement.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t3-s01-c009",
+      "section": "libre-sisr-21-t3-s01-s04",
+      "type": "qcm",
+      "question": "Un poste affiche l'adresse 169.254.80.12 et n'a pas de passerelle. Que peut-on en conclure ?",
+      "choix": [
+        "Que le serveur DNS est en panne",
+        "Qu'aucun serveur DHCP n'a répondu",
+        "Que l'adresse a été réservée pour ce poste",
+        "Que le poste est configuré en adresse fixe"
+      ],
+      "bonneReponse": 1,
+      "explication": "Une adresse en 169.254.x.x est attribuée automatiquement par le poste quand DHCP ne répond pas.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t3-s01-c010",
+      "section": "libre-sisr-21-t3-s01-s04",
+      "type": "question",
+      "recto": "Pourquoi un poste en adresse 169.254.x.x ne peut-il pas atteindre Internet ?",
+      "verso": "Il n'a pas de passerelle par défaut et son adresse n'est valable que sur le réseau local (liaison locale) : aucun routeur ne la fait suivre.",
+      "difficulte": 2
+    }
+  ]
+}

@@ -1,0 +1,181 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-21-t1-s05",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.1 – Concevoir une solution d'infrastructure réseau › Thème 1 – Câblage, architecture et sans-fil",
+  "sequence": null,
+  "seance": "Du besoin au devis : dimensionner une infrastructure",
+  "ordre": 5,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu apprends à partir d'un besoin client pour calculer ports, commutateurs, PoE et longueurs de câble, puis à présenter un devis argumenté.",
+  "notions": [
+    "Recueil du besoin",
+    "Contraintes",
+    "Nombre de ports",
+    "Marge d'évolution",
+    "Ports montants",
+    "PoE",
+    "Estimation de longueur",
+    "Quantités de matériel",
+    "Devis",
+    "Argumentation"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-21-t1-s05-s01",
+      "titre": "Recueillir le besoin du client",
+      "contenu": "Avant de choisir un équipement, on **écoute et mesure**. Le **recueil du besoin** donne des chiffres, pas seulement des souhaits. Exemple : la Cave des Coteaux de Vaurelle agrandit ses bureaux. On relève :\n\n- le **nombre de postes** (aujourd'hui et dans 3 à 5 ans) ;\n- les **autres équipements réseau** : imprimantes, téléphones IP, caméras, points d'accès Wi-Fi ;\n- les **distances** entre les prises et les locaux techniques (plan à l'échelle ou mesures) ;\n- les **contraintes** : bâtiment ancien, gaines existantes, budget, délais, zones perturbées (machines), contrainte de sécurité ;\n- les **services attendus** : Wi-Fi, téléphonie, vidéosurveillance, accès distant ;\n- le **niveau de disponibilité** attendu (une panne d'une demi-journée est-elle tolérable ?).\n\nOn note tout dans un **tableau de recueil** (lieu, type de poste, nombre de prises), validé avec le client.\n\nLe piège : ne compter que les postes. Les téléphones IP, imprimantes, caméras, points d'accès et prises de réserve consomment aussi des ports.",
+      "notions": [
+        "Recueil du besoin",
+        "Contraintes"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t1-s05-s02",
+      "titre": "Dimensionner les ports, les commutateurs et le PoE",
+      "contenu": "Le **nombre de ports** se calcule en additionnant les besoins, puis en ajoutant une **marge d'évolution** (20 à 30 % est courant) et en prévoyant des **ports montants** vers la couche supérieure.\n\n**Exemple.** Un étage de la cave : 22 postes, 6 téléphones IP, 2 imprimantes, 2 points d'accès Wi-Fi.\n\n```text\nPorts utilisés          = 22 + 6 + 2 + 2 = 32\nMarge de 25 %           = 32 x 1,25 = 40 ports\nPorts montants (liens)  = 2\nTotal à prévoir         = 42 ports\n```\n\nUn commutateur de 48 ports suffit. S'il en fallait 52, on prendrait deux commutateurs de 24 ports (plus souple) ou un de 48 plus un de 24.\n\n**PoE (Power over Ethernet).** Le port alimente l'équipement par le câble réseau : pas de prise de courant à côté d'un téléphone IP, d'un point d'accès ou d'une caméra. Chaque commutateur possède un **budget PoE** (puissance totale disponible) à ne pas dépasser. Ordres de grandeur :\n\n| Norme | Puissance maximale par port |\n| --- | --- |\n| 802.3af (PoE) | environ 15 W |\n| 802.3at (PoE+) | environ 30 W |\n| 802.3bt (PoE++) | 60 à 90 W |\n\nExemple : 6 téléphones à 5 W + 2 points d'accès à 15 W = 30 + 30 = 60 W à prévoir sur le budget PoE.\n\nLe piège : oublier le budget PoE total : un commutateur avec 24 ports PoE peut avoir un budget qui ne suffit que pour 12 appareils gourmands.",
+      "notions": [
+        "Nombre de ports",
+        "Marge d'évolution",
+        "Ports montants",
+        "PoE"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t1-s05-s03",
+      "titre": "Estimer les quantités de câble et de matériel",
+      "contenu": "Pour chiffrer le câblage, on estime la longueur à acheter.\n\n**Méthode simple**\n\n1. Mesurer (ou estimer sur plan) la distance du local technique à la prise la plus proche et à la plus éloignée.\n2. Calculer la **longueur moyenne** : (plus courte + plus longue) / 2.\n3. Ajouter la **marge** pour les montées, descentes et chutes (souvent 10 à 20 %).\n4. Multiplier par le nombre de liens.\n\n**Exemple.** Le cabinet de géomètres a 40 prises. La plus proche est à 12 m, la plus éloignée à 48 m.\n\n```text\nLongueur moyenne = (12 + 48) / 2       = 30 m\nAvec 15 % de marge = 30 x 1,15         = 34,5 m, arrondi à 35 m\nTotal              = 35 x 40           = 1 400 m\n```\n\nUn carton de câble fait en général 305 m : il faut donc 1 400 / 305 = 4,6, soit **5 cartons**.\n\nOn estime ensuite le **matériel** : un connecteur (prise) par lien, un port de panneau par lien (donc 48 ports par panneau en arrondissant), des cordons de brassage (autant que de ports utilisés), des cordons utilisateurs, une baie dont la hauteur couvre commutateurs, panneaux, onduleur et réserve.\n\nLe piège : oublier les cordons de brassage ou la baie dans le chiffrage.",
+      "notions": [
+        "Estimation de longueur",
+        "Quantités de matériel"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t1-s05-s04",
+      "titre": "Le devis argumenté",
+      "contenu": "Le **devis** est le document que le client signe. Il liste les équipements, les quantités, les prix, la main-d'œuvre. Un bon devis est **argumenté** : chaque choix est expliqué par le besoin.\n\n**Exemple de devis simplifié** pour les bureaux de la cave :\n\n| Désignation | Quantité | Prix unitaire | Total |\n| --- | --- | --- | --- |\n| Câble Cat 6A (carton de 305 m) | 5 | 180 € | 900 € |\n| Prise murale RJ45 Cat 6A | 48 | 8 € | 384 € |\n| Panneau de brassage 24 ports | 2 | 60 € | 120 € |\n| Commutateur 48 ports PoE | 1 | 900 € | 900 € |\n| Cordons de brassage | 48 | 3 € | 144 € |\n| Baie 12 U | 1 | 250 € | 250 € |\n| Onduleur | 1 | 300 € | 300 € |\n| Main-d'œuvre (pose, tests, étiquetage) | 1 | 1 200 € | 1 200 € |\n| **Total HT** | | | **3 998 €** |\n\nLes prix sont fictifs. Ce qui compte : on peut **justifier** chaque ligne. Pourquoi du Cat 6A ? Pour garantir 10 Gbit/s pendant 10 ans. Pourquoi du PoE ? Pour alimenter points d'accès et téléphones sans prise de courant. Pourquoi un onduleur ? Pour éviter une coupure à la moindre panne de secteur.\n\n**Bonnes pratiques**\n\n- présenter des **options** (version économique et version évolutive) ;\n- indiquer ce qui **n'est pas** inclus ;\n- préciser la **recette** (tests de chaque lien) et la garantie.",
+      "notions": [
+        "Devis",
+        "Argumentation"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-21-t1-s05-c001",
+      "section": "libre-sisr-21-t1-s05-s01",
+      "type": "question",
+      "recto": "Cite quatre informations à recueillir auprès d'un client avant de dimensionner un réseau.",
+      "verso": "Nombre de postes (actuel et futur), autres équipements (imprimantes, téléphones, caméras, points d'accès), distances, contraintes (bâtiment, budget, perturbations, disponibilité).",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t1-s05-c002",
+      "section": "libre-sisr-21-t1-s05-s01",
+      "type": "qcm",
+      "question": "Un client annonce 30 postes. Quels éléments oublie-t-on souvent de compter dans les ports ?",
+      "choix": [
+        "Aucun, les postes suffisent",
+        "Imprimantes, téléphones IP, points d'accès, caméras et ports de réserve",
+        "Uniquement les serveurs",
+        "Uniquement les câbles"
+      ],
+      "bonneReponse": 1,
+      "explication": "Tous les équipements réseau occupent des ports ; il faut aussi une marge d'évolution.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t1-s05-c003",
+      "section": "libre-sisr-21-t1-s05-s02",
+      "type": "exercice",
+      "enonce": "Un cabinet doit raccorder 30 postes, 4 téléphones IP, 2 imprimantes et 3 points d'accès. Il prévoit 25 % de marge et 2 ports montants. Quel nombre de ports prévoir et quel commutateur(s) choisir parmi des modèles 24 ou 48 ports ?",
+      "etapes": [
+        "Équipements : 30 + 4 + 2 + 3 = 39 ports.",
+        "Marge de 25 % : 39 x 1,25 = 48,75, soit 49 ports.",
+        "Ports montants : 49 + 2 = 51 ports.",
+        "Un commutateur de 48 ports ne suffit pas : il en faut 51.",
+        "On prend un 48 ports et un 24 ports (72 ports), ou trois 24 ports."
+      ],
+      "reponse": "51 ports à prévoir : par exemple un commutateur 48 ports plus un 24 ports.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t1-s05-c004",
+      "section": "libre-sisr-21-t1-s05-s02",
+      "type": "qcm",
+      "question": "Un commutateur 24 ports PoE a un budget PoE de 120 W. On branche des points d'accès consommant 15 W chacun. Combien peut-on en alimenter au maximum ?",
+      "choix": [
+        "24, car il y a 24 ports",
+        "15",
+        "8",
+        "6"
+      ],
+      "bonneReponse": 2,
+      "explication": "120 W divisés par 15 W donnent 8 points d'accès : c'est le budget PoE qui limite, pas le nombre de ports.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t1-s05-c005",
+      "section": "libre-sisr-21-t1-s05-s02",
+      "type": "question",
+      "recto": "Quel est le rôle d'un port montant d'un commutateur ?",
+      "verso": "Relier le commutateur à la couche supérieure (distribution ou cœur) ; on l'ajoute au calcul du nombre de ports, souvent avec un débit supérieur (SFP+).",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t1-s05-c006",
+      "section": "libre-sisr-21-t1-s05-s03",
+      "type": "exercice",
+      "enonce": "Un chantier compte 60 prises. La plus proche est à 10 m du local technique, la plus éloignée à 50 m. On prévoit 10 % de marge, et un carton de câble contient 305 m. Combien de cartons commander ?",
+      "etapes": [
+        "Longueur moyenne : (10 + 50) / 2 = 30 m.",
+        "Avec marge : 30 x 1,10 = 33 m par lien.",
+        "Total : 33 x 60 = 1 980 m.",
+        "Cartons : 1 980 / 305 = 6,5, arrondi à 7 cartons."
+      ],
+      "reponse": "7 cartons de 305 m.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t1-s05-c007",
+      "section": "libre-sisr-21-t1-s05-s03",
+      "type": "question",
+      "recto": "Pourquoi ajoute-t-on une marge de 10 à 20 % à la longueur moyenne de câble ?",
+      "verso": "Pour couvrir les montées et descentes dans les gaines, les chutes de coupe et les imprévus de cheminement, qu'on ne voit pas sur un plan à l'échelle.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t1-s05-c008",
+      "section": "libre-sisr-21-t1-s05-s04",
+      "type": "qcm",
+      "question": "Qu'est-ce qui rend un devis « argumenté » ?",
+      "choix": [
+        "Il est long et contient beaucoup de lignes",
+        "Chaque choix est expliqué par un besoin du client",
+        "Il ne mentionne pas les prix",
+        "Il propose toujours le matériel le plus cher"
+      ],
+      "bonneReponse": 1,
+      "explication": "Un devis argumenté relie chaque équipement et chaque quantité au besoin exprimé par le client.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t1-s05-c009",
+      "section": "libre-sisr-21-t1-s05-s04",
+      "type": "exercice",
+      "enonce": "Complète le total HT : câble 2 cartons à 180 €, 20 prises à 8 €, 1 panneau 24 ports à 60 €, 1 commutateur à 450 €, main-d'œuvre 500 €. Puis donne le total TTC avec 20 % de TVA.",
+      "etapes": [
+        "Câble : 2 x 180 = 360 €.",
+        "Prises : 20 x 8 = 160 €.",
+        "Panneau : 60 €. Commutateur : 450 €. Main-d'œuvre : 500 €.",
+        "Total HT : 360 + 160 + 60 + 450 + 500 = 1 530 €.",
+        "TVA 20 % : 1 530 x 0,20 = 306 €. TTC : 1 530 + 306 = 1 836 €."
+      ],
+      "reponse": "Total HT 1 530 €, soit 1 836 € TTC.",
+      "difficulte": 3
+    }
+  ]
+}

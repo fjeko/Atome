@@ -1,0 +1,208 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-21-t1-s04",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.1 – Concevoir une solution d'infrastructure réseau › Thème 1 – Câblage, architecture et sans-fil",
+  "sequence": null,
+  "seance": "Les réseaux sans fil",
+  "ordre": 4,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu étudies le Wi-Fi : normes, bandes, canaux, vocabulaire (SSID, BSS, ESS), couverture et sécurité (WPA2/WPA3, réseau invité).",
+  "notions": [
+    "Intérêt du Wi-Fi",
+    "Limites du Wi-Fi",
+    "Normes 802.11",
+    "Bandes 2,4 GHz et 5 GHz",
+    "Canaux",
+    "Recouvrement",
+    "SSID",
+    "Point d'accès",
+    "Mode infrastructure",
+    "Mode ad hoc",
+    "BSS",
+    "ESS",
+    "BSSID",
+    "Itinérance",
+    "WPA2",
+    "WPA3",
+    "Personnel et entreprise",
+    "SSID caché",
+    "Réseau invité isolé"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-21-t1-s04-s01",
+      "titre": "Intérêt, limites et normes 802.11",
+      "contenu": "Le **Wi-Fi** est un réseau local sans fil, défini par la famille de normes **IEEE 802.11**. C'est une **extension** du réseau filaire : les points d'accès sont câblés et relient les appareils sans fil au réseau.\n\n**Intérêts** : mobilité (tablettes, portables, scanners de la cave), pas de câblage à tirer, ajout simple d'appareils.\n\n**Limites** :\n\n- le débit réel est bien inférieur au débit théorique et il est **partagé** entre tous les appareils d'un point d'accès ;\n- les murs, vitres, métaux atténuent le signal ;\n- le canal radio subit des interférences ;\n- le risque d'écoute est plus grand que sur un câble.\n\n**Normes et ordres de grandeur** (débits théoriques maximums) :\n\n| Norme | Nom commercial | Bande | Débit théorique |\n| --- | --- | --- | --- |\n| 802.11b | | 2,4 GHz | 11 Mbit/s |\n| 802.11g | | 2,4 GHz | 54 Mbit/s |\n| 802.11a | | 5 GHz | 54 Mbit/s |\n| 802.11n | Wi-Fi 4 | 2,4 et 5 GHz | jusqu'à 600 Mbit/s |\n| 802.11ac | Wi-Fi 5 | 5 GHz | plusieurs Gbit/s |\n| 802.11ax | Wi-Fi 6 | 2,4 et 5 GHz (6 GHz pour le Wi-Fi 6E) | jusqu'à 9,6 Gbit/s |\n\nLe piège : croire qu'un Wi-Fi annoncé à 1 Gbit/s donnera 1 Gbit/s à chaque poste. Le débit réel est en général de la moitié ou moins, et il se partage.",
+      "notions": [
+        "Intérêt du Wi-Fi",
+        "Limites du Wi-Fi",
+        "Normes 802.11"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t1-s04-s02",
+      "titre": "Bandes de fréquences, canaux et recouvrement",
+      "contenu": "Le Wi-Fi utilise deux bandes principales :\n\n| | 2,4 GHz | 5 GHz |\n| --- | --- | --- |\n| Portée | meilleure (traverse mieux les murs) | plus courte |\n| Débit | plus faible | plus élevé |\n| Encombrement | très encombré (Bluetooth, micro-ondes, voisins) | beaucoup plus de canaux libres |\n\nChaque bande est découpée en **canaux**. En 2,4 GHz, on compte 13 canaux en Europe, mais ils sont larges (environ 20 MHz) et espacés de 5 MHz seulement : ils se **recouvrent** presque tous. Seuls les canaux **1, 6 et 11** sont deux à deux **non recouvrants**.\n\n**Règle de placement** : deux points d'accès voisins ne doivent jamais partager le même canal (ni deux canaux qui se chevauchent). On alterne :\n\n```text\nPoint d'accès A : canal 1\nPoint d'accès B : canal 6\nPoint d'accès C : canal 11\nPoint d'accès D : canal 1   (assez loin de A)\n```\n\nSi deux points d'accès voisins sont sur le même canal, les appareils doivent attendre leur tour pour parler : le débit s'effondre.\n\n**Couverture** : on place les points d'accès pour que les zones de couverture se **chevauchent un peu** (pour l'itinérance), mais sans que les canaux voisins soient identiques. On fait idéalement une **étude de couverture** (relevé des niveaux de signal).\n\nLe piège : mettre tous les points d'accès sur le canal par défaut, souvent le même (par exemple le 6).",
+      "notions": [
+        "Bandes 2,4 GHz et 5 GHz",
+        "Canaux",
+        "Recouvrement"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t1-s04-s03",
+      "titre": "Vocabulaire et modes de fonctionnement",
+      "contenu": "Voici le vocabulaire à maîtriser :\n\n- **Point d'accès** (AP) : équipement qui fait le pont entre les clients Wi-Fi et le réseau câblé.\n- **SSID** : le **nom** du réseau Wi-Fi tel qu'il s'affiche (par exemple `Mediatheque-Public`).\n- **Mode infrastructure** : les appareils passent par un point d'accès. C'est le mode utilisé en entreprise.\n- **Mode ad hoc** : les appareils communiquent directement entre eux, sans point d'accès (dépannage ponctuel).\n- **BSS** (Basic Service Set) : un point d'accès et les appareils associés.\n- **BSSID** : l'identifiant du BSS, en pratique l'**adresse MAC** du point d'accès (de sa radio).\n- **ESS** (Extended Service Set) : plusieurs BSS reliés par le réseau filaire et partageant le **même SSID**. C'est ce qui fait un Wi-Fi sur un grand site.\n\n**Itinérance (roaming)** : quand un appareil se déplace d'un BSS à l'autre au sein d'un même ESS, il quitte un point d'accès pour en rejoindre un autre sans changer de réseau. Pour que cela fonctionne :\n\n- tous les points d'accès partagent le **même SSID** et la **même sécurité** ;\n- leurs zones de couverture se chevauchent un peu ;\n- leurs **canaux sont différents**.\n\nExemple : à la cave, trois points d'accès diffusent le SSID `Cave-Coteaux`. Un employé qui se promène avec une tablette passe de l'un à l'autre sans coupure.\n\nLe piège : confondre SSID (nom, commun à tous les points d'accès d'un ESS) et BSSID (adresse MAC, unique à chaque point d'accès).",
+      "notions": [
+        "SSID",
+        "Point d'accès",
+        "Mode infrastructure",
+        "Mode ad hoc",
+        "BSS",
+        "ESS",
+        "BSSID",
+        "Itinérance"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t1-s04-s04",
+      "titre": "Sécurité du Wi-Fi",
+      "contenu": "Comme les ondes traversent les murs, un Wi-Fi mal protégé laisse entrer n'importe qui.\n\n**Protocoles**\n\n- **WEP** : cassé depuis longtemps, à ne plus jamais utiliser.\n- **WPA2** : le standard courant, avec chiffrement AES.\n- **WPA3** : le plus récent, plus résistant aux attaques sur les mots de passe faibles.\n\n**Deux modes d'authentification**\n\n| Mode | Principe | Usage |\n| --- | --- | --- |\n| **Personnel** (PSK, ou SAE en WPA3) | un mot de passe partagé par tous | petit site, domicile |\n| **Entreprise** (802.1X) | chaque utilisateur s'authentifie avec son compte, vérifié par un serveur (RADIUS) | entreprise : on retire l'accès d'un seul employé sans changer le mot de passe pour tous |\n\n**Le SSID caché n'est pas une sécurité.** Masquer la diffusion du nom n'empêche pas de le découvrir : il apparaît dans les échanges des appareils légitimes et un outil d'écoute le révèle en quelques secondes. Cela complique la vie des utilisateurs, sans arrêter un attaquant.\n\n**Réseau invité.** Pour les visiteurs (clients de la cave, usagers de la médiathèque), on crée un SSID séparé, **isolé** du réseau interne (VLAN à part, accès à Internet seulement, appareils invités isolés les uns des autres).\n\nLe piège : donner le mot de passe du Wi-Fi interne aux visiteurs.",
+      "notions": [
+        "WPA2",
+        "WPA3",
+        "Personnel et entreprise",
+        "SSID caché",
+        "Réseau invité isolé"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-21-t1-s04-c001",
+      "section": "libre-sisr-21-t1-s04-s01",
+      "type": "question",
+      "recto": "Cite deux limites du Wi-Fi par rapport à un lien filaire.",
+      "verso": "Débit partagé et plus faible en pratique ; sensibilité aux obstacles et aux interférences ; sécurité plus délicate (ondes radio accessibles à tous).",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t1-s04-c002",
+      "section": "libre-sisr-21-t1-s04-s01",
+      "type": "qcm",
+      "question": "Quelle norme 802.11 est commercialisée sous le nom Wi-Fi 5 ?",
+      "choix": [
+        "802.11n",
+        "802.11ac",
+        "802.11g",
+        "802.11ax"
+      ],
+      "bonneReponse": 1,
+      "explication": "Wi-Fi 5 correspond à 802.11ac (5 GHz). 802.11n est le Wi-Fi 4, 802.11ax le Wi-Fi 6.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t1-s04-c003",
+      "section": "libre-sisr-21-t1-s04-s02",
+      "type": "question",
+      "recto": "Quels canaux 2,4 GHz sont deux à deux non recouvrants en Europe ?",
+      "verso": "Les canaux 1, 6 et 11.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t1-s04-c004",
+      "section": "libre-sisr-21-t1-s04-s02",
+      "type": "exercice",
+      "enonce": "La médiathèque de Val-de-Sorbier place 4 points d'accès en carré (A, B, C, D) en 2,4 GHz. A touche B et D ; C touche B et D. Propose des canaux pour éviter le recouvrement entre voisins.",
+      "etapes": [
+        "Les canaux non recouvrants disponibles sont 1, 6 et 11.",
+        "A et C ne se touchent pas : ils peuvent partager un canal, par exemple le 1.",
+        "B et D sont voisins de A et C : on leur donne deux canaux différents du 1.",
+        "B : canal 6, D : canal 11 (ou l'inverse)."
+      ],
+      "reponse": "A = 1, C = 1, B = 6, D = 11 : aucun voisin direct ne partage un canal.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t1-s04-c005",
+      "section": "libre-sisr-21-t1-s04-s02",
+      "type": "qcm",
+      "question": "Pourquoi la bande 5 GHz est-elle souvent préférée pour les postes fixes proches du point d'accès ?",
+      "choix": [
+        "Elle traverse mieux les murs",
+        "Elle offre plus de canaux et un débit plus élevé, avec moins d'interférences",
+        "Elle est plus ancienne et plus fiable",
+        "Elle ne nécessite pas de point d'accès"
+      ],
+      "bonneReponse": 1,
+      "explication": "La bande 5 GHz offre plus de canaux et de débit. Sa portée est plus courte qu'en 2,4 GHz.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t1-s04-c006",
+      "section": "libre-sisr-21-t1-s04-s03",
+      "type": "qcm",
+      "question": "Quel est le BSSID d'un réseau Wi-Fi en mode infrastructure ?",
+      "choix": [
+        "Le nom du réseau",
+        "Le mot de passe du réseau",
+        "L'adresse MAC du point d'accès",
+        "L'adresse IP de la passerelle"
+      ],
+      "bonneReponse": 2,
+      "explication": "Le BSSID identifie le BSS ; il correspond à l'adresse MAC du point d'accès. Le nom est le SSID.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t1-s04-c007",
+      "section": "libre-sisr-21-t1-s04-s03",
+      "type": "question",
+      "recto": "Quelle différence y a-t-il entre un BSS et un ESS ?",
+      "verso": "Un BSS est un seul point d'accès avec ses clients. Un ESS regroupe plusieurs BSS reliés par le réseau filaire et partageant le même SSID, ce qui permet l'itinérance.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t1-s04-c008",
+      "section": "libre-sisr-21-t1-s04-s03",
+      "type": "question",
+      "recto": "Quelles conditions faut-il pour que l'itinérance fonctionne entre deux points d'accès ?",
+      "verso": "Même SSID, même sécurité, zones de couverture qui se chevauchent un peu, et canaux différents pour éviter les interférences.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t1-s04-c009",
+      "section": "libre-sisr-21-t1-s04-s04",
+      "type": "qcm",
+      "question": "Un administrateur masque le SSID pour « sécuriser » le Wi-Fi. Que peut-on dire ?",
+      "choix": [
+        "C'est une protection efficace contre les attaquants",
+        "Ce n'est pas une vraie sécurité : le nom se découvre facilement avec un outil d'écoute",
+        "Cela remplace le chiffrement WPA3",
+        "Cela empêche le roaming"
+      ],
+      "bonneReponse": 1,
+      "explication": "Masquer le SSID n'est pas une protection : le chiffrement (WPA2/WPA3) et l'authentification le sont.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t1-s04-c010",
+      "section": "libre-sisr-21-t1-s04-s04",
+      "type": "question",
+      "recto": "Pourquoi préférer WPA2/WPA3-Entreprise (802.1X) à un mot de passe partagé dans une entreprise ?",
+      "verso": "Chaque utilisateur a son identifiant, vérifié par un serveur RADIUS. On peut retirer l'accès d'une personne sans changer le mot de passe de tous, et on sait qui est connecté.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t1-s04-c011",
+      "section": "libre-sisr-21-t1-s04-s04",
+      "type": "question",
+      "recto": "Pourquoi crée-t-on un réseau Wi-Fi invité distinct du réseau interne ?",
+      "verso": "Pour donner aux visiteurs un accès à Internet sans accès aux ressources internes : SSID séparé, VLAN isolé, et appareils invités isolés les uns des autres.",
+      "difficulte": 2
+    }
+  ]
+}

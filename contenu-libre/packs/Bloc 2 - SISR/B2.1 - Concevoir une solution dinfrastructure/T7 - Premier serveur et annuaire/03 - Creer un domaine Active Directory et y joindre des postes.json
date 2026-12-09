@@ -1,0 +1,183 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-21-t7-s03",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.1 – Concevoir une solution d'infrastructure réseau › Thème 7 – Premier serveur et annuaire",
+  "sequence": null,
+  "seance": "Créer un domaine Active Directory et y joindre des postes",
+  "ordre": 3,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu apprends le vocabulaire d'Active Directory (forêt, arbre, domaine, contrôleur de domaine), le lien avec DNS, la promotion d'un serveur, la jonction d'un poste et l'accès par bureau à distance.",
+  "notions": [
+    "Services de domaine Active Directory",
+    "Forêt",
+    "Arbre",
+    "Domaine",
+    "Contrôleur de domaine",
+    "DNS",
+    "Promotion",
+    "Nom de domaine interne",
+    "Conteneurs et UO par défaut",
+    "Jonction au domaine",
+    "Prérequis DNS",
+    "Compte d'ordinateur",
+    "Session de domaine",
+    "RDP",
+    "Autorisations d'accès distant"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-21-t7-s03-s01",
+      "titre": "Annuaire, domaine, forêt et DNS",
+      "contenu": "Un **annuaire** est une base centralisée des utilisateurs, ordinateurs et ressources du réseau. **Active Directory** (AD) est l'annuaire de Windows Server ; son rôle s'appelle **AD DS** (*Active Directory Domain Services*, services de domaine).\n\nHiérarchie, du plus grand au plus petit :\n\n- **Forêt** : l'ensemble de tous les domaines liés. C'est la limite de sécurité maximale.\n- **Arbre** : des domaines qui partagent un même espace de noms (`atelier.lan`, `compta.atelier.lan`).\n- **Domaine** : une unité d'administration avec son propre annuaire (`atelier.lan`).\n- **Contrôleur de domaine** (DC) : un serveur qui héberge l'annuaire et authentifie les ouvertures de session.\n\nUn domaine possède un **nom de domaine interne**. On utilise un nom fictif et non routable, par exemple `studio.test` ou `monentreprise.lan`, pas un nom que tu ne possèdes pas sur Internet.\n\n**Lien étroit avec DNS** : AD utilise DNS pour que les postes **trouvent** les contrôleurs de domaine (enregistrements spéciaux dits SRV). Sans DNS fonctionnel, AD ne marche pas. C'est pourquoi on installe le rôle DNS en même temps que AD DS, et que les postes pointent vers le DNS du domaine.",
+      "notions": [
+        "Services de domaine Active Directory",
+        "Forêt",
+        "Arbre",
+        "Domaine",
+        "Contrôleur de domaine",
+        "DNS"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t7-s03-s02",
+      "titre": "Promouvoir un serveur en contrôleur de domaine",
+      "contenu": "La **promotion** transforme un serveur Windows en contrôleur de domaine. Étapes pour un premier domaine :\n\n1. Serveur renommé, **adresse IP fixe**, DNS pointant vers lui-même.\n2. Installer le rôle **AD DS** (avec les outils de gestion).\n3. Lancer la promotion : « **Ajouter une nouvelle forêt** », nom du domaine racine (`studio.test`).\n4. Définir le mot de passe de restauration des services d'annuaire (DSRM).\n5. Laisser l'assistant installer **DNS** et créer la délégation.\n6. Redémarrer ; ouvrir la session avec `STUDIO\\Administrateur`.\n\n```powershell\nInstall-WindowsFeature AD-Domain-Services -IncludeManagementTools\nInstall-ADDSForest -DomainName \"studio.test\" -DomainNetbiosName \"STUDIO\" -InstallDns\n```\n\nAprès la promotion, l'annuaire contient des **conteneurs et unités d'organisation par défaut** : `Users` (comptes et groupes par défaut), `Computers` (comptes d'ordinateur par défaut), et l'UO `Domain Controllers`. Les conteneurs par défaut ne se prêtent pas bien à la délégation : on crée donc **ses propres unités d'organisation** (UO) pour classer les utilisateurs et les postes.\n\n**Piège** : promouvoir un serveur dont l'adresse est en DHCP ou dont le DNS pointe ailleurs.",
+      "notions": [
+        "Promotion",
+        "Nom de domaine interne",
+        "Conteneurs et UO par défaut"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t7-s03-s03",
+      "titre": "Joindre un poste au domaine",
+      "contenu": "Pour que les utilisateurs ouvrent une session de domaine, le poste doit être **joint au domaine**.\n\nPrérequis :\n\n- Le poste et le DC se joignent sur le réseau (même sous-réseau ou routage).\n- **Le DNS du poste pointe vers le contrôleur de domaine.** C'est la cause n° 1 d'échec : si le DNS est celui de la box, le poste ne trouve pas le domaine et la jonction échoue avec « le domaine est introuvable ».\n- Un compte autorisé à joindre des postes.\n\n```powershell\n# Sur le poste : pointer le DNS vers le contrôleur de domaine\nSet-DnsClientServerAddress -InterfaceAlias \"Ethernet\" -ServerAddresses 192.168.50.10\n# Joindre le domaine et redémarrer\nAdd-Computer -DomainName \"studio.test\" -Credential STUDIO\\admin.dupont -Restart\n```\n\nLa jonction crée un **compte d'ordinateur** dans l'annuaire (conteneur `Computers` par défaut) et établit une relation de confiance entre le poste et le domaine. Après redémarrage, l'utilisateur ouvre une **session de domaine** : à l'écran de connexion il saisit `STUDIO\\prenom.nom` ; ses identifiants sont vérifiés par le DC, pas localement.\n\nUtilise un **compte d'administration nominatif** (`admin.dupont`) plutôt qu'un compte `Administrateur` partagé : on sait ainsi qui a fait quoi dans les journaux.",
+      "notions": [
+        "Jonction au domaine",
+        "Prérequis DNS",
+        "Compte d'ordinateur",
+        "Session de domaine"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t7-s03-s04",
+      "titre": "Bureau à distance (RDP)",
+      "contenu": "Le **Bureau à distance** (RDP, port TCP 3389) permet d'ouvrir une session graphique sur un serveur depuis un autre poste. C'est l'outil courant pour administrer un serveur Windows.\n\nDeux conditions :\n\n1. L'accès distant est **activé** sur le serveur (Paramètres système, Bureau à distance).\n2. Le compte est **autorisé** : membre du groupe local `Utilisateurs du Bureau à distance` (ou administrateur). Sur un serveur, les administrateurs peuvent déjà se connecter ; un utilisateur simple doit être ajouté explicitement.\n\n```powershell\n# Activer le bureau à distance (via le registre)\nSet-ItemProperty -Path \"HKLM:\\System\\CurrentControlSet\\Control\\Terminal Server\" -Name fDenyTSConnections -Value 0\n# Autoriser la règle de pare-feu associée\nEnable-NetFirewallRule -DisplayGroup \"Bureau à distance\"\n```\n\nBonnes pratiques : ne jamais exposer le port 3389 directement sur Internet (passer par un VPN), et préférer les comptes nominatifs. Activer l'authentification au niveau du réseau (NLA) limite les tentatives d'attaque.",
+      "notions": [
+        "RDP",
+        "Autorisations d'accès distant"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-21-t7-s03-c001",
+      "section": "libre-sisr-21-t7-s03-s01",
+      "type": "question",
+      "recto": "Pourquoi Active Directory dépend-il de DNS ?",
+      "verso": "C'est grâce à des enregistrements DNS (SRV) que les postes trouvent les contrôleurs de domaine ; sans DNS, ils ne peuvent pas localiser l'annuaire.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t7-s03-c002",
+      "section": "libre-sisr-21-t7-s03-s01",
+      "type": "qcm",
+      "question": "Quel est le rôle d'un contrôleur de domaine ?",
+      "choix": [
+        "Distribuer des adresses IP uniquement",
+        "Héberger l'annuaire et authentifier les ouvertures de session du domaine",
+        "Fournir un accès Internet par NAT",
+        "Sauvegarder les postes clients"
+      ],
+      "bonneReponse": 1,
+      "explication": "Le contrôleur de domaine héberge l'annuaire AD et authentifie les utilisateurs et ordinateurs.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t7-s03-c003",
+      "section": "libre-sisr-21-t7-s03-s02",
+      "type": "question",
+      "recto": "Quels prérequis réseau doit remplir un serveur avant sa promotion en contrôleur de domaine ?",
+      "verso": "Une adresse IP fixe et un DNS qui pointe vers lui-même (ou 127.0.0.1), car il hébergera le DNS du domaine.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t7-s03-c004",
+      "section": "libre-sisr-21-t7-s03-s02",
+      "type": "qcm",
+      "question": "Quelle commande PowerShell crée une nouvelle forêt ?",
+      "choix": [
+        "New-ADUser",
+        "Install-ADDSForest",
+        "Add-Computer",
+        "Set-DnsServer"
+      ],
+      "bonneReponse": 1,
+      "explication": "`Install-ADDSForest` promeut le serveur en premier contrôleur d'une nouvelle forêt.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t7-s03-c005",
+      "section": "libre-sisr-21-t7-s03-s03",
+      "type": "question",
+      "recto": "Quelle est la première cause d'échec d'une jonction au domaine ?",
+      "verso": "Le DNS du poste ne pointe pas vers le contrôleur de domaine, donc le domaine est introuvable.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t7-s03-c006",
+      "section": "libre-sisr-21-t7-s03-s03",
+      "type": "qcm",
+      "question": "Pourquoi préfère-t-on des comptes d'administration nominatifs à un compte Administrateur partagé ?",
+      "choix": [
+        "Ils sont plus rapides",
+        "On peut tracer qui a fait quoi dans les journaux",
+        "Ils n'ont pas besoin de mot de passe",
+        "Ils évitent la jonction au domaine"
+      ],
+      "bonneReponse": 1,
+      "explication": "Un compte nominatif permet l'imputabilité des actions.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t7-s03-c007",
+      "section": "libre-sisr-21-t7-s03-s03",
+      "type": "exercice",
+      "enonce": "Un technicien doit joindre le poste `PC-COMPTA` au domaine `assoc-aide.test`. Le contrôleur de domaine a l'adresse 172.16.0.10 et le poste utilise l'interface `Ethernet`. Écris les deux commandes PowerShell dans le bon ordre et explique pourquoi cet ordre.",
+      "etapes": [
+        "D'abord régler le DNS du poste sur 172.16.0.10.",
+        "Ensuite joindre le domaine avec `Add-Computer`.",
+        "Sans le bon DNS, le domaine est introuvable."
+      ],
+      "reponse": "```powershell\nSet-DnsClientServerAddress -InterfaceAlias \"Ethernet\" -ServerAddresses 172.16.0.10\nAdd-Computer -DomainName \"assoc-aide.test\" -Credential ASSOC\\admin.martin -Restart\n```\nLe DNS d'abord : sans lui, le poste ne localise pas le contrôleur de domaine.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t7-s03-c008",
+      "section": "libre-sisr-21-t7-s03-s04",
+      "type": "question",
+      "recto": "Quel port TCP utilise le Bureau à distance (RDP) ?",
+      "verso": "Le port TCP 3389.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t7-s03-c009",
+      "section": "libre-sisr-21-t7-s03-s04",
+      "type": "qcm",
+      "question": "Un utilisateur simple du domaine n'arrive pas à se connecter en RDP à un serveur où l'accès distant est activé. Que vérifier en premier ?",
+      "choix": [
+        "La taille du disque dynamique",
+        "Son appartenance au groupe « Utilisateurs du Bureau à distance » sur le serveur",
+        "Le mode réseau de la VM",
+        "La version de SSH"
+      ],
+      "bonneReponse": 1,
+      "explication": "Un compte non administrateur doit être autorisé explicitement via ce groupe local.",
+      "difficulte": 2
+    }
+  ]
+}

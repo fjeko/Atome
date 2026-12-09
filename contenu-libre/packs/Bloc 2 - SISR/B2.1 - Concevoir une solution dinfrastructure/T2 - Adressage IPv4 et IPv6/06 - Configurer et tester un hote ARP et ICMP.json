@@ -1,0 +1,229 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-21-t2-s06",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.1 – Concevoir une solution d'infrastructure réseau › Thème 2 – Adressage IPv4 et IPv6",
+  "sequence": null,
+  "seance": "Configurer et tester un hôte ; ARP et ICMP",
+  "ordre": 6,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu apprends à configurer et lire la configuration IP d'un hôte, à vérifier sa cohérence avec le plan d'adressage, à tester progressivement avec ping et traceroute, et à comprendre comment ARP et ICMP fonctionnent.",
+  "notions": [
+    "Configuration IP d'un hôte",
+    "ipconfig /all",
+    "ip a",
+    "DNS",
+    "Cohérence d'une configuration",
+    "Passerelle hors du réseau",
+    "Masque différent",
+    "Ping",
+    "Test progressif",
+    "Traceroute",
+    "ARP",
+    "Adresse MAC de destination",
+    "Cache ARP",
+    "ARP gratuit",
+    "ICMP",
+    "Écho",
+    "Destination inaccessible",
+    "Temps dépassé",
+    "Analyseur de trames"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-21-t2-s06-s01",
+      "titre": "La configuration IP d'un hôte",
+      "contenu": "Pour communiquer, un hôte a besoin de **quatre informations** :\n\n- une **adresse IP** unique dans son réseau ;\n- un **masque** de sous-réseau (pour savoir qui est « local ») ;\n- une **passerelle par défaut**, l'adresse du routeur pour sortir du réseau ;\n- un ou plusieurs **serveurs DNS** pour résoudre les noms.\n\nLecture de la configuration :\n\n```powershell\nipconfig /all\n```\n\nSous Windows, on y lit adresse IPv4, masque, passerelle, serveur DHCP, serveurs DNS et adresse physique (MAC). Sous Linux :\n\n```bash\nip a                  # adresses et état des interfaces\nip route              # table de routage et passerelle par défaut\ncat /etc/resolv.conf  # serveurs DNS\n```\n\nExemple de sortie fictive pour un poste de la clinique :\n\n```text\n2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500\n    link/ether 02:00:5e:10:00:01 brd ff:ff:ff:ff:ff:ff\n    inet 192.168.20.130/26 brd 192.168.20.191 scope global eth0\ndefault via 192.168.20.129 dev eth0\n```\n\nOn lit : adresse 192.168.20.130, masque /26, diffusion .191, passerelle .129. Les adresses peuvent venir d'un serveur DHCP (automatique) ou être saisies à la main (statique, par exemple pour les serveurs et routeurs).",
+      "notions": [
+        "Configuration IP d'un hôte",
+        "ipconfig /all",
+        "ip a",
+        "DNS"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t2-s06-s02",
+      "titre": "Vérifier la cohérence : même réseau que la passerelle",
+      "contenu": "Une panne fréquente vient d'une configuration **incohérente**. Les contrôles à faire :\n\n1. La **passerelle** doit être dans le même sous-réseau que l'hôte : sinon l'hôte ne peut pas la joindre directement.\n2. L'adresse de l'hôte ne doit être ni l'adresse de réseau, ni la diffusion.\n3. Tous les hôtes d'un même réseau doivent avoir **le même masque**.\n4. Pas de doublon d'adresse dans le réseau.\n\nMéthode : on calcule l'adresse de réseau de l'hôte (ET logique), on calcule celle de la passerelle avec le **même** masque, et on compare.\n\nExemple 1 : hôte `192.168.20.70/26`, passerelle `192.168.20.1`. Réseau de l'hôte : 70 est dans le bloc 64 à 127 (pas de 64), soit `192.168.20.64/26`. La passerelle `.1` est dans le bloc 0 à 63 : réseau différent ! Il faut une passerelle du réseau .64/26, par exemple `192.168.20.65`.\n\nExemple 2 : poste A `192.168.5.10/25` et poste B `192.168.5.200/25`. Réseau de A : `.0/25` (0 à 127) ; réseau de B : `.128/25` (128 à 255). Ils ne sont **pas** dans le même réseau, ils ne peuvent communiquer qu'à travers un routeur, même si leurs trois premiers octets sont identiques.\n\nPiège : comparer « à l'œil » seulement les trois premiers octets ne suffit pas dès que le masque n'est pas /24.",
+      "notions": [
+        "Cohérence d'une configuration",
+        "Passerelle hors du réseau",
+        "Masque différent"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t2-s06-s03",
+      "titre": "Tester progressivement : ping et traceroute",
+      "contenu": "Quand « Internet ne marche pas », on teste **en partant de l'élément le plus proche, puis en s'éloignant**, afin de localiser la panne couche par couche :\n\n```powershell\nping 127.0.0.1          # 1. pile TCP/IP locale\nping 192.168.20.130     # 2. sa propre adresse (carte configurée)\nping 192.168.20.129     # 3. la passerelle (réseau local OK)\nping 203.0.113.10       # 4. un hôte distant, par adresse IP\nping www.clinique.test  # 5. un nom (le DNS fonctionne)\n```\n\nLecture des échecs :\n\n- le test 3 échoue : problème local (câble, Wi-Fi, mauvaise adresse ou passerelle) ;\n- le test 4 échoue alors que 3 réussit : problème de routage ou de pare-feu au-delà de la passerelle ;\n- le test 5 échoue alors que 4 réussit : problème de **DNS**.\n\nPour voir où ça coince sur le chemin, on utilise **traceroute** (`tracert` sous Windows, `traceroute` sous Linux). Il envoie des paquets avec un TTL qui augmente (1, 2, 3...) ; chaque routeur qui détruit un paquet répond « temps dépassé » et se dévoile :\n\n```text\nC:\\> tracert 203.0.113.10\n  1    <1 ms    192.168.20.129\n  2     8 ms    198.51.100.2\n  3    19 ms    203.0.113.10\n```\n\nLa dernière ligne qui répond indique jusqu'où va le trajet ; si les lignes suivantes affichent `*`, la panne est après ce routeur.",
+      "notions": [
+        "Ping",
+        "Test progressif",
+        "Traceroute"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t2-s06-s04",
+      "titre": "ARP : retrouver l'adresse MAC d'un voisin",
+      "contenu": "Sur un réseau local, une trame est adressée à une **adresse MAC** (couche 2), pas à une adresse IP. Quand A veut envoyer un paquet à une IP, il doit donc connaître la MAC correspondante. **ARP** (Address Resolution Protocol) fait cette correspondance IP vers MAC.\n\n**Quelle MAC mettre en destination ?** Tout dépend du réseau de la destination (calculé avec le masque) :\n\n- destination **dans le même réseau** : MAC de l'hôte destinataire ;\n- destination **dans un autre réseau** : MAC de la **passerelle** (le routeur). L'IP de destination reste celle de l'hôte lointain.\n\nLe piège : croire que la MAC de destination est celle de l'hôte distant. La MAC ne dépasse jamais le routeur ; chaque réseau traversé a ses propres MAC.\n\nDéroulement :\n\n1. A envoie une **requête ARP en diffusion** (MAC destination `ff:ff:ff:ff:ff:ff`) : « Qui a 192.168.20.140 ? ».\n2. Seul l'hôte concerné répond en **unicast** à A : « C'est moi, ma MAC est 02:00:5e:10:00:0b ».\n3. A mémorise la correspondance dans son **cache ARP** pour quelques minutes (consultation : `arp -a` sous Windows, `ip neigh` sous Linux).\n\nUn **ARP gratuit** est une annonce qu'un hôte envoie sur sa propre adresse (au démarrage ou en cas de changement) : elle sert à détecter un doublon d'adresse IP et à mettre à jour les caches des voisins.",
+      "notions": [
+        "ARP",
+        "Adresse MAC de destination",
+        "Cache ARP",
+        "ARP gratuit"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t2-s06-s05",
+      "titre": "ICMP et observation dans un analyseur de trames",
+      "contenu": "**ICMP** (Internet Control Message Protocol, protocole numéro 1) sert à **signaler des erreurs et à tester**. Il est transporté dans un paquet IP. Les messages à connaître :\n\n| Type | Nom | Quand ? |\n| --- | --- | --- |\n| 8 | Écho (demande) | émis par `ping` |\n| 0 | Écho (réponse) | réponse à un ping |\n| 3 | Destination inaccessible | pas de route, hôte ou port inaccessible |\n| 11 | Temps dépassé | TTL tombé à 0 (utilisé par traceroute) |\n\nQuand tu fais `ping`, ton hôte envoie une **écho (type 8)**, le destinataire répond en **écho (type 0)**. Si un routeur n'a pas de route vers le réseau cible, il renvoie un type 3 : tu vois « Hôte de destination inaccessible ».\n\nUn **analyseur de trames** (Wireshark, tcpdump) permet de **voir** ces échanges. Filtres d'affichage utiles dans Wireshark : `arp`, `icmp`. Pour un `ping` vers un voisin jamais contacté, on observe dans l'ordre : requête ARP en diffusion, réponse ARP en unicast, écho (demande), écho (réponse). La deuxième fois, l'ARP a disparu : l'adresse est en cache.\n\n```bash\nsudo tcpdump -n -i eth0 arp or icmp\n```\n\nCette commande capture seulement ARP et ICMP, sans résolution de noms.",
+      "notions": [
+        "ICMP",
+        "Écho",
+        "Destination inaccessible",
+        "Temps dépassé",
+        "Analyseur de trames"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-21-t2-s06-c001",
+      "section": "libre-sisr-21-t2-s06-s01",
+      "type": "question",
+      "recto": "Quelles sont les quatre informations de configuration IP indispensables à un poste pour communiquer en dehors de son réseau et résoudre des noms ?",
+      "verso": "Adresse IP, masque de sous-réseau, passerelle par défaut et serveur(s) DNS.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t2-s06-c002",
+      "section": "libre-sisr-21-t2-s06-s01",
+      "type": "qcm",
+      "question": "Quelle commande Linux affiche la passerelle par défaut d'un poste ?",
+      "choix": [
+        "ip a",
+        "ip route",
+        "ipconfig /all",
+        "ping 127.0.0.1"
+      ],
+      "bonneReponse": 1,
+      "explication": "`ip route` affiche la table de routage et la ligne « default via » donne la passerelle. `ipconfig /all` est la commande Windows.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t2-s06-c003",
+      "section": "libre-sisr-21-t2-s06-s02",
+      "type": "exercice",
+      "enonce": "Un poste de la clinique a la configuration suivante : adresse 192.168.20.70, masque 255.255.255.192, passerelle 192.168.20.1. La configuration est-elle cohérente ? Sinon, propose une correction avec une passerelle valide.",
+      "etapes": [
+        "Masque 255.255.255.192 = /26 ; pas = 256 - 192 = 64.",
+        "Réseau de l'hôte : 70 est dans le bloc 64 à 127, donc 192.168.20.64/26.",
+        "Réseau de la passerelle : 1 est dans le bloc 0 à 63, donc 192.168.20.0/26, qui est différent.",
+        "Conclusion : incohérent, la passerelle est hors du réseau de l'hôte ; l'hôte ne peut pas la joindre directement.",
+        "Correction : une passerelle du bloc 64 à 127, par exemple 192.168.20.65 (première adresse utilisable de ce réseau)."
+      ],
+      "reponse": "Incohérente : l'hôte est dans 192.168.20.64/26 et la passerelle dans 192.168.20.0/26. Corriger la passerelle en 192.168.20.65.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t2-s06-c004",
+      "section": "libre-sisr-21-t2-s06-s02",
+      "type": "qcm",
+      "question": "Deux postes ont les adresses 192.168.5.10/25 et 192.168.5.200/25. Peuvent-ils communiquer sans routeur ?",
+      "choix": [
+        "Oui, ils ont les mêmes trois premiers octets",
+        "Non, ils sont dans deux réseaux différents (.0/25 et .128/25)",
+        "Oui, car les masques sont identiques",
+        "Non, car 192.168.5.200 est une adresse de diffusion"
+      ],
+      "bonneReponse": 1,
+      "explication": "Avec un /25, le réseau .0 couvre de .0 à .127 et le réseau .128 de .128 à .255 : le poste .200 est dans l'autre réseau.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t2-s06-c005",
+      "section": "libre-sisr-21-t2-s06-s03",
+      "type": "qcm",
+      "question": "Un poste réussit « ping 192.168.20.129 » (sa passerelle) et « ping 203.0.113.10 » (hôte distant par IP) mais échoue sur « ping www.clinique.test ». Quel est le problème le plus probable ?",
+      "choix": [
+        "Le câble réseau est débranché",
+        "Le masque est faux",
+        "La passerelle est injoignable",
+        "La résolution DNS ne fonctionne pas"
+      ],
+      "bonneReponse": 3,
+      "explication": "Les pings par adresse IP passent : le routage fonctionne. Seul le nom échoue : c'est la résolution DNS qui est en cause.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t2-s06-c006",
+      "section": "libre-sisr-21-t2-s06-s03",
+      "type": "question",
+      "recto": "Dans quel ordre fait-on les tests ping lors d'un dépannage et pourquoi ?",
+      "verso": "Du plus proche au plus loin : 127.0.0.1, sa propre adresse, la passerelle, un hôte distant par IP, puis un nom. Cela permet de localiser la couche ou le segment en panne.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t2-s06-c007",
+      "section": "libre-sisr-21-t2-s06-s04",
+      "type": "exercice",
+      "enonce": "Le poste A (192.168.20.130/26, passerelle 192.168.20.129, MAC 02:00:5e:10:00:0a) veut joindre B (192.168.20.140). Puis il veut joindre C (192.168.20.70). Pour chaque cas, dis si C ou B est local, quelle IP est interrogée par ARP et quelle MAC de destination figure dans la trame.",
+      "etapes": [
+        "Réseau de A : /26, pas 64, 130 est dans le bloc 128 à 191, donc 192.168.20.128/26.",
+        "B = .140 est dans 128 à 191 : même réseau. ARP en diffusion pour 192.168.20.140 ; la trame vers B porte la MAC de B.",
+        "C = .70 est dans le bloc 64 à 127 : autre réseau, donc passage par la passerelle.",
+        "ARP interroge l'IP de la passerelle 192.168.20.129 (pas celle de C) ; la trame vers C porte la MAC de la passerelle, mais l'IP de destination reste 192.168.20.70."
+      ],
+      "reponse": "B (local) : ARP pour .140, MAC destination = MAC de B. C (distant) : ARP pour .129, MAC destination = MAC de la passerelle, IP destination = 192.168.20.70.",
+      "difficulte": 3
+    },
+    {
+      "id": "libre-sisr-21-t2-s06-c008",
+      "section": "libre-sisr-21-t2-s06-s04",
+      "type": "qcm",
+      "question": "Un hôte envoie un paquet à une machine d'un autre réseau. Dans la trame, quelle adresse MAC met-il en destination ?",
+      "choix": [
+        "La MAC de la machine distante",
+        "ff:ff:ff:ff:ff:ff",
+        "La MAC de la passerelle par défaut",
+        "La MAC de son propre commutateur"
+      ],
+      "bonneReponse": 2,
+      "explication": "Hors du réseau local, la trame est adressée au routeur (passerelle), qui refera ensuite sa propre résolution sur le réseau suivant.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t2-s06-c009",
+      "section": "libre-sisr-21-t2-s06-s04",
+      "type": "question",
+      "recto": "Comment est envoyée une requête ARP et comment répond-on ?",
+      "verso": "La requête est diffusée (MAC destination ff:ff:ff:ff:ff:ff) ; la réponse est envoyée en unicast par l'hôte concerné à l'hôte demandeur.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t2-s06-c010",
+      "section": "libre-sisr-21-t2-s06-s05",
+      "type": "qcm",
+      "question": "Dans une capture, quel type de message ICMP voit-on quand un paquet est détruit parce que son TTL vaut 0 ?",
+      "choix": [
+        "Type 0 : écho (réponse)",
+        "Type 8 : écho (demande)",
+        "Type 3 : destination inaccessible",
+        "Type 11 : temps dépassé"
+      ],
+      "bonneReponse": 3,
+      "explication": "Le TTL à 0 provoque un message ICMP « temps dépassé » (type 11), que traceroute exploite.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t2-s06-c011",
+      "section": "libre-sisr-21-t2-s06-s05",
+      "type": "question",
+      "recto": "Dans quel ordre voit-on les trames dans un analyseur lors d'un premier ping vers un voisin du même réseau, et pourquoi l'ARP disparaît-il au second ping ?",
+      "verso": "Requête ARP (diffusion), réponse ARP (unicast), écho demande, écho réponse. Au second ping, la MAC du voisin est dans le cache ARP : plus besoin de la redemander.",
+      "difficulte": 2
+    }
+  ]
+}

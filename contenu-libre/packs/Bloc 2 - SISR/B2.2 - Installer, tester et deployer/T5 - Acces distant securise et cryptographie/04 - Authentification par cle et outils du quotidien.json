@@ -1,0 +1,165 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-22-t5-s04",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.2 – Installer, tester et déployer une solution d'infrastructure réseau › Thème 5 – Accès distant sécurisé et cryptographie",
+  "sequence": null,
+  "seance": "Authentification par clé et outils du quotidien",
+  "ordre": 4,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu mets en place l'authentification par clé SSH, tu durcis le serveur sans te fermer la porte, et tu utilises scp et les sessions détachables.",
+  "notions": [
+    "Génération de la paire",
+    "Phrase de passe",
+    "authorized_keys",
+    "Agent SSH",
+    "scp",
+    "Désactiver mot de passe et root",
+    "Compte de secours",
+    "Limiter les utilisateurs",
+    "Outils anti-force brute",
+    "Sessions détachables (screen ou tmux)"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-22-t5-s04-s01",
+      "titre": "Générer et copier sa clé",
+      "contenu": "Une authentification par **clé** est plus sûre qu'un mot de passe : la clé privée ne quitte jamais ton poste. Sur le client :\n\n```bash\nssh-keygen -t ed25519 -C \"admin@poste-labo\"\nssh-copy-id -i ~/.ssh/id_ed25519.pub admin@192.168.10.20\nssh admin@192.168.10.20\n```\n\n`ssh-keygen` crée `id_ed25519` (privée) et `id_ed25519.pub` (publique). Il propose une **phrase de passe** qui protège la clé privée si elle est volée : mets-en une. `ssh-copy-id` copie la clé **publique** dans le fichier `~/.ssh/authorized_keys` du serveur (droits 600 sur ce fichier, 700 sur `~/.ssh`).\n\nPiège : copier ou envoyer le fichier **sans `.pub`**, c'est-à-dire la **clé privée**. Elle ne se partage jamais.",
+      "notions": [
+        "Génération de la paire",
+        "Phrase de passe",
+        "authorized_keys"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t5-s04-s02",
+      "titre": "Agent SSH et transferts avec scp",
+      "contenu": "Taper la phrase de passe à chaque connexion est pénible. L'**agent SSH** garde la clé déchiffrée en mémoire le temps de la session :\n\n```bash\neval \"$(ssh-agent -s)\"\nssh-add ~/.ssh/id_ed25519\n```\n\nPour transférer des fichiers par SSH, on utilise `scp` :\n\n```bash\nscp rapport.pdf admin@192.168.10.20:/home/admin/\nscp admin@192.168.10.20:/var/log/auth.log .\nscp -r dossier admin@192.168.10.20:/tmp/\nscp -P 2222 rapport.pdf admin@192.168.10.20:/tmp/\n```\n\nLa syntaxe est `scp source destination`, la partie distante s'écrit `utilisateur@hote:chemin`. Option `-r` pour un dossier. Attention : pour `scp`, le port se donne avec **`-P` majuscule** (en minuscule chez `ssh`).",
+      "notions": [
+        "Agent SSH",
+        "scp"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t5-s04-s03",
+      "titre": "Durcissement sans se fermer la porte",
+      "contenu": "Une fois la clé testée, on désactive les mots de passe :\n\n```text\nPasswordAuthentication no\nPermitRootLogin no\nPubkeyAuthentication yes\nAllowUsers admin\nMaxAuthTries 3\n```\n\nOrdre à respecter :\n\n1. générer et copier la clé ;\n2. **tester la connexion par clé** dans un second terminal ;\n3. seulement ensuite passer `PasswordAuthentication no` ;\n4. `sudo sshd -t` puis `sudo systemctl restart ssh`.\n\nPiège classique : couper le mot de passe **avant** d'avoir testé la clé : tu te fermes la porte. Garde une session ouverte pendant le test et prévois un **compte d'administration de secours** (avec sa propre clé) ou un accès console de la machine virtuelle.\n\nContre la force brute, **fail2ban** lit les journaux et bannit temporairement les adresses qui échouent trop souvent :\n\n```bash\nsudo apt install fail2ban\nsudo fail2ban-client status sshd\n```",
+      "notions": [
+        "Désactiver mot de passe et root",
+        "Compte de secours",
+        "Limiter les utilisateurs",
+        "Outils anti-force brute"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t5-s04-s04",
+      "titre": "Sessions détachables avec tmux ou screen",
+      "contenu": "Si tu lances un long travail (sauvegarde, mise à jour) via SSH et que ta connexion coupe, la session et son programme s'arrêtent. Avec `tmux` ou `screen`, le travail continue sur le serveur et tu peux **te rattacher** plus tard.\n\n```bash\nsudo apt install tmux\ntmux new -s maj\n# ... lancer le travail, puis détacher : Ctrl+b puis d\ntmux ls\ntmux attach -t maj\n```\n\nAvec `screen` : `screen -S maj`, détacher avec `Ctrl+a` puis `d`, se rattacher avec `screen -r maj`. Le programme continue de tourner même après la déconnexion SSH.",
+      "notions": [
+        "Sessions détachables (screen ou tmux)"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-22-t5-s04-c001",
+      "section": "libre-sisr-22-t5-s04-s01",
+      "type": "qcm",
+      "question": "Quel fichier copie-t-on sur le serveur pour l'authentification par clé ?",
+      "choix": [
+        "`id_ed25519`, la clé privée",
+        "`id_ed25519.pub`, la clé publique",
+        "`known_hosts`",
+        "Les deux, par précaution"
+      ],
+      "bonneReponse": 1,
+      "explication": "Seule la clé publique est donnée ; elle se range dans `authorized_keys`.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t5-s04-c002",
+      "section": "libre-sisr-22-t5-s04-s01",
+      "type": "question",
+      "recto": "À quoi sert la phrase de passe d'une clé SSH ?",
+      "verso": "Elle chiffre la clé privée : si le fichier est volé, il reste inutilisable sans la phrase.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t5-s04-c003",
+      "section": "libre-sisr-22-t5-s04-s02",
+      "type": "qcm",
+      "question": "Quelle commande envoie `rapport.pdf` vers `/tmp/` sur le serveur écoutant sur le port 2222 ?",
+      "choix": [
+        "`scp -p 2222 rapport.pdf admin@192.168.10.20:/tmp/`",
+        "`scp -P 2222 rapport.pdf admin@192.168.10.20:/tmp/`",
+        "`scp rapport.pdf /tmp/ admin@192.168.10.20`",
+        "`ssh -P 2222 rapport.pdf /tmp/`"
+      ],
+      "bonneReponse": 1,
+      "explication": "Avec scp, le port se règle avec `-P` en majuscule, puis source et destination `utilisateur@hote:chemin`.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t5-s04-c004",
+      "section": "libre-sisr-22-t5-s04-s02",
+      "type": "question",
+      "recto": "Que fait `ssh-add` ?",
+      "verso": "Il charge la clé privée dans l'agent SSH : la phrase de passe est demandée une fois, puis la clé reste disponible pour la session.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t5-s04-c005",
+      "section": "libre-sisr-22-t5-s04-s03",
+      "type": "exercice",
+      "enonce": "Tu dois passer le serveur `192.168.10.20` en authentification par clé uniquement, sans root, pour le compte `admin`. Donne les commandes côté client, les lignes de `sshd_config`, et l'ordre à respecter pour ne pas te bloquer.",
+      "etapes": [
+        "Côté client : `ssh-keygen -t ed25519` puis `ssh-copy-id -i ~/.ssh/id_ed25519.pub admin@192.168.10.20`",
+        "Test dans un second terminal : `ssh admin@192.168.10.20` doit se connecter par clé.",
+        "Lignes à écrire : `PasswordAuthentication no`, `PermitRootLogin no`, `AllowUsers admin`",
+        "Vérifier puis appliquer : `sudo sshd -t` et `sudo systemctl restart ssh`",
+        "Garder la première session ouverte jusqu'à validation d'une nouvelle connexion."
+      ],
+      "reponse": "Clé générée, copiée et testée d'abord ; puis PasswordAuthentication no, PermitRootLogin no, AllowUsers admin ; sshd -t, restart, session de secours ouverte.",
+      "difficulte": 3
+    },
+    {
+      "id": "libre-sisr-22-t5-s04-c006",
+      "section": "libre-sisr-22-t5-s04-s03",
+      "type": "qcm",
+      "question": "Quelle est l'erreur la plus dangereuse lors du passage à l'authentification par clé ?",
+      "choix": [
+        "Désactiver PasswordAuthentication avant d'avoir testé la connexion par clé",
+        "Ajouter une phrase de passe à la clé",
+        "Copier la clé publique avec ssh-copy-id",
+        "Utiliser Ed25519"
+      ],
+      "bonneReponse": 0,
+      "explication": "Si la clé ne fonctionne pas et que les mots de passe sont coupés, on n'a plus aucun moyen d'entrer.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t5-s04-c007",
+      "section": "libre-sisr-22-t5-s04-s04",
+      "type": "question",
+      "recto": "Quel est l'intérêt de lancer un travail long dans tmux ou screen par SSH ?",
+      "verso": "Le travail continue si la connexion SSH est coupée, et on peut se rattacher à la session plus tard.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t5-s04-c008",
+      "section": "libre-sisr-22-t5-s04-s04",
+      "type": "exercice",
+      "enonce": "Donne les commandes tmux pour créer une session nommée `sauv`, la quitter sans l'arrêter et s'y rattacher plus tard.",
+      "etapes": [
+        "Créer : `tmux new -s sauv`",
+        "Détacher : `Ctrl+b` puis `d`",
+        "Se rattacher : `tmux attach -t sauv`"
+      ],
+      "reponse": "`tmux new -s sauv`, détacher avec Ctrl+b puis d, `tmux attach -t sauv`.",
+      "difficulte": 1
+    }
+  ]
+}

@@ -1,0 +1,143 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-21-t7-s02",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.1 – Concevoir une solution d'infrastructure réseau › Thème 7 – Premier serveur et annuaire",
+  "sequence": null,
+  "seance": "Installer et préparer Windows Server",
+  "ordre": 2,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu vois les choix à l'installation de Windows Server (édition, mode minimal ou bureau, partitionnement), puis la préparation de base (nom, adresse IP fixe, gestionnaire de serveur, rôles et fonctionnalités).",
+  "notions": [
+    "Éditions",
+    "Installation minimale",
+    "Expérience de bureau",
+    "Partitionnement",
+    "Renommage",
+    "Adresse IP fixe",
+    "Serveur en adresse dynamique",
+    "Gestionnaire de serveur",
+    "Rôles",
+    "Fonctionnalités"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-21-t7-s02-s01",
+      "titre": "Choisir et installer Windows Server",
+      "contenu": "Windows Server existe en plusieurs **éditions** (par exemple Standard et Datacenter). La différence concerne surtout les droits de virtualisation et certaines fonctions avancées ; pour un premier serveur ou un labo, l'édition **Standard** suffit.\n\nÀ l'installation, tu choisis entre :\n\n- **Expérience de bureau** : interface graphique complète, plus facile pour débuter.\n- **Installation minimale** (*Server Core*) : pas de bureau, administration en PowerShell ou à distance. Plus léger, surface d'attaque plus réduite, moins de mises à jour.\n\n**Partitionnement** : sur un premier serveur, une partition système (au moins 40 à 60 Go) suffit. En production, on sépare souvent les données (partitions ou disques distincts) pour qu'une réinstallation du système ne les touche pas.\n\nPendant l'installation, tu définis le **mot de passe du compte Administrateur** : il doit respecter la complexité (longueur, majuscules, minuscules, chiffres, symboles). Un mot de passe faible sur un serveur est une faille grave.\n\n**Piège** : choisir « Installation minimale » sans maîtriser PowerShell. Pour apprendre, prends l'expérience de bureau ; tu passeras au minimal quand tu seras à l'aise.",
+      "notions": [
+        "Éditions",
+        "Installation minimale",
+        "Expérience de bureau",
+        "Partitionnement"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t7-s02-s02",
+      "titre": "Renommer et fixer l'adresse IP",
+      "contenu": "Juste après l'installation, deux réglages s'imposent avant tout rôle.\n\n**1. Renommer le serveur.** Le nom généré est aléatoire (type `WIN-XXXX`). Donne un nom explicite et conforme à ta convention (`SRV-DC1`, `SRV-FICHIERS`). Un redémarrage est nécessaire.\n\n**2. Adresse IP fixe.** Un serveur doit toujours être joignable à la même adresse : les postes, le DNS et les règles de pare-feu s'appuient dessus. Un serveur en **adresse dynamique** (DHCP) peut changer d'IP et tout casser.\n\n```powershell\n# Renommer puis redémarrer\nRename-Computer -NewName \"SRV-DC1\" -Restart\n\n# Fixer l'adresse IP, la passerelle et le DNS\nNew-NetIPAddress -InterfaceAlias \"Ethernet\" -IPAddress 192.168.50.10 -PrefixLength 24 -DefaultGateway 192.168.50.1\nSet-DnsClientServerAddress -InterfaceAlias \"Ethernet\" -ServerAddresses 192.168.50.10\n```\n\nRemarque : pour un futur contrôleur de domaine, le serveur DNS est **lui-même** (ou `127.0.0.1`). Vérifie la configuration avec `ipconfig /all`.",
+      "notions": [
+        "Renommage",
+        "Adresse IP fixe",
+        "Serveur en adresse dynamique"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t7-s02-s03",
+      "titre": "Gestionnaire de serveur, rôles et fonctionnalités",
+      "contenu": "Au premier démarrage, le **Gestionnaire de serveur** s'ouvre. C'est le tableau de bord pour configurer le serveur localement ou à distance.\n\nDeux notions à distinguer :\n\n- Un **rôle** est une fonction principale que le serveur rend au réseau : services de domaine Active Directory, serveur DNS, serveur DHCP, serveur de fichiers, serveur d'impression...\n- Une **fonctionnalité** est un composant complémentaire qui aide le serveur ou l'administrateur : outils d'administration, sauvegarde, clustering...\n\nOn ajoute les deux avec l'assistant « Ajouter des rôles et des fonctionnalités », ou en PowerShell.\n\n```powershell\n# Lister ce qui est installé\nGet-WindowsFeature | Where-Object Installed\n\n# Installer le rôle serveur de fichiers\nInstall-WindowsFeature -Name FS-FileServer -IncludeManagementTools\n```\n\n**Bonne pratique** : ne mets que les rôles nécessaires. Chaque rôle supplémentaire est une surface d'attaque en plus et consomme des ressources. Dans les petites structures on cumule parfois plusieurs rôles, mais en production on évite de mêler contrôleur de domaine et autres services exposés.",
+      "notions": [
+        "Gestionnaire de serveur",
+        "Rôles",
+        "Fonctionnalités"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-21-t7-s02-c001",
+      "section": "libre-sisr-21-t7-s02-s01",
+      "type": "question",
+      "recto": "Quelle est la différence entre l'installation avec expérience de bureau et l'installation minimale ?",
+      "verso": "Avec bureau : interface graphique complète. Minimale (Server Core) : pas d'interface, administration par PowerShell ou à distance, plus légère et moins exposée.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t7-s02-c002",
+      "section": "libre-sisr-21-t7-s02-s01",
+      "type": "qcm",
+      "question": "Un débutant installe son premier serveur Windows pour apprendre. Quel choix est le plus adapté ?",
+      "choix": [
+        "Installation minimale sans interface",
+        "Expérience de bureau",
+        "Aucun mot de passe administrateur",
+        "Une édition Datacenter obligatoirement"
+      ],
+      "bonneReponse": 1,
+      "explication": "L'expérience de bureau facilite la prise en main ; on passera à l'installation minimale plus tard.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t7-s02-c003",
+      "section": "libre-sisr-21-t7-s02-s02",
+      "type": "question",
+      "recto": "Pourquoi un serveur doit-il avoir une adresse IP fixe ?",
+      "verso": "Postes, DNS et règles de pare-feu s'appuient sur son adresse ; en DHCP elle pourrait changer et rendre le service injoignable.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t7-s02-c004",
+      "section": "libre-sisr-21-t7-s02-s02",
+      "type": "exercice",
+      "enonce": "Écris les commandes PowerShell qui renomment le serveur `SRV-FICHIERS` (avec redémarrage) et lui donnent l'adresse 10.20.0.15/24, la passerelle 10.20.0.1 et le DNS 10.20.0.10 sur l'interface `Ethernet`.",
+      "etapes": [
+        "Renommer avec `Rename-Computer` et redémarrer.",
+        "Fixer l'IP avec `New-NetIPAddress` (adresse, préfixe, passerelle).",
+        "Indiquer le DNS avec `Set-DnsClientServerAddress`."
+      ],
+      "reponse": "```powershell\nRename-Computer -NewName \"SRV-FICHIERS\" -Restart\nNew-NetIPAddress -InterfaceAlias \"Ethernet\" -IPAddress 10.20.0.15 -PrefixLength 24 -DefaultGateway 10.20.0.1\nSet-DnsClientServerAddress -InterfaceAlias \"Ethernet\" -ServerAddresses 10.20.0.10\n```",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t7-s02-c005",
+      "section": "libre-sisr-21-t7-s02-s03",
+      "type": "question",
+      "recto": "Quelle est la différence entre un rôle et une fonctionnalité dans Windows Server ?",
+      "verso": "Un rôle est la fonction principale rendue au réseau (AD DS, DNS, DHCP, fichiers) ; une fonctionnalité est un composant complémentaire (outils d'administration, sauvegarde).",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t7-s02-c006",
+      "section": "libre-sisr-21-t7-s02-s03",
+      "type": "qcm",
+      "question": "Quel est le piège d'un serveur laissé en adresse dynamique (DHCP) ?",
+      "choix": [
+        "Son adresse peut changer et les postes, le DNS ou le pare-feu ne le trouvent plus",
+        "Il ne peut plus être renommé",
+        "Il consomme plus de mémoire",
+        "Il ne peut pas recevoir de mises à jour"
+      ],
+      "bonneReponse": 0,
+      "explication": "Un serveur doit avoir une adresse IP fixe : en DHCP, un changement d'adresse casse les services qui s'y réfèrent.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t7-s02-c007",
+      "section": "libre-sisr-21-t7-s02-s03",
+      "type": "qcm",
+      "question": "Quelle commande PowerShell liste les rôles et fonctionnalités déjà installés ?",
+      "choix": [
+        "Get-Service",
+        "Get-NetIPAddress",
+        "Get-WindowsFeature | Where-Object Installed",
+        "Get-ADUser"
+      ],
+      "bonneReponse": 2,
+      "explication": "`Get-WindowsFeature` filtré sur Installed affiche les rôles et fonctionnalités présents.",
+      "difficulte": 2
+    }
+  ]
+}

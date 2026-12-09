@@ -1,0 +1,127 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-21-t4-s06",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.1 – Concevoir une solution d'infrastructure réseau › Thème 4 – Commutation et VLAN",
+  "sequence": null,
+  "seance": "Le commutateur de niveau 3",
+  "ordre": 6,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu fais communiquer des VLAN entre eux avec un commutateur de niveau 3 : interfaces VLAN routées (SVI), activation du routage, vérification de la table de routage, et comparaison avec un routeur.",
+  "notions": [
+    "Routage inter-VLAN",
+    "Interface VLAN routée (SVI)",
+    "Activation du routage",
+    "Table de routage",
+    "Comparaison avec un routeur"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-21-t4-s06-s01",
+      "titre": "Pourquoi router entre VLAN ?",
+      "contenu": "Les VLAN sont isolés. Pour que le poste d'un conseiller du VLAN 10 joigne le serveur du VLAN 20, il faut un équipement de **niveau 3**. Chez la société de transport **FrigoTrans Ouest**, trois VLAN existent : EXPLOITATION (10), FLOTTE (20) et DIRECTION (30). L'exploitation doit consulter les serveurs de la flotte ; la direction doit accéder aux deux ; mais la flotte n'a pas à joindre la direction.\n\nTrois solutions :\n1. **Un routeur par VLAN** (un câble et une interface physique par VLAN) : lourd.\n2. **« Router on a stick »** : un seul câble en trunk vers un routeur, avec des sous-interfaces. Simple, mais tout passe par un seul lien.\n3. **Un commutateur de niveau 3** : il fait la commutation **et** le routage en matériel, très rapide. C'est la solution des réseaux d'entreprise.\n\nDans les trois cas, la **passerelle** des machines d'un VLAN est une adresse du sous-réseau de ce VLAN, portée par l'équipement qui route.",
+      "notions": [
+        "Routage inter-VLAN"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t4-s06-s02",
+      "titre": "Interfaces VLAN routées (SVI) et activation du routage",
+      "contenu": "Sur un commutateur de niveau 3, chaque VLAN reçoit une **interface virtuelle (SVI)** dont l'adresse sert de **passerelle** aux machines. Plan de FrigoTrans Ouest :\n\n| VLAN | Nom | Réseau | Passerelle (SVI) |\n| --- | --- | --- | --- |\n| 10 | EXPLOITATION | 192.168.10.0/24 | 192.168.10.1 |\n| 20 | FLOTTE | 192.168.20.0/24 | 192.168.20.1 |\n| 30 | DIRECTION | 192.168.30.0/24 | 192.168.30.1 |\n\n```text\nSW-CORE(config)# vlan 10\nSW-CORE(config-vlan)# name EXPLOITATION\nSW-CORE(config-vlan)# vlan 20\nSW-CORE(config-vlan)# name FLOTTE\nSW-CORE(config-vlan)# vlan 30\nSW-CORE(config-vlan)# name DIRECTION\nSW-CORE(config-vlan)# exit\nSW-CORE(config)# interface vlan 10\nSW-CORE(config-if)# ip address 192.168.10.1 255.255.255.0\nSW-CORE(config-if)# no shutdown\nSW-CORE(config-if)# interface vlan 20\nSW-CORE(config-if)# ip address 192.168.20.1 255.255.255.0\nSW-CORE(config-if)# no shutdown\nSW-CORE(config-if)# interface vlan 30\nSW-CORE(config-if)# ip address 192.168.30.1 255.255.255.0\nSW-CORE(config-if)# no shutdown\nSW-CORE(config-if)# exit\nSW-CORE(config)# ip routing\n```\n\n- Une SVI passe à l'état **up/up** seulement si le VLAN existe et qu'**au moins un port actif** y appartient (accès, ou trunk qui le transporte).\n- `ip routing` **active le routage** : sans cette commande, le commutateur de niveau 3 reste un commutateur et ne route pas, même avec des SVI configurées.\n- Les routes des réseaux directement connectés (une par SVI) apparaissent automatiquement.",
+      "notions": [
+        "Interface VLAN routée (SVI)",
+        "Activation du routage"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t4-s06-s03",
+      "titre": "Vérifier le routage et comparer avec un routeur",
+      "contenu": "Une fois configuré, on vérifie.\n\n```text\nSW-CORE# show ip interface brief\nInterface              IP-Address      OK? Method Status                Protocol\nVlan10                 192.168.10.1    YES manual up                    up\nVlan20                 192.168.20.1    YES manual up                    up\nSW-CORE# show ip route\nC    192.168.10.0/24 is directly connected, Vlan10\nC    192.168.20.0/24 is directly connected, Vlan20\nC    192.168.30.0/24 is directly connected, Vlan30\n```\n\nTest : depuis un poste du VLAN 10 (`192.168.10.20`, passerelle `192.168.10.1`), un `ping 192.168.20.5` doit répondre. Si le ping échoue, vérifie dans l'ordre : passerelle du poste, état de la SVI, `ip routing`, VLAN autorisé sur le trunk vers le cœur.\n\n**Commutateur de niveau 3 ou routeur ?**\n\n| | Commutateur de niveau 3 | Routeur |\n| --- | --- | --- |\n| Routage entre VLAN | Très rapide, en matériel | Plus lent (sous-interfaces) |\n| Nombre de ports | Beaucoup (24, 48) | Peu |\n| Fonctions avancées (NAT, VPN, pare-feu) | Limitées | Complètes |\n| Usage typique | Cœur de réseau local | Frontière avec Internet ou autre site |\n\nLes deux sont complémentaires : le niveau 3 route le trafic interne entre VLAN, le routeur relie l'entreprise à l'extérieur.",
+      "notions": [
+        "Table de routage",
+        "Comparaison avec un routeur"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-21-t4-s06-c001",
+      "section": "libre-sisr-21-t4-s06-s01",
+      "type": "question",
+      "recto": "Pourquoi des machines de deux VLAN différents ne communiquent-elles pas sans équipement de niveau 3 ?",
+      "verso": "Chaque VLAN est un domaine de diffusion et un sous-réseau distincts : pour passer de l'un à l'autre, un paquet doit être routé, donc traité par un équipement de niveau 3.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t4-s06-c002",
+      "section": "libre-sisr-21-t4-s06-s01",
+      "type": "question",
+      "recto": "Cite deux manières de réaliser le routage inter-VLAN.",
+      "verso": "Un routeur relié en trunk (router on a stick, avec des sous-interfaces) ou un commutateur de niveau 3 avec des interfaces VLAN routées (SVI).",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t4-s06-c003",
+      "section": "libre-sisr-21-t4-s06-s02",
+      "type": "qcm",
+      "question": "Les SVI d'un commutateur de niveau 3 ont chacune leur adresse, pourtant les VLAN restent isolés les uns des autres. Quelle commande fait défaut ?",
+      "choix": [
+        "ip default-gateway",
+        "ip routing",
+        "switchport mode trunk",
+        "spanning-tree portfast"
+      ],
+      "bonneReponse": 1,
+      "explication": "Sans ip routing en configuration globale, le commutateur ne route pas ; les SVI existent mais aucun paquet n'est routé d'un VLAN à l'autre.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t4-s06-c004",
+      "section": "libre-sisr-21-t4-s06-s02",
+      "type": "question",
+      "recto": "À quelle condition une interface VLAN (SVI) passe-t-elle à l'état up/up ?",
+      "verso": "Le VLAN doit exister et au moins un port actif doit lui appartenir (port d'accès dans ce VLAN, ou trunk actif qui le transporte) ; l'interface doit aussi avoir reçu no shutdown.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t4-s06-c005",
+      "section": "libre-sisr-21-t4-s06-s02",
+      "type": "exercice",
+      "enonce": "Un commutateur de niveau 3 gère le VLAN 40 (LABO) avec le réseau 172.16.40.0/24. Donne les commandes pour créer le VLAN, lui donner la passerelle 172.16.40.1, activer l'interface, activer le routage, puis vérifier la table de routage.",
+      "etapes": [
+        "vlan 40 puis name LABO pour créer et nommer le VLAN",
+        "interface vlan 40, puis ip address 172.16.40.1 255.255.255.0, puis no shutdown",
+        "ip routing en configuration globale",
+        "show ip route : le réseau 172.16.40.0/24 doit apparaître comme connecté (C)"
+      ],
+      "reponse": "```text\nvlan 40\n name LABO\n exit\ninterface vlan 40\n ip address 172.16.40.1 255.255.255.0\n no shutdown\n exit\nip routing\nend\nshow ip route\n```",
+      "difficulte": 3
+    },
+    {
+      "id": "libre-sisr-21-t4-s06-c006",
+      "section": "libre-sisr-21-t4-s06-s03",
+      "type": "qcm",
+      "question": "Où un commutateur de niveau 3 est-il le plus pertinent par rapport à un routeur ?",
+      "choix": [
+        "Pour relier l'entreprise à Internet avec NAT",
+        "Pour router rapidement le trafic entre VLAN dans le réseau local",
+        "Pour monter un VPN entre deux sites",
+        "Pour remplacer tous les commutateurs d'accès par un seul appareil"
+      ],
+      "bonneReponse": 1,
+      "explication": "Un commutateur de niveau 3 route en matériel entre ses VLAN, très vite et avec beaucoup de ports ; NAT et VPN restent plutôt des fonctions de routeur ou de pare-feu.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t4-s06-c007",
+      "section": "libre-sisr-21-t4-s06-s03",
+      "type": "question",
+      "recto": "Quelle commande affiche la table de routage d'un commutateur de niveau 3 ?",
+      "verso": "show ip route",
+      "difficulte": 1
+    }
+  ]
+}

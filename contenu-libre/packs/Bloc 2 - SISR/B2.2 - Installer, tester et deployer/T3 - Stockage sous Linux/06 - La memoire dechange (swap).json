@@ -1,0 +1,172 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-22-t3-s06",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.2 – Installer, tester et déployer une solution d'infrastructure réseau › Thème 3 – Stockage sous Linux",
+  "sequence": null,
+  "seance": "La mémoire d'échange (swap)",
+  "ordre": 6,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu comprends à quoi sert le swap, comment le dimensionner, comment créer une partition ou un fichier d'échange avec mkswap et swapon, le rendre permanent dans fstab, et l'observer avec free et swapon --show.",
+  "notions": [
+    "Rôle du swap",
+    "Taille conseillée",
+    "mkswap",
+    "swapon",
+    "Déclaration dans fstab",
+    "Fichier d'échange",
+    "Permissions 600",
+    "free",
+    "swapon --show",
+    "swapoff",
+    "Utilisation"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-22-t3-s06-s01",
+      "titre": "Rôle et taille de la mémoire d'échange",
+      "contenu": "Quand la mémoire vive (RAM) d'un serveur se remplit, le noyau peut déplacer sur le disque des pages de mémoire peu utilisées pour libérer de la place : c'est la **mémoire d'échange**, ou **swap**. Elle sert à :\n\n- éviter qu'un pic de consommation ne tue des programmes faute de mémoire ;\n- stocker des programmes inactifs pour garder la RAM aux activités actuelles ;\n- permettre l'**hibernation** (le contenu de la RAM est écrit dans le swap avant l'extinction).\n\nLe swap est **bien plus lent** que la RAM. Un serveur qui swappe en permanence est un serveur sous-dimensionné : le swap est un filet de sécurité, pas une extension de RAM à utiliser sans fin.\n\n### Quelle taille ?\nRepères indicatifs (il n'existe pas de règle absolue) :\n\n| RAM | Swap courant |\n| --- | --- |\n| 2 Go ou moins | 1 à 2 fois la RAM |\n| 4 à 8 Go | environ la RAM, ou la moitié |\n| plus de 16 Go | 2 à 4 Go suffisent |\n| Avec hibernation | au moins égal à la RAM |\n\nCamille, photographe de mariage, retouche ses RAW sur un poste Debian avec 16 Go de RAM : un swap de 4 Go suffit. Son serveur de test de 2 Go de RAM bénéficie d'un swap de 2 Go.\n\nLe swap peut prendre deux formes : une **partition** dédiée ou un **fichier** d'échange. Les deux marchent ; le fichier est plus simple à redimensionner.",
+      "notions": [
+        "Rôle du swap",
+        "Taille conseillée"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t3-s06-s02",
+      "titre": "Créer une partition d'échange",
+      "contenu": "Pour une partition dédiée, par exemple `/dev/sdb2` de 4 Gio (après vérification avec `lsblk`), on fait trois choses : préparer, activer, rendre permanent.\n\n```bash\nmkswap /dev/sdb2\nswapon /dev/sdb2\nswapon --show\n```\n\n- `mkswap` écrit la signature d'échange (équivalent du `mkfs`) et affiche l'UUID.\n- `swapon` active le swap immédiatement.\n- `swapon --show` confirme.\n\n```text\nNAME      TYPE      SIZE USED PRIO\n/dev/sdb2 partition   4G   0B   -2\n```\n\nPour le rendre permanent, on ajoute dans `/etc/fstab` la ligne suivante, avec l'UUID donné par `mkswap` ou `blkid` :\n\n```text\nUUID=5e9a3c70-2b41-4d86-93f8-c7a1d0e6b524  none  swap  sw  0  0\n```\n\nLes champs : pas de point de montage (`none`), type `swap`, option `sw`, dump et fsck à `0`. Pour désactiver : `swapoff /dev/sdb2`.\n\nSi tu crées la partition avec fdisk, tu peux lui attribuer le type « Linux swap » (code 82 en MBR) : c'est une indication utile, mais ce sont bien `mkswap` et `swapon` qui comptent.\n\n**Pièges** : lancer `mkswap` sur la mauvaise partition (il écrase le contenu, comme `mkfs`) ; oublier la ligne fstab (le swap disparaît au redémarrage) ; utiliser `/dev/sdb2` au lieu de l'UUID.",
+      "notions": [
+        "mkswap",
+        "swapon",
+        "Déclaration dans fstab"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t3-s06-s03",
+      "titre": "Créer un fichier d'échange",
+      "contenu": "Sans repartitionner, on peut créer un fichier d'échange. Le club de rugby a un serveur dont le disque est déjà entièrement utilisé : un fichier d'échange de 2 Gio règle le problème.\n\n```bash\nfallocate -l 2G /swapfile\nchmod 600 /swapfile\nmkswap /swapfile\nswapon /swapfile\nswapon --show\n```\n\n- `fallocate -l 2G` réserve 2 Gio. Sur certains systèmes de fichiers, `fallocate` produit un fichier à trous inutilisable comme swap ; la méthode sûre est alors : `dd if=/dev/zero of=/swapfile bs=1M count=2048 status=progress`.\n- `chmod 600` limite l'accès à root. Sans cela, `swapon` signale des permissions trop ouvertes, car le fichier contient des morceaux de mémoire (des mots de passe par exemple).\n- `mkswap` et `swapon` fonctionnent comme pour une partition.\n\nPour le garder après redémarrage :\n\n```bash\necho '/swapfile none swap sw 0 0' | tee -a /etc/fstab\n```\n\nIci le fichier est identifié par son chemin (pas d'UUID, car ce n'est pas un périphérique).\n\nPour le retirer proprement : `swapoff /swapfile`, supprimer la ligne fstab, puis `rm /swapfile`. **Piège** : supprimer le fichier sans `swapoff` ni nettoyage de fstab.",
+      "notions": [
+        "Fichier d'échange",
+        "Permissions 600"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t3-s06-s04",
+      "titre": "Observer et gérer le swap",
+      "contenu": "Pour savoir si le swap est actif et utilisé :\n\n```bash\nfree -h\nswapon --show\n```\n\n```text\n               total        used        free      shared  buff/cache   available\nMem:           7.7Gi       2.1Gi       3.9Gi       112Mi       1.7Gi       5.5Gi\nSwap:          4.0Gi          0B       4.0Gi\n```\n\nLa ligne `Swap:` donne le total, l'utilisé et le libre. Un swap un peu utilisé n'est pas un problème en soi. Un swap **saturé** avec une machine qui ralentit signale un manque de RAM : il faut chercher le processus gourmand (`top`, `ps`) ou ajouter de la mémoire.\n\nAutres commandes utiles :\n\n- `swapoff -a` désactive tous les swaps, `swapon -a` active tous ceux de fstab.\n- `swapoff /swapfile` désactive un seul swap, avant de le supprimer ou de le redimensionner. Si la RAM est insuffisante pour absorber son contenu, la commande peut échouer.\n- `cat /proc/sys/vm/swappiness` montre le réglage qui indique au noyau s'il doit utiliser le swap tôt (valeur haute) ou tard (valeur basse) ; la valeur par défaut est souvent 60.\n\n**Piège** : si `swapon --show` ne renvoie rien, aucun swap n'est actif ; vérifie fstab et lance `swapon -a`. À l'inverse, un swap ajouté à la main sans ligne fstab disparaîtra au redémarrage.",
+      "notions": [
+        "free",
+        "swapon --show",
+        "swapoff",
+        "Utilisation"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-22-t3-s06-c001",
+      "section": "libre-sisr-22-t3-s06-s01",
+      "type": "question",
+      "recto": "À quoi sert la mémoire d'échange (swap) ?",
+      "verso": "À déplacer sur le disque des pages de mémoire peu utilisées quand la RAM est saturée, et à permettre l'hibernation. Elle est bien plus lente que la RAM.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t3-s06-c002",
+      "section": "libre-sisr-22-t3-s06-s01",
+      "type": "qcm",
+      "question": "Un poste a 1 Go de RAM et fait de l'hibernation. Quelle taille de swap est cohérente ?",
+      "choix": [
+        "256 Mo",
+        "512 Mo",
+        "Au moins 1 Go",
+        "Aucun swap n'est nécessaire pour hiberner"
+      ],
+      "bonneReponse": 2,
+      "explication": "L'hibernation écrit toute la RAM dans le swap, qui doit donc être au moins aussi grand que la RAM.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t3-s06-c003",
+      "section": "libre-sisr-22-t3-s06-s02",
+      "type": "qcm",
+      "question": "Quelle ligne de /etc/fstab déclare correctement une partition de swap ?",
+      "choix": [
+        "UUID=5e9a3c70-2b41-4d86-93f8-c7a1d0e6b524 /swap ext4 defaults 0 2",
+        "UUID=5e9a3c70-2b41-4d86-93f8-c7a1d0e6b524 none swap sw 0 0",
+        "/dev/swap none ext4 sw 0 0",
+        "UUID=5e9a3c70-2b41-4d86-93f8-c7a1d0e6b524 /mnt swap defaults 1 1"
+      ],
+      "bonneReponse": 1,
+      "explication": "Une ligne de swap a pour point de montage none, pour type swap et pour option sw.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t3-s06-c004",
+      "section": "libre-sisr-22-t3-s06-s02",
+      "type": "exercice",
+      "enonce": "La partition /dev/sdb2 est vide, vérifiée avec lsblk. Écris les commandes pour la préparer comme swap, l'activer et la contrôler. Précise ensuite quelle ligne fstab la rend permanente (UUID 5e9a3c70-2b41-4d86-93f8-c7a1d0e6b524).",
+      "etapes": [
+        "Préparer la partition avec mkswap /dev/sdb2.",
+        "L'activer avec swapon /dev/sdb2, puis contrôler avec swapon --show.",
+        "Ajouter la ligne fstab : UUID, none, swap, sw, 0, 0."
+      ],
+      "reponse": "```bash\nmkswap /dev/sdb2\nswapon /dev/sdb2\nswapon --show\n```\nLigne fstab : UUID=5e9a3c70-2b41-4d86-93f8-c7a1d0e6b524 none swap sw 0 0",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t3-s06-c005",
+      "section": "libre-sisr-22-t3-s06-s03",
+      "type": "exercice",
+      "enonce": "Un serveur Debian manque de mémoire. Écris la suite de commandes pour ajouter un fichier d'échange de 2 Gio nommé /swapfile, l'activer et le rendre permanent.",
+      "etapes": [
+        "Créer le fichier de 2 Gio (fallocate -l 2G /swapfile) et limiter ses droits (chmod 600).",
+        "Le préparer avec mkswap puis l'activer avec swapon.",
+        "Ajouter la ligne /swapfile none swap sw 0 0 dans /etc/fstab."
+      ],
+      "reponse": "```bash\nfallocate -l 2G /swapfile\nchmod 600 /swapfile\nmkswap /swapfile\nswapon /swapfile\necho '/swapfile none swap sw 0 0' | tee -a /etc/fstab\nswapon --show\n```",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t3-s06-c006",
+      "section": "libre-sisr-22-t3-s06-s03",
+      "type": "qcm",
+      "question": "Pourquoi faut-il faire chmod 600 sur le fichier d'échange ?",
+      "choix": [
+        "Pour qu'il soit exécutable",
+        "Parce qu'il peut contenir des données sensibles issues de la mémoire, lisibles par tous sinon",
+        "Pour augmenter sa vitesse",
+        "Parce que mkswap l'exige pour formater"
+      ],
+      "bonneReponse": 1,
+      "explication": "Le swap reçoit des fragments de RAM (mots de passe, clés) : seul root doit pouvoir le lire.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t3-s06-c007",
+      "section": "libre-sisr-22-t3-s06-s04",
+      "type": "qcm",
+      "question": "Quelle commande liste les espaces d'échange actifs avec leur taille ?",
+      "choix": [
+        "swapoff -a",
+        "swapon --show",
+        "mkswap --list",
+        "df -h /swap"
+      ],
+      "bonneReponse": 1,
+      "explication": "swapon --show affiche chaque partition ou fichier d'échange actif ; free -h donne aussi la ligne Swap.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t3-s06-c008",
+      "section": "libre-sisr-22-t3-s06-s04",
+      "type": "question",
+      "recto": "free -h indique « Swap: 4.0Gi total, 3.9Gi utilisé » et le serveur est très lent. Que conclus-tu ?",
+      "verso": "Le serveur manque de RAM : le swap est presque saturé et lent. Il faut identifier le processus gourmand ou ajouter de la mémoire.",
+      "difficulte": 2
+    }
+  ]
+}

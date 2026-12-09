@@ -1,0 +1,176 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-22-t3-s04",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.2 – Installer, tester et déployer une solution d'infrastructure réseau › Thème 3 – Stockage sous Linux",
+  "sequence": null,
+  "seance": "Le RAID logiciel avec mdadm",
+  "ordre": 4,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu crées un RAID 1 logiciel avec mdadm, tu le formates et le montes durablement, tu surveilles son état, tu simules une panne et tu remplaces le disque défaillant.",
+  "notions": [
+    "mdadm",
+    "Création d'une grappe",
+    "/proc/mdstat",
+    "mdadm --detail",
+    "Lecture de [UU]",
+    "mdadm.conf",
+    "UUID du RAID dans fstab",
+    "Simulation de panne (--fail)",
+    "Remplacement et reconstruction",
+    "Arrêt d'une grappe"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-22-t3-s04-s01",
+      "titre": "Préparer et créer un RAID 1",
+      "contenu": "Radio Val-Claire a deux disques de 4 To vides, `/dev/sdb` et `/dev/sdc`, pour ses archives. On construit un RAID 1 logiciel avec **mdadm** (« multiple device admin »).\n\n```bash\napt install mdadm\nlsblk\n```\n\n`lsblk` sert à confirmer que `sdb` et `sdc` sont bien les deux disques vides (surtout pas le disque système).\n\nCréation de la grappe `/dev/md0` :\n\n```bash\nmdadm --create /dev/md0 --level=1 --raid-devices=2 /dev/sdb /dev/sdc\n```\n\n- `--create /dev/md0` : nom du nouveau périphérique RAID.\n- `--level=1` : niveau RAID (0, 1, 5, 6, 10).\n- `--raid-devices=2` : nombre de disques actifs.\n- puis la liste des disques (on peut aussi utiliser des partitions de type « Linux RAID », par exemple `/dev/sdb1`).\n\nmdadm peut demander une confirmation (présence éventuelle d'anciennes métadonnées). La grappe est utilisable immédiatement, même pendant la **synchronisation initiale** (les deux disques se recopient en arrière-plan).\n\n**Piège** : une mauvaise liste de disques détruit les données du disque oublié. Relis la commande avant de valider.\n\nLa grappe `/dev/md0` se comporte ensuite comme un disque ordinaire : il faut la formater et la monter.\n\n```bash\nmkfs.ext4 -L archives /dev/md0\nmkdir -p /srv/archives\nmount /dev/md0 /srv/archives\n```",
+      "notions": [
+        "mdadm",
+        "Création d'une grappe"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t3-s04-s02",
+      "titre": "Surveiller l'état de la grappe",
+      "contenu": "Deux sources d'information pour surveiller.\n\n### /proc/mdstat : la vue rapide\n```bash\ncat /proc/mdstat\n```\n\n```text\nPersonalities : [raid1]\nmd0 : active raid1 sdc[1] sdb[0]\n      3906886464 blocks super 1.2 [2/2] [UU]\n      bitmap: 0/30 pages [0KB], 65536KB chunk\n```\n\nLis la partie `[2/2] [UU]` : **2 disques attendus, 2 présents**, et chaque `U` (up) signifie un disque en bon état. Pendant la synchronisation, une ligne `resync = 12.4%` indique la progression.\n\nQuand un disque est perdu :\n\n```text\nmd0 : active raid1 sdb[0]\n      3906886464 blocks super 1.2 [2/1] [U_]\n```\n\n`[2/1] [U_]` : 2 attendus, **1 présent** ; le tiret bas `_` marque le disque manquant. La grappe est **dégradée** : elle fonctionne, mais sans protection.\n\n### mdadm --detail : la vue complète\n```bash\nmdadm --detail /dev/md0\n```\n\n```text\n/dev/md0:\n     Raid Level : raid1\n     Array Size : 3906886464 (3.64 TiB 4.00 TB)\n          State : clean\n Active Devices : 2\nWorking Devices : 2\n Failed Devices : 0\n```\n\n`State : clean` est le bon état ; `clean, degraded` signale une grappe dégradée, `clean, resyncing` une synchronisation en cours. Surveille régulièrement ces sorties : une grappe dégradée dont personne ne s'aperçoit n'a plus aucune protection.",
+      "notions": [
+        "/proc/mdstat",
+        "mdadm --detail",
+        "Lecture de [UU]"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t3-s04-s03",
+      "titre": "Rendre la grappe permanente",
+      "contenu": "Pour que `/dev/md0` soit reconnue au redémarrage et montée automatiquement, trois étapes.\n\n**1. Enregistrer la grappe dans la configuration mdadm.** Debian lit `/etc/mdadm/mdadm.conf` :\n\n```bash\nmdadm --detail --scan | tee -a /etc/mdadm/mdadm.conf\nupdate-initramfs -u\n```\n\n`mdadm --detail --scan` produit la ligne de définition (nom, niveau, UUID du RAID). `tee -a` l'ajoute **à la fin** du fichier ; relancer plusieurs fois la commande crée des doublons : on ouvre alors le fichier et on garde une seule ligne. `update-initramfs -u` met à jour l'image de démarrage pour qu'elle connaisse la grappe.\n\n**2. Relever l'UUID du système de fichiers** (différent de l'UUID du RAID) :\n\n```bash\nblkid /dev/md0\n```\n\n```text\n/dev/md0: LABEL=\"archives\" UUID=\"a84d2c19-6e3b-47f0-b1a5-9c0e7d3f2b68\" TYPE=\"ext4\"\n```\n\n**3. Ajouter la ligne dans `/etc/fstab`** :\n\n```text\nUUID=a84d2c19-6e3b-47f0-b1a5-9c0e7d3f2b68  /srv/archives  ext4  defaults,nofail  0  2\n```\n\nPuis `mount -a` pour tester. Comme à la séance 2 : on utilise l'UUID, pas un nom `/dev/mdX` qui peut changer (par exemple `/dev/md127` après un redémarrage si la grappe n'est pas déclarée).\n\n**Piège** : oublier mdadm.conf et initramfs ; au redémarrage, la grappe apparaît sous un autre nom (`md127`) et la ligne fstab ne trouve plus rien.",
+      "notions": [
+        "mdadm.conf",
+        "UUID du RAID dans fstab"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t3-s04-s04",
+      "titre": "Simuler une panne et remplacer un disque",
+      "contenu": "On teste la solution **avant** d'en avoir besoin. Voici la simulation de la panne de `/dev/sdc`.\n\n```bash\nmdadm /dev/md0 --fail /dev/sdc\ncat /proc/mdstat\n```\n\n```text\nmd0 : active raid1 sdb[0] sdc[1](F)\n      3906886464 blocks super 1.2 [2/1] [U_]\n```\n\nLe `(F)` signale un disque défaillant. Les données restent lisibles grâce à `sdb`. On retire le disque défaillant de la grappe :\n\n```bash\nmdadm /dev/md0 --remove /dev/sdc\n```\n\nOn remplace physiquement le disque (ou, pour un test, on remet le même après `mdadm --zero-superblock /dev/sdc`), puis on ajoute le nouveau :\n\n```bash\nmdadm /dev/md0 --add /dev/sdc\nwatch cat /proc/mdstat\n```\n\n```text\nmd0 : active raid1 sdc[2] sdb[0]\n      3906886464 blocks super 1.2 [2/1] [U_]\n      [==>..................]  recovery = 11.3% (442000000/3906886464) finish=310.2min\n```\n\nLa reconstruction (`recovery`) recopie les données ; elle peut durer des heures pour de gros disques. À la fin, on retrouve `[UU]`. Si un disque de secours était présent, la reconstruction démarre toute seule dès la panne.\n\n### Pour supprimer une grappe\n```bash\numount /srv/archives\nmdadm --stop /dev/md0\nmdadm --zero-superblock /dev/sdb /dev/sdc\n```\n\nOn pense à retirer aussi les lignes correspondantes dans `fstab` et `mdadm.conf`.\n\n**Pièges** : retirer la mauvaise partition ou le mauvais disque pendant le remplacement (on vérifie les numéros de série) ; croire que la grappe reconstruite dispense de sauvegarde, ce qui est faux.",
+      "notions": [
+        "Simulation de panne (--fail)",
+        "Remplacement et reconstruction",
+        "Arrêt d'une grappe"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-22-t3-s04-c001",
+      "section": "libre-sisr-22-t3-s04-s01",
+      "type": "qcm",
+      "question": "Quelle commande crée un RAID 1 nommé /dev/md0 avec /dev/sdb et /dev/sdc ?",
+      "choix": [
+        "mdadm --build /dev/md0 --level=0 /dev/sdb /dev/sdc",
+        "mdadm --create /dev/md0 --level=1 --raid-devices=2 /dev/sdb /dev/sdc",
+        "mkraid /dev/md0 --mirror /dev/sdb /dev/sdc",
+        "mkfs.raid1 /dev/md0 /dev/sdb /dev/sdc"
+      ],
+      "bonneReponse": 1,
+      "explication": "mdadm --create avec --level=1 et --raid-devices=2 construit le miroir ; les autres commandes n'existent pas ou créent un autre niveau.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t3-s04-c002",
+      "section": "libre-sisr-22-t3-s04-s01",
+      "type": "exercice",
+      "enonce": "Écris les commandes pour créer un RAID 5 /dev/md1 avec trois disques /dev/sdb, /dev/sdc, /dev/sdd et un disque de secours /dev/sde. Calcule la capacité utile si les disques font 4 To.",
+      "etapes": [
+        "Niveau 5 : --level=5, avec 3 disques actifs : --raid-devices=3.",
+        "Disque de secours : --spare-devices=1, puis liste des 4 disques.",
+        "Capacité : $(3 - 1) \\times 4 = 8$ To (le secours ne compte pas)."
+      ],
+      "reponse": "```bash\nmdadm --create /dev/md1 --level=5 --raid-devices=3 --spare-devices=1 /dev/sdb /dev/sdc /dev/sdd /dev/sde\n```\nCapacité utile : 8 To.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t3-s04-c003",
+      "section": "libre-sisr-22-t3-s04-s02",
+      "type": "qcm",
+      "question": "/proc/mdstat affiche [2/1] [U_] pour un RAID 1. Que signifie-t-il ?",
+      "choix": [
+        "La grappe est saine et complète",
+        "Un disque est absent : la grappe fonctionne mais est dégradée",
+        "Les deux disques sont en cours de formatage",
+        "Le RAID est passé en niveau 0"
+      ],
+      "bonneReponse": 1,
+      "explication": "[2/1] indique 2 disques attendus pour 1 présent ; le _ marque le disque manquant, donc grappe dégradée.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t3-s04-c004",
+      "section": "libre-sisr-22-t3-s04-s02",
+      "type": "question",
+      "recto": "Quelle commande affiche l'état détaillé (State, disques actifs, défaillants) du RAID /dev/md0 ?",
+      "verso": "mdadm --detail /dev/md0",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t3-s04-c005",
+      "section": "libre-sisr-22-t3-s04-s03",
+      "type": "qcm",
+      "question": "Pourquoi lance-t-on mdadm --detail --scan >> /etc/mdadm/mdadm.conf puis update-initramfs -u ?",
+      "choix": [
+        "Pour formater la grappe en ext4",
+        "Pour que la grappe soit reconnue et nommée correctement à chaque démarrage",
+        "Pour ajouter un disque de secours",
+        "Pour sauvegarder les données de la grappe"
+      ],
+      "bonneReponse": 1,
+      "explication": "La ligne de définition enregistrée dans mdadm.conf (et reprise dans l'initramfs) permet au système de réassembler la grappe au démarrage.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t3-s04-c006",
+      "section": "libre-sisr-22-t3-s04-s03",
+      "type": "exercice",
+      "enonce": "La grappe /dev/md0 est créée et formatée en ext4 avec le label archives. Écris les commandes pour la monter durablement dans /srv/archives. Suppose que blkid donne l'UUID a84d2c19-6e3b-47f0-b1a5-9c0e7d3f2b68.",
+      "etapes": [
+        "Enregistrer la grappe dans mdadm.conf, puis mettre à jour l'initramfs.",
+        "Créer le point de montage /srv/archives.",
+        "Ajouter la ligne fstab avec l'UUID du système de fichiers.",
+        "Tester avec mount -a."
+      ],
+      "reponse": "```bash\nmdadm --detail --scan | tee -a /etc/mdadm/mdadm.conf\nupdate-initramfs -u\nmkdir -p /srv/archives\necho 'UUID=a84d2c19-6e3b-47f0-b1a5-9c0e7d3f2b68 /srv/archives ext4 defaults,nofail 0 2' >> /etc/fstab\nmount -a\n```",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t3-s04-c007",
+      "section": "libre-sisr-22-t3-s04-s04",
+      "type": "exercice",
+      "enonce": "Le RAID 1 /dev/md0 (disques /dev/sdb et /dev/sdc) a été marqué défaillant sur /dev/sdc. Le nouveau disque neuf est branché sous le même nom /dev/sdc. Écris les commandes pour retirer l'ancien disque, ajouter le nouveau et suivre la reconstruction.",
+      "etapes": [
+        "Retirer le disque défaillant : mdadm /dev/md0 --remove /dev/sdc",
+        "Après remplacement physique, ajouter le nouveau : mdadm /dev/md0 --add /dev/sdc",
+        "Suivre l'avancement avec /proc/mdstat jusqu'à voir [UU]."
+      ],
+      "reponse": "```bash\nmdadm /dev/md0 --remove /dev/sdc\nmdadm /dev/md0 --add /dev/sdc\nwatch cat /proc/mdstat\n```\nLa reconstruction est terminée lorsque /proc/mdstat affiche [2/2] [UU].",
+      "difficulte": 3
+    },
+    {
+      "id": "libre-sisr-22-t3-s04-c008",
+      "section": "libre-sisr-22-t3-s04-s04",
+      "type": "qcm",
+      "question": "Dans /proc/mdstat, que signifie la mention (F) à côté d'un disque ?",
+      "choix": [
+        "Le disque est en cours de formatage",
+        "Le disque est le disque de secours",
+        "Le disque est défaillant (faulty)",
+        "Le disque est en lecture seule"
+      ],
+      "bonneReponse": 2,
+      "explication": "(F) signale un disque défaillant ; un disque de secours est marqué (S).",
+      "difficulte": 2
+    }
+  ]
+}

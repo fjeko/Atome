@@ -1,0 +1,154 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-21-t2-s03",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.1 – Concevoir une solution d'infrastructure réseau › Thème 2 – Adressage IPv4 et IPv6",
+  "sequence": null,
+  "seance": "Découper en sous-réseaux selon un nombre de réseaux",
+  "ordre": 3,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu découpes un réseau en sous-réseaux de même taille quand on te donne le nombre de sous-réseaux voulu : combien de bits emprunter, nouveau masque, pas et liste des plages.",
+  "notions": [
+    "Sous-réseaux de même taille",
+    "Bits empruntés",
+    "Pas (incrément)",
+    "Liste des sous-réseaux",
+    "Découpage d'une plage partielle",
+    "Découpage sur plusieurs octets",
+    "Masque en octet de coupure"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-21-t2-s03-s01",
+      "titre": "Emprunter des bits à la partie hôte",
+      "contenu": "Découper un réseau, c'est **emprunter** des bits à la partie hôte pour les ajouter à la partie réseau. Chaque bit emprunté **double** le nombre de sous-réseaux et **divise par deux** leur taille.\n\nSi on emprunte $n$ bits : on obtient $2^{n}$ sous-réseaux. On choisit le plus petit $n$ tel que $2^{n}$ soit **supérieur ou égal** au nombre voulu. Le nouveau masque vaut : ancien CIDR + $n$.\n\n| Bits empruntés n | Sous-réseaux 2^n |\n| --- | --- |\n| 1 | 2 |\n| 2 | 4 |\n| 3 | 8 |\n| 4 | 16 |\n| 5 | 32 |\n\nExemple : le centre de loisirs fictif « Les Tilleuls » reçoit `192.168.10.0/24` et veut **4 sous-réseaux** (animateurs, enfants, administration, Wi-Fi). On emprunte 2 bits ($2^{2} = 4$) : le masque passe de /24 à **/26**, soit `255.255.255.192`. Il reste 6 bits d'hôte donc $2^{6} - 2 = 62$ hôtes par sous-réseau.\n\nIci on n'a pas besoin de calculer des ET : les sous-réseaux se « suivent » de pas en pas.",
+      "notions": [
+        "Sous-réseaux de même taille",
+        "Bits empruntés"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t2-s03-s02",
+      "titre": "Le pas entre sous-réseaux",
+      "contenu": "Une fois le nouveau masque trouvé, on dresse la liste des sous-réseaux grâce au **pas** (ou incrément) : la taille d'un bloc sur l'octet de coupure.\n\nPas = 256 - valeur du masque sur l'octet de coupure. Autre calcul équivalent : $2^{\\text{bits d'hôte restants dans l'octet}}$.\n\nPour le /26 : octet de coupure = 4e octet, masque 192, pas = 256 - 192 = **64**. Les sous-réseaux de `192.168.10.0` sont donc :\n\n| Sous-réseau | Réseau | Plage utilisable | Diffusion |\n| --- | --- | --- | --- |\n| 1 | 192.168.10.0/26 | .1 à .62 | .63 |\n| 2 | 192.168.10.64/26 | .65 à .126 | .127 |\n| 3 | 192.168.10.128/26 | .129 à .190 | .191 |\n| 4 | 192.168.10.192/26 | .193 à .254 | .255 |\n\nRègles pour dresser le tableau : la diffusion est le début du bloc suivant moins 1 ; première utilisable = réseau + 1 ; dernière = diffusion - 1. On vérifie que le dernier bloc se termine bien sur la diffusion du réseau d'origine (.255).\n\nLe **pas** n'est pas le **masque** : le masque est 192, le pas est 64.",
+      "notions": [
+        "Pas (incrément)",
+        "Liste des sous-réseaux"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t2-s03-s03",
+      "titre": "Découper un réseau qui ne commence pas à .0 de son octet",
+      "contenu": "Parfois, on ne découpe pas un /24 entier mais une **partie** déjà attribuée. La méthode ne change pas : on part de l'adresse de réseau donnée.\n\nExemple : la plage `192.168.20.128/26` (octets 128 à 191) est confiée au centre de loisirs et doit être découpée en 4 sous-réseaux. $2^{2} = 4$ : on emprunte 2 bits, le masque passe de /26 à **/28** (`255.255.255.240`). Pas = 256 - 240 = **16**, hôtes = $2^{4} - 2 = 14$.\n\nOn part de 128 et on avance de 16 en 16 :\n\n| Réseau | Plage utilisable | Diffusion |\n| --- | --- | --- |\n| 192.168.20.128/28 | .129 à .142 | .143 |\n| 192.168.20.144/28 | .145 à .158 | .159 |\n| 192.168.20.160/28 | .161 à .174 | .175 |\n| 192.168.20.176/28 | .177 à .190 | .191 |\n\nContrôle : la dernière diffusion (`.191`) est bien celle du /26 d'origine. Si ce n'est pas le cas, il y a une erreur.",
+      "notions": [
+        "Découpage d'une plage partielle"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t2-s03-s04",
+      "titre": "Découper sur le 3e octet (du /16 au /19)",
+      "contenu": "Quand le réseau de départ est plus grand, la coupure tombe plus tôt dans l'adresse. Exemple : une chaîne de boulangeries fictive « Pain des Collines » reçoit `172.16.0.0/16` et veut **6 sous-réseaux** (un par secteur géographique).\n\n- $2^{2} = 4 < 6$ ; $2^{3} = 8 \\geq 6$ : on emprunte **3 bits**.\n- Masque : /16 + 3 = **/19** = `255.255.224.0` (3e octet = 11100000 = 224).\n- L'octet de coupure est le **3e**, pas = 256 - 224 = **32**.\n- Hôtes par sous-réseau : 32 - 19 = 13 bits, $2^{13} - 2 = 8190$.\n\nLes réseaux avancent de 32 en 32 sur le **3e octet** (le 4e reste à 0) :\n\n| Secteur | Réseau | Plage utilisable | Diffusion |\n| --- | --- | --- | --- |\n| 1 | 172.16.0.0/19 | 172.16.0.1 à 172.16.31.254 | 172.16.31.255 |\n| 2 | 172.16.32.0/19 | 172.16.32.1 à 172.16.63.254 | 172.16.63.255 |\n| 3 | 172.16.64.0/19 | 172.16.64.1 à 172.16.95.254 | 172.16.95.255 |\n| 4 | 172.16.96.0/19 | 172.16.96.1 à 172.16.127.254 | 172.16.127.255 |\n| 5 | 172.16.128.0/19 | 172.16.128.1 à 172.16.159.254 | 172.16.159.255 |\n| 6 | 172.16.160.0/19 | 172.16.160.1 à 172.16.191.254 | 172.16.191.255 |\n\nLes deux derniers blocs (172.16.192.0 et 172.16.224.0) restent libres pour l'avenir. Piège : sur les plages qui couvrent plusieurs valeurs du 3e octet, la plage utilisable finit à `.254` du dernier octet de bloc, pas à `.255`.",
+      "notions": [
+        "Découpage sur plusieurs octets",
+        "Masque en octet de coupure"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-21-t2-s03-c001",
+      "section": "libre-sisr-21-t2-s03-s01",
+      "type": "question",
+      "recto": "Combien de sous-réseaux obtient-on en empruntant 3 bits à la partie hôte, et comment change le masque ?",
+      "verso": "$2^{3} = 8$ sous-réseaux ; le CIDR augmente de 3 (par exemple /24 devient /27).",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t2-s03-c002",
+      "section": "libre-sisr-21-t2-s03-s01",
+      "type": "qcm",
+      "question": "On veut découper 10.0.0.0/8 en au moins 20 sous-réseaux égaux. Quel masque obtient-on ?",
+      "choix": [
+        "/12",
+        "/13",
+        "/14",
+        "/28"
+      ],
+      "bonneReponse": 1,
+      "explication": "$2^{4} = 16$ est insuffisant, $2^{5} = 32 \\geq 20$ : on emprunte 5 bits, donc /8 + 5 = /13 (255.248.0.0).",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t2-s03-c003",
+      "section": "libre-sisr-21-t2-s03-s02",
+      "type": "exercice",
+      "enonce": "Découpe 192.168.10.0/24 en 4 sous-réseaux égaux. Donne le nouveau masque, le pas, puis pour chaque sous-réseau l'adresse de réseau, la plage utilisable et la diffusion.",
+      "etapes": [
+        "4 sous-réseaux : $2^{2} = 4$, donc 2 bits empruntés, nouveau masque /26 = 255.255.255.192.",
+        "Pas = 256 - 192 = 64.",
+        "Sous-réseau 1 : réseau 192.168.10.0, plage .1 à .62, diffusion .63.",
+        "Sous-réseau 2 : réseau 192.168.10.64, plage .65 à .126, diffusion .127.",
+        "Sous-réseau 3 : réseau 192.168.10.128, plage .129 à .190, diffusion .191.",
+        "Sous-réseau 4 : réseau 192.168.10.192, plage .193 à .254, diffusion .255."
+      ],
+      "reponse": "Masque /26 (255.255.255.192), pas 64, quatre sous-réseaux de 62 hôtes : .0, .64, .128 et .192.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t2-s03-c004",
+      "section": "libre-sisr-21-t2-s03-s02",
+      "type": "question",
+      "recto": "Quel est le pas pour un sous-réseau en /27 et quels sont les quatre premiers réseaux à partir de 192.168.50.0 ?",
+      "verso": "Pas = 256 - 224 = 32 : 192.168.50.0, 192.168.50.32, 192.168.50.64, 192.168.50.96.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t2-s03-c005",
+      "section": "libre-sisr-21-t2-s03-s03",
+      "type": "exercice",
+      "enonce": "La plage 192.168.20.128/26 doit être découpée en 4 sous-réseaux égaux. Donne le masque, le pas, le nombre d'hôtes par sous-réseau et la liste des réseaux avec leur diffusion.",
+      "etapes": [
+        "4 sous-réseaux : 2 bits empruntés, donc /26 + 2 = /28, masque 255.255.255.240.",
+        "Pas = 256 - 240 = 16 ; hôtes = 2^4 - 2 = 14.",
+        "On part de 128 : réseaux 128, 144, 160 et 176 (de 16 en 16).",
+        "Diffusions : 143, 159, 175 et 191 (début du bloc suivant moins 1).",
+        "Contrôle : 191 est la diffusion du /26 d'origine, donc cohérent."
+      ],
+      "reponse": "Quatre /28 de 14 hôtes : 192.168.20.128 (diff. .143), .144 (.159), .160 (.175), .176 (.191).",
+      "difficulte": 3
+    },
+    {
+      "id": "libre-sisr-21-t2-s03-c006",
+      "section": "libre-sisr-21-t2-s03-s04",
+      "type": "exercice",
+      "enonce": "Le réseau 172.16.0.0/16 est découpé en 6 sous-réseaux égaux. Donne le nouveau masque, le pas, le nombre d'hôtes par sous-réseau, puis l'adresse de réseau, la plage et la diffusion du 2e sous-réseau.",
+      "etapes": [
+        "$2^{3} = 8 \\geq 6$ : 3 bits empruntés, masque /16 + 3 = /19 = 255.255.224.0.",
+        "Octet de coupure : le 3e ; pas = 256 - 224 = 32.",
+        "Hôtes : 32 - 19 = 13 bits, donc 2^13 - 2 = 8192 - 2 = 8190.",
+        "Sous-réseau 1 : 172.16.0.0 (blocs de 0 à 31) ; sous-réseau 2 : 172.16.32.0 (blocs de 32 à 63).",
+        "Plage du 2e : 172.16.32.1 à 172.16.63.254 ; diffusion : 172.16.63.255."
+      ],
+      "reponse": "/19 (255.255.224.0), pas 32, 8190 hôtes. 2e sous-réseau : 172.16.32.0/19, plage 172.16.32.1 à 172.16.63.254, diffusion 172.16.63.255.",
+      "difficulte": 3
+    },
+    {
+      "id": "libre-sisr-21-t2-s03-c007",
+      "section": "libre-sisr-21-t2-s03-s04",
+      "type": "qcm",
+      "question": "On a besoin de 10 sous-réseaux égaux dans 192.168.100.0/24. Combien de bits faut-il emprunter et quel est le masque obtenu ?",
+      "choix": [
+        "3 bits, /27",
+        "4 bits, /28",
+        "5 bits, /29",
+        "4 bits, /27"
+      ],
+      "bonneReponse": 1,
+      "explication": "3 bits ne donnent que 8 sous-réseaux, insuffisant ; 4 bits donnent 16. Masque : /24 + 4 = /28.",
+      "difficulte": 2
+    }
+  ]
+}

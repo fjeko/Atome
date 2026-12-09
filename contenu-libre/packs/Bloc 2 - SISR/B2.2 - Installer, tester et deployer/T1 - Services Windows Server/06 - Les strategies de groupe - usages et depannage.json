@@ -1,0 +1,165 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-22-t1-s06",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.2 – Installer, tester et déployer une solution d'infrastructure réseau › Thème 1 – Services Windows Server",
+  "sequence": null,
+  "seance": "Les stratégies de groupe : usages et dépannage",
+  "ordre": 6,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu appliques les GPO aux cas courants (restrictions, lecteurs réseau, déploiement de logiciel) et tu suis une démarche pour comprendre pourquoi une GPO ne s'applique pas.",
+  "notions": [
+    "Restrictions de l'environnement",
+    "Panneau de configuration",
+    "Fond d'écran",
+    "Mappage de lecteurs par préférences",
+    "Ciblage",
+    "Déploiement d'un logiciel",
+    "Attribution",
+    "Publication",
+    "Diagnostic d'une GPO",
+    "Résultat effectif"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-22-t1-s06-s01",
+      "titre": "Restreindre l'environnement de l'utilisateur",
+      "contenu": "Les restrictions courantes se trouvent dans **Configuration utilisateur > Stratégies > Modèles d'administration**. Pour les moniteurs d'une auto-école, on peut :\n\n- masquer le **Panneau de configuration** et les paramètres ;\n- imposer un **fond d'écran** de l'entreprise ;\n- interdire l'accès aux lecteurs amovibles.\n\nDans la console, ces réglages s'éditent dans l'éditeur GPMC. En PowerShell, on pose directement la valeur de registre que la stratégie écrit :\n\n```powershell\nNew-GPO -Name \"Restrictions bureau moniteurs\"\n\n# Masquer le panneau de configuration\nSet-GPRegistryValue -Name \"Restrictions bureau moniteurs\" `\n    -Key \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer\" `\n    -ValueName \"NoControlPanel\" -Type DWord -Value 1\n\n# Imposer un fond d'écran (image sur un partage lisible par tous)\nSet-GPRegistryValue -Name \"Restrictions bureau moniteurs\" `\n    -Key \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\System\" `\n    -ValueName \"Wallpaper\" -Type String -Value \"\\\\SRV-SIEGE\\Commun$\\fond.jpg\"\n\nNew-GPLink -Name \"Restrictions bureau moniteurs\" -Target \"OU=Moniteurs,OU=Siege,DC=trioconduite,DC=lan\"\n```\n\n**Piège** : `HKCU` correspond à la partie **utilisateur** de la GPO ; elle ne fonctionne que si la GPO est liée à l'OU où se trouvent les **comptes** concernés. Une restriction se teste toujours avec un compte standard, pas avec un administrateur.",
+      "notions": [
+        "Restrictions de l'environnement",
+        "Panneau de configuration",
+        "Fond d'écran"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t1-s06-s02",
+      "titre": "Mapper des lecteurs par préférences",
+      "contenu": "Les **préférences de stratégie de groupe** (GPP) offrent une alternative aux scripts de connexion : **Configuration utilisateur > Préférences > Paramètres Windows > Mappages de lecteurs**.\n\nChaque mappage définit une lettre, un chemin UNC et une action (**Créer**, **Remplacer**, **Mettre à jour**, **Supprimer**). L'onglet **Commun** permet le **ciblage au niveau de l'élément** : le lecteur n'est mappé que si une condition est vraie.\n\nExemple pour la chaîne d'auto-écoles Trio Conduite :\n\n| Lecteur | Chemin | Ciblage |\n| --- | --- | --- |\n| `P:` | `\\\\SRV-SIEGE\\Planning` | Groupe de sécurité `GG_Moniteurs` |\n| `C:` | `\\\\SRV-SIEGE\\Compta` | Groupe de sécurité `GG_Secretariat` |\n| `H:` | Dossier personnel | Tout le monde |\n\nPas de cmdlet dédiée dans le module GroupPolicy pour **créer** un mappage : on le fait par la console GPMC. En PowerShell, on pourra lier la GPO, vérifier le résultat avec `gpresult`, ou utiliser un script de connexion (séance 7).\n\nCiblage ou script ? Les préférences sont **centralisées**, sans fichier à maintenir ; un script reste utile pour des conditions complexes ou si on doit faire autre chose que mapper (imprimantes, nettoyage).\n\n**Piège** : après modification d'un mappage, l'utilisateur doit **fermer et rouvrir sa session** (ou lancer `gpupdate`) ; un lecteur déjà mappé n'est pas toujours retiré automatiquement, sauf action **Remplacer** ou **Supprimer**.",
+      "notions": [
+        "Mappage de lecteurs par préférences",
+        "Ciblage"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t1-s06-s03",
+      "titre": "Déployer un logiciel avec un paquet MSI",
+      "contenu": "Une GPO peut installer un logiciel sous forme de **paquet MSI** (installateur Windows). Le paquet est déposé sur un **partage réseau** accessible en **lecture** aux comptes concernés, puis ajouté dans **Paramètres du logiciel > Installation de logiciel**. On y utilise **toujours le chemin UNC** (`\\\\SRV-SIEGE\\Logiciels\\app.msi`), jamais un chemin local.\n\nDeux modes :\n\n| Mode | Effet | Disponible pour |\n| --- | --- | --- |\n| **Attribution** | Installation **automatique** | Ordinateur (au démarrage) ou utilisateur (à l'ouverture de session, raccourci installé à l'usage) |\n| **Publication** | Logiciel **proposé** dans « Programmes et fonctionnalités » | Utilisateur seulement |\n\nPour déployer le logiciel de planning sur tous les postes du secrétariat, on **attribue** à l'**ordinateur** : il s'installe au démarrage, avant que quiconque se connecte. Une publication convient pour des logiciels facultatifs, que chacun installe s'il en a besoin.\n\n**Piège** : un déploiement lié à l'ordinateur ne s'applique qu'au **redémarrage**, pas à une simple reconnexion. Le partage doit aussi être lisible par les **comptes ordinateurs** (groupe « Ordinateurs du domaine »), pas seulement par les utilisateurs.",
+      "notions": [
+        "Déploiement d'un logiciel",
+        "Attribution",
+        "Publication"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t1-s06-s04",
+      "titre": "Diagnostiquer une GPO qui ne s'applique pas",
+      "contenu": "Quand « ma GPO ne marche pas », on suit toujours la même démarche. Les causes courantes sont presque toutes dans la liste :\n\n1. **Où est la liaison ?** L'OU liée contient-elle l'objet (**compte** pour la partie utilisateur, **ordinateur** pour la partie ordinateur) ?\n2. **Le filtrage de sécurité** : l'objet a-t-il les droits *Lecture* **et** *Appliquer la stratégie de groupe* ?\n3. **L'héritage** : une OU intermédiaire **bloque**-t-elle l'héritage ? Une autre GPO **forcée** écrase-t-elle le réglage ?\n4. **Le bon moment** : GPO ordinateur au démarrage, GPO utilisateur à la connexion ; a-t-on fait `gpupdate /force` puis redémarré ou reconnecté ?\n5. **La réplication** : la GPO existe-t-elle sur le contrôleur interrogé par le poste ?\n6. **L'état** : la liaison est-elle activée ? La GPO est-elle désactivée en partie ?\n\nSur le poste concerné :\n\n```powershell\ngpupdate /force\ngpresult /r /scope computer      # GPO ordinateur appliquées / filtrées\ngpresult /r /scope user          # GPO utilisateur appliquées / filtrées\n```\n\nLa rubrique **« Objets de stratégie de groupe refusés »** de `gpresult` indique pourquoi une GPO a été écartée (« Filtrage de sécurité », « Vide »...). C'est un indice direct.",
+      "notions": [
+        "Diagnostic d'une GPO",
+        "Résultat effectif"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-22-t1-s06-c001",
+      "section": "libre-sisr-22-t1-s06-s01",
+      "type": "question",
+      "recto": "Pourquoi faut-il tester une GPO de restriction avec un compte standard et non avec un compte administrateur ?",
+      "verso": "Le compte administrateur peut contourner ou ne pas recevoir les restrictions (par exemple selon le filtrage ou la façon dont il est connecté) : le test ne serait pas représentatif de l'utilisateur final.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t1-s06-c002",
+      "section": "libre-sisr-22-t1-s06-s01",
+      "type": "qcm",
+      "question": "Un fond d'écran imposé par GPO est une réglage de quelle partie ?",
+      "choix": [
+        "Configuration ordinateur",
+        "Configuration utilisateur",
+        "Aucune, il se fait à la main",
+        "Uniquement des préférences de l'ordinateur"
+      ],
+      "bonneReponse": 1,
+      "explication": "Le fond d'écran suit la personne : il se trouve dans la configuration utilisateur et s'applique à l'ouverture de session.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t1-s06-c003",
+      "section": "libre-sisr-22-t1-s06-s02",
+      "type": "qcm",
+      "question": "Quel mécanisme évite de mapper un lecteur « Compta » à tous les employés dans une GPO de préférences ?",
+      "choix": [
+        "Le blocage d'héritage",
+        "L'application forcée",
+        "Le ciblage au niveau de l'élément (groupe de sécurité)",
+        "La durée de vie du bail"
+      ],
+      "bonneReponse": 2,
+      "explication": "Le ciblage de la préférence permet de ne mapper le lecteur que si l'utilisateur appartient au groupe voulu.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t1-s06-c004",
+      "section": "libre-sisr-22-t1-s06-s02",
+      "type": "question",
+      "recto": "Quel est l'avantage d'une préférence de mappage de lecteur sur un script de connexion ?",
+      "verso": "Elle est gérée de façon centralisée dans la GPO, sans fichier de script à maintenir sur chaque serveur, et accepte un ciblage par groupe, site ou poste.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t1-s06-c005",
+      "section": "libre-sisr-22-t1-s06-s03",
+      "type": "qcm",
+      "question": "Quel mode de déploiement MSI n'est possible que pour un utilisateur ?",
+      "choix": [
+        "Attribution à l'ordinateur",
+        "Attribution à l'utilisateur",
+        "Publication",
+        "Aucun, les deux sont possibles partout"
+      ],
+      "bonneReponse": 2,
+      "explication": "La publication ne s'applique qu'à la configuration utilisateur : l'application est proposée à l'utilisateur, qui l'installe lui-même.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t1-s06-c006",
+      "section": "libre-sisr-22-t1-s06-s03",
+      "type": "question",
+      "recto": "Pourquoi un paquet MSI de déploiement doit-il être indiqué par un chemin UNC ?",
+      "verso": "Parce que le chemin doit être lisible par tous les postes concernés : un chemin local (`C:\\...`) du serveur n'existerait pas sur les clients.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t1-s06-c007",
+      "section": "libre-sisr-22-t1-s06-s04",
+      "type": "exercice",
+      "enonce": "À l'auto-école, la GPO « Restrictions bureau moniteurs » (configuration utilisateur) est liée à l'OU `Postes-Hall` qui contient les ordinateurs. Les moniteurs, eux, sont dans l'OU `Moniteurs`. La restriction n'apparaît pas. Donne le diagnostic, la correction et la vérification.",
+      "etapes": [
+        "Diagnostic : une GPO utilisateur liée à une OU d'ordinateurs ne s'applique pas ; les comptes sont dans `Moniteurs`.",
+        "Correction : lier la GPO à l'OU `Moniteurs` (`New-GPLink -Name ... -Target \"OU=Moniteurs,...\"`) et retirer la liaison inutile.",
+        "Vérification : `gpupdate /force`, fermer et rouvrir la session d'un moniteur, puis `gpresult /r /scope user`."
+      ],
+      "reponse": "Mauvaise liaison : relier la GPO à l'OU des comptes, puis tester avec gpupdate et gpresult.",
+      "difficulte": 3
+    },
+    {
+      "id": "libre-sisr-22-t1-s06-c008",
+      "section": "libre-sisr-22-t1-s06-s04",
+      "type": "qcm",
+      "question": "`gpresult` indique la GPO dans « Objets de stratégie de groupe refusés : Filtrage de sécurité ». Que contrôler ?",
+      "choix": [
+        "Le serveur DHCP",
+        "Les droits Lecture et Appliquer de l'utilisateur ou de l'ordinateur sur la GPO",
+        "La zone DNS inversée",
+        "Le quota du dossier personnel"
+      ],
+      "bonneReponse": 1,
+      "explication": "Un refus pour « filtrage de sécurité » signifie que l'objet n'a pas l'autorisation Appliquer la stratégie de groupe (ou Lecture) sur la GPO.",
+      "difficulte": 2
+    }
+  ]
+}

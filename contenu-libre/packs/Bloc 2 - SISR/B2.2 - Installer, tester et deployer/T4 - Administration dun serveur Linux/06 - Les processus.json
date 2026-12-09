@@ -1,0 +1,238 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-22-t4-s06",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.2 – Installer, tester et déployer une solution d'infrastructure réseau › Thème 4 – Administration d'un serveur Linux",
+  "sequence": null,
+  "seance": "Les processus",
+  "ordre": 6,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Un processus correspond à un programme qui s'exécute. Tu les listes avec ps et top, tu règles leur priorité, tu leur envoies des signaux et tu gères l'avant-plan et l'arrière-plan.",
+  "notions": [
+    "Processus et démons",
+    "PID et PPID",
+    "Création de processus : fork et exec",
+    "États",
+    "Lister avec ps et top",
+    "Filtrer",
+    "Priorité : nice et renice",
+    "Signaux : interruption, arrêt propre, arrêt forcé",
+    "Avant-plan et arrière-plan : &, jobs, fg, bg, nohup"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-22-t4-s06-s01",
+      "titre": "Processus, PID, PPID et création",
+      "contenu": "Un **processus** correspond à un programme qui s'exécute actuellement. Chacun possède un **PID** (identifiant unique) ainsi qu'un **PPID** (le PID de son parent). Le premier processus du système est `systemd` (PID 1) ; tous les autres en descendent.\n\n**Création.** Quand tu tapes `ls` dans bash, le shell appelle `fork` (il se duplique : le fils est un clone du shell) puis le fils appelle `exec` (il remplace son code par celui de `ls`). Le père peut attendre la fin du fils, puis te rendre l'invite.\n\nUn **démon** est un processus de service tournant en arrière-plan sans terminal (nginx, sshd). Son nom finit souvent par `d`.\n\nÉtats principaux (colonne `STAT` de `ps`, `S` de `top`) :\n\n| État | Signification |\n| --- | --- |\n| `R` | en cours d'exécution ou prêt |\n| `S` | en sommeil, attend un événement |\n| `D` | sommeil non interruptible (attente d'un disque) |\n| `T` | arrêté (par exemple `Ctrl+Z`) |\n| `Z` | zombie : a fini de s'exécuter, mais son parent ne l'a pas encore récupéré |\n\nUn zombie ne consomme pas de mémoire notable ; il disparaît quand son parent le récupère ou meurt.",
+      "notions": [
+        "Processus et démons",
+        "PID et PPID",
+        "Création de processus : fork et exec",
+        "États"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t4-s06-s02",
+      "titre": "Lister et filtrer les processus",
+      "contenu": "```bash\nps aux                              # tous les processus, avec utilisateur et consommation\nps -ef                              # autre présentation, avec PPID\nps -o pid,ppid,stat,ni,cmd -p 812   # colonnes choisies pour le PID 812\npgrep -a nginx                      # PID et ligne de commande des processus nommés nginx\nps aux | grep nginx                 # filtre avec un tube\n```\n\nAvec `ps aux | grep nginx`, la ligne du `grep` apparaît aussi dans la liste : ce n'est pas un vrai processus nginx.\n\n`top` est la vue temps réel :\n\n```text\ntop - 10:12:44 up 2 days,  load average: 2.10, 1.80, 1.20\n  PID USER   PR  NI    VIRT    RES  %CPU %MEM COMMAND\n 3321 www    20   0  812340  95200  95.0  2.3 encodeur-video\n  812 root   20   0   55120   4800   0.3  0.1 nginx\n```\n\nTouches utiles de `top` : `P` tri par CPU, `M` tri par mémoire, `k` envoyer un signal à un PID, `r` changer la priorité (renice), `q` quitter.\n\nPour retrouver un processus gourmand, on lance `top`, on repère le PID de la plus forte ligne en `%CPU`, puis on le traite (priorité ou signal).",
+      "notions": [
+        "Lister avec ps et top",
+        "Filtrer"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t4-s06-s03",
+      "titre": "Priorité : nice et renice",
+      "contenu": "Le noyau répartit le temps du processeur entre les processus. La **valeur nice** (colonne `NI`) va de **-20** (très prioritaire) à **19** (très gentil, peu prioritaire). Par défaut : 0.\n\n```bash\nnice -n 10 ./encodage-cours.sh        # lance une commande avec nice = 10\nrenice -n 15 -p 3321                  # change la priorité d'un processus déjà lancé\nsudo renice -n -5 -p 3321             # augmenter la priorité (nice négatif) demande root\n```\n\nRègles à retenir :\n\n- plus le nice est **grand**, **moins** le processus est prioritaire ;\n- un utilisateur normal peut seulement **augmenter** le nice (baisser la priorité) de ses propres processus ; baisser le nice demande les droits root.\n\nExemple : sur la plateforme de cours de musique, l'encodage des vidéos prend tout le processeur et ralentit le site. Plutôt que de l'arrêter, on le met en arrière-plan de priorité avec `renice -n 15 -p 3321` : le site reste fluide, l'encodage finira un peu plus tard.",
+      "notions": [
+        "Priorité : nice et renice"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t4-s06-s04",
+      "titre": "Signaux : arrêter proprement ou de force",
+      "contenu": "Un **signal** est un message envoyé à un processus. Les plus courants :\n\n| Signal | N° | Effet | Raccourci / commande |\n| --- | --- | --- | --- |\n| SIGINT | 2 | interruption | `Ctrl+C` |\n| SIGTERM | 15 | demande d'arrêt **propre** | `kill PID` (par défaut) |\n| SIGKILL | 9 | arrêt **forcé**, immédiat, non interceptable | `kill -9 PID` |\n| SIGSTOP / SIGTSTP | 19 / 20 | suspend le processus | `Ctrl+Z` pour SIGTSTP |\n| SIGHUP | 1 | souvent : recharger la configuration | `kill -HUP PID` |\n\n```bash\nkill 3321            # envoie SIGTERM : le processus peut nettoyer et se fermer proprement\nkill -9 3321         # SIGKILL : dernier recours\npkill encodeur       # envoie SIGTERM aux processus dont le nom contient encodeur\nkillall nginx        # idem, par nom exact\n```\n\n**Piège** : employer `kill -9` d'emblée. Le processus n'a aucune chance de fermer ses fichiers, de libérer ses verrous ou de terminer ses écritures en base : risque de données corrompues. Bonne démarche : `kill PID`, attendre quelques secondes, vérifier avec `ps -p PID`, et seulement si le processus résiste, `kill -9 PID`.",
+      "notions": [
+        "Signaux : interruption, arrêt propre, arrêt forcé"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t4-s06-s05",
+      "titre": "Avant-plan et arrière-plan",
+      "contenu": "Par défaut, une commande tourne au **premier plan** : le terminal est occupé jusqu'à sa fin.\n\n```bash\n./sauvegarde-longue.sh &       # lance en arrière-plan : le terminal est libre\njobs                           # liste les tâches du shell : [1]+ Running\nfg %1                          # ramène la tâche 1 au premier plan\n```\n\nPour une tâche déjà lancée au premier plan : `Ctrl+Z` la **suspend** (état arrêté), puis `bg` la relance en arrière-plan, et `fg` la ramène.\n\n**Problème de la déconnexion.** Une tâche lancée depuis un terminal reçoit SIGHUP quand ce terminal se ferme, en particulier à la fin d'une session SSH : elle s'arrête. La solution :\n\n```bash\nnohup ./sauvegarde-longue.sh > sauvegarde.log 2>&1 &\n```\n\n`nohup` rend la commande insensible à SIGHUP ; sans redirection, sa sortie va dans `nohup.out`. Pour un traitement durable, un vrai service systemd est cependant préférable.\n\nRetiens : `&` = arrière-plan ; `jobs` = lister ; `fg` / `bg` = premier plan / arrière-plan ; `nohup` = survivre à la fermeture du terminal.",
+      "notions": [
+        "Avant-plan et arrière-plan : &, jobs, fg, bg, nohup"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-22-t4-s06-c001",
+      "section": "libre-sisr-22-t4-s06-s01",
+      "type": "question",
+      "recto": "Que représentent PID et PPID ?",
+      "verso": "PID : identifiant du processus. PPID : PID du processus parent, c'est-à-dire celui qui l'a créé.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t4-s06-c002",
+      "section": "libre-sisr-22-t4-s06-s01",
+      "type": "qcm",
+      "question": "Comment un shell lance-t-il la commande `ls` ?",
+      "choix": [
+        "il remplace son propre code par `ls`",
+        "il se duplique avec fork, puis le fils exécute `ls` avec exec",
+        "il crée le processus avec la commande ps",
+        "il demande à systemd de le lancer"
+      ],
+      "bonneReponse": 1,
+      "explication": "`fork` crée un clone, `exec` remplace son programme. Le shell d'origine reste en vie.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t4-s06-c003",
+      "section": "libre-sisr-22-t4-s06-s01",
+      "type": "question",
+      "recto": "Que signifie l'état `Z` d'un processus ?",
+      "verso": "Zombie : le processus est terminé mais son parent n'a pas encore lu son code de retour.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t4-s06-c004",
+      "section": "libre-sisr-22-t4-s06-s02",
+      "type": "question",
+      "recto": "Quelle commande liste tous les processus avec leur utilisateur et leur consommation CPU/mémoire ?",
+      "verso": "`ps aux` (ou `ps -ef` pour une autre présentation).",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t4-s06-c005",
+      "section": "libre-sisr-22-t4-s06-s02",
+      "type": "qcm",
+      "question": "Dans `top`, quelle touche trie les processus par utilisation de la mémoire ?",
+      "choix": [
+        "P",
+        "M",
+        "q",
+        "k"
+      ],
+      "bonneReponse": 1,
+      "explication": "`M` trie par mémoire, `P` par CPU.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t4-s06-c006",
+      "section": "libre-sisr-22-t4-s06-s02",
+      "type": "question",
+      "recto": "Pourquoi `ps aux | grep nginx` affiche-t-il parfois une ligne de plus que le nombre réel de processus nginx ?",
+      "verso": "La ligne de la commande `grep nginx` elle-même contient le mot nginx et apparaît dans la liste. `pgrep` évite ce problème.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t4-s06-c007",
+      "section": "libre-sisr-22-t4-s06-s03",
+      "type": "question",
+      "recto": "Quel processus est le plus prioritaire : nice 10 ou nice -5 ?",
+      "verso": "Celui à nice -5. Plus la valeur est basse (jusqu'à -20), plus la priorité est forte.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t4-s06-c008",
+      "section": "libre-sisr-22-t4-s06-s03",
+      "type": "qcm",
+      "question": "Un encodage vidéo (PID 3321) monopolise le CPU. Quelle commande baisse sa priorité sans l'arrêter ?",
+      "choix": [
+        "nice 3321",
+        "renice -n 15 -p 3321",
+        "kill -9 3321",
+        "top -p 3321"
+      ],
+      "bonneReponse": 1,
+      "explication": "`renice -n 15 -p 3321` augmente son nice à 15, donc le rend moins prioritaire.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t4-s06-c009",
+      "section": "libre-sisr-22-t4-s06-s03",
+      "type": "exercice",
+      "enonce": "Dans `top`, la ligne suivante apparaît : `3321 www 20 0 812340 95200 95.0 2.3 encodeur-video`. Écris les commandes pour : confirmer le nice et le PPID du PID 3321, puis le mettre à la priorité la plus basse possible.",
+      "etapes": [
+        "Afficher les colonnes voulues avec `ps -o`",
+        "La priorité la plus basse correspond à la valeur nice la plus élevée : 19",
+        "Les droits : le processus est à l'utilisateur www ; on utilise sudo"
+      ],
+      "reponse": "```bash\nps -o pid,ppid,ni,cmd -p 3321\nsudo renice -n 19 -p 3321\n```",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t4-s06-c010",
+      "section": "libre-sisr-22-t4-s06-s04",
+      "type": "question",
+      "recto": "Quel signal `kill PID` envoie-t-il par défaut ?",
+      "verso": "SIGTERM (15), une demande d'arrêt propre que le processus peut intercepter.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t4-s06-c011",
+      "section": "libre-sisr-22-t4-s06-s04",
+      "type": "qcm",
+      "question": "Pourquoi faut-il éviter `kill -9` comme premier réflexe ?",
+      "choix": [
+        "il n'existe pas sur Debian",
+        "il est plus lent que `kill`",
+        "le processus ne peut pas fermer ses fichiers ni nettoyer avant d'être tué",
+        "il arrête aussi les processus parents"
+      ],
+      "bonneReponse": 2,
+      "explication": "SIGKILL ne laisse aucune chance au processus de finir proprement : risque de données incohérentes.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t4-s06-c012",
+      "section": "libre-sisr-22-t4-s06-s04",
+      "type": "exercice",
+      "enonce": "Un script `export-compta` (PID 4410) ne répond plus. Décris la démarche et écris les commandes pour l'arrêter en commençant par la méthode la moins brutale, puis en dernier recours.",
+      "etapes": [
+        "Envoyer une demande d'arrêt propre (SIGTERM)",
+        "Contrôler après quelques secondes si le processus existe encore",
+        "S'il persiste, envoyer l'arrêt forcé (SIGKILL)"
+      ],
+      "reponse": "```bash\nkill 4410\nsleep 5; ps -p 4410\nkill -9 4410      # seulement si ps affiche encore le processus\n```",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t4-s06-c013",
+      "section": "libre-sisr-22-t4-s06-s05",
+      "type": "question",
+      "recto": "Quelle différence entre `commande &` et `nohup commande &` ?",
+      "verso": "Les deux passent en arrière-plan ; avec `nohup` la commande survit en plus à la fermeture du terminal (elle ignore SIGHUP).",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t4-s06-c014",
+      "section": "libre-sisr-22-t4-s06-s05",
+      "type": "qcm",
+      "question": "Tu as lancé une commande longue au premier plan. Quelle suite la met en arrière-plan ?",
+      "choix": [
+        "Ctrl+C puis bg",
+        "Ctrl+Z puis bg",
+        "Ctrl+D puis fg",
+        "kill -9 puis jobs"
+      ],
+      "bonneReponse": 1,
+      "explication": "`Ctrl+Z` suspend la commande, `bg` la reprend en arrière-plan. `Ctrl+C` la tuerait.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t4-s06-c015",
+      "section": "libre-sisr-22-t4-s06-s05",
+      "type": "question",
+      "recto": "Quelle commande liste les tâches en arrière-plan ou suspendues du shell courant ?",
+      "verso": "`jobs`.",
+      "difficulte": 2
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-22-t1-s02",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.2 – Installer, tester et déployer une solution d'infrastructure réseau › Thème 1 – Services Windows Server",
+  "sequence": null,
+  "seance": "Le serveur DHCP de Windows",
+  "ordre": 2,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu installes le rôle DHCP, tu l'autorises dans l'annuaire, tu crées une étendue complète à partir d'un plan d'adressage, puis tu testes le bail depuis un client.",
+  "notions": [
+    "Autorisation dans l'annuaire",
+    "Installation du rôle DHCP",
+    "Étendue DHCP",
+    "Plage et exclusions",
+    "Durée du bail",
+    "Options de passerelle, DNS et domaine",
+    "Réservations",
+    "Activation de l'étendue",
+    "Libération et renouvellement du bail"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-22-t1-s02-s01",
+      "titre": "Installer et autoriser le serveur DHCP",
+      "contenu": "Rappel : le DHCP fonctionne par échanges **DORA** (Discover, Offer, Request, Acknowledge). Sur un domaine, Windows ajoute une sécurité : un serveur DHCP doit être **autorisé** dans l'annuaire avant de répondre. Cela évite qu'un serveur installé par erreur (ou par un curieux) ne distribue des adresses fantaisistes.\n\nPrenons une chaîne de trois auto-écoles, **Trio Conduite**, domaine `trioconduite.lan`. Le serveur du siège `SRV-SIEGE` (`192.168.20.10`) distribue les adresses.\n\n```powershell\n# Installation du rôle (si ce n'est pas déjà fait)\nInstall-WindowsFeature DHCP -IncludeManagementTools\n\n# Création des groupes locaux \"Administrateurs DHCP\" et \"Utilisateurs DHCP\"\nAdd-DhcpServerSecurityGroup\n\n# Autorisation dans l'annuaire (nom DNS + adresse du serveur)\nAdd-DhcpServerInDC -DnsName \"SRV-SIEGE.trioconduite.lan\" -IPAddress 192.168.20.10\n\n# Vérification\nGet-DhcpServerInDC\n```\n\nDans la console DHCP : clic droit sur le serveur, **Autoriser**. Le nœud affiche alors une flèche verte. Un serveur non autorisé affiche une flèche rouge et **ne distribue rien**.\n\nIl faut un compte membre des **Administrateurs de l'entreprise** pour autoriser un serveur. C'est un point qui bloque souvent les débutants.\n\n**Piège** : si l'étendue est créée et active mais que les clients obtiennent des adresses `169.254.x.x`, vérifie d'abord l'autorisation du serveur.",
+      "notions": [
+        "Autorisation dans l'annuaire",
+        "Installation du rôle DHCP"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t1-s02-s02",
+      "titre": "Créer une étendue à partir d'un plan d'adressage",
+      "contenu": "Une **étendue** (scope) décrit un réseau à servir : plage, masque, exclusions, durée du bail. Voici le plan du siège Trio Conduite :\n\n| Élément | Valeur |\n| --- | --- |\n| Réseau | 192.168.20.0 / 255.255.255.0 |\n| Plage de l'étendue | 192.168.20.1 à 192.168.20.230 |\n| Adresses fixes (serveurs, imprimantes) | 192.168.20.1 à 192.168.20.29 |\n| Bail | 8 jours (postes fixes de bureau) |\n\nOn définit donc une plage large, puis on **exclut** ce qui est configuré à la main. Une adresse exclue n'est jamais proposée : c'est ce qui évite les conflits avec les machines à adresse fixe.\n\n```powershell\nAdd-DhcpServerv4Scope -Name \"Siege\" -StartRange 192.168.20.1 -EndRange 192.168.20.230 `\n    -SubnetMask 255.255.255.0 -LeaseDuration 8.00:00:00 -State InActive\n\nAdd-DhcpServerv4ExclusionRange -ScopeId 192.168.20.0 `\n    -StartRange 192.168.20.1 -EndRange 192.168.20.29\n```\n\nLe nombre d'adresses distribuables est : $230 - 30 + 1 = 201$ (plage totale de 230 moins les 29 exclues). La durée du bail se règle selon l'usage : courte (quelques heures) pour un Wi-Fi invités à fort renouvellement, longue pour des postes fixes.",
+      "notions": [
+        "Étendue DHCP",
+        "Plage et exclusions",
+        "Durée du bail"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t1-s02-s03",
+      "titre": "Options, réservations et activation",
+      "contenu": "Les **options** transmettent aux clients ce qu'une adresse ne suffit pas à dire : passerelle (option 3), serveurs DNS (6), nom de domaine (15). Sans option DNS, les postes ont une adresse mais ne trouvent pas l'annuaire.\n\n```powershell\nSet-DhcpServerv4OptionValue -ScopeId 192.168.20.0 `\n    -Router 192.168.20.1 -DnsServer 192.168.20.10 -DnsDomain \"trioconduite.lan\"\n```\n\nUne **réservation** associe une adresse à une adresse MAC : l'imprimante du secrétariat reçoit toujours la même adresse, mais reste gérée centralement par le DHCP. L'adresse réservée doit se trouver **dans la plage de l'étendue** et **pas dans une exclusion**.\n\n```powershell\nAdd-DhcpServerv4Reservation -ScopeId 192.168.20.0 -IPAddress 192.168.20.31 `\n    -ClientId \"00-15-5D-01-02-03\" -Name \"imprimante-secretariat\"\n```\n\nEnfin, on **active** l'étendue (clic droit > Activer) :\n\n```powershell\nSet-DhcpServerv4Scope -ScopeId 192.168.20.0 -State Active\n```\n\nUne étendue inactive ne distribue rien, même sur un serveur autorisé. Bonne pratique : créer, régler les options et les exclusions, **puis** activer.",
+      "notions": [
+        "Options de passerelle, DNS et domaine",
+        "Réservations",
+        "Activation de l'étendue"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t1-s02-s04",
+      "titre": "Tester depuis un client",
+      "contenu": "Côté client, quatre commandes suffisent :\n\n```bat\nipconfig /release\nipconfig /renew\nipconfig /all\n```\n\n- `ipconfig /release` abandonne le bail actuel.\n- `ipconfig /renew` demande un nouveau bail (DORA ou renouvellement direct).\n- `ipconfig /all` montre l'adresse, le masque, la passerelle, les DNS, le **serveur DHCP** et les dates du bail.\n\nCôté serveur, on contrôle les baux distribués :\n\n```powershell\nGet-DhcpServerv4Lease -ScopeId 192.168.20.0\nGet-DhcpServerv4Scope | Format-Table Name, State\n```\n\n**Lire le résultat.** Une adresse `169.254.x.x` (APIPA) signifie que le poste n'a trouvé **aucun** serveur DHCP : câble, VLAN, serveur non autorisé ou étendue inactive. Une adresse sans DNS ou sans passerelle signale des options oubliées. Une adresse hors plage trahit un deuxième serveur DHCP « sauvage ».",
+      "notions": [
+        "Libération et renouvellement du bail"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-22-t1-s02-c001",
+      "section": "libre-sisr-22-t1-s02-s01",
+      "type": "qcm",
+      "question": "Tu as créé et activé une étendue, mais le serveur n'affiche aucune distribution. Quelle cause est la plus probable sur un domaine ?",
+      "choix": [
+        "Le masque est en /24",
+        "Le bail est trop court",
+        "Le serveur DHCP n'est pas autorisé dans l'annuaire",
+        "Le DNS n'a pas de zone inverse"
+      ],
+      "bonneReponse": 2,
+      "explication": "Tant qu'il n'a pas été autorisé dans l'annuaire, un serveur DHCP reste muet : il ne distribue aucune adresse, quelle que soit la qualité de l'étendue.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t1-s02-c002",
+      "section": "libre-sisr-22-t1-s02-s01",
+      "type": "question",
+      "recto": "Quelle cmdlet autorise un serveur DHCP dans l'annuaire Active Directory ?",
+      "verso": "`Add-DhcpServerInDC` (avec `-DnsName` et `-IPAddress`) ; dans la console, clic droit sur le serveur puis « Autoriser ».",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t1-s02-c003",
+      "section": "libre-sisr-22-t1-s02-s02",
+      "type": "question",
+      "recto": "À quoi sert une plage d'exclusion dans une étendue DHCP ?",
+      "verso": "À retirer de la distribution des adresses configurées à la main (serveurs, imprimantes) pour éviter des conflits d'adresses.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t1-s02-c004",
+      "section": "libre-sisr-22-t1-s02-s02",
+      "type": "exercice",
+      "enonce": "Étendue 192.168.20.0/24 : plage 192.168.20.1 à 192.168.20.230, adresses fixes de 192.168.20.1 à 192.168.20.29, bail de 8 jours. Écris les deux commandes PowerShell (étendue puis exclusion) et donne le nombre d'adresses distribuables.",
+      "etapes": [
+        "Étendue : `Add-DhcpServerv4Scope -Name \"Siege\" -StartRange 192.168.20.1 -EndRange 192.168.20.230 -SubnetMask 255.255.255.0 -LeaseDuration 8.00:00:00`",
+        "Exclusion : `Add-DhcpServerv4ExclusionRange -ScopeId 192.168.20.0 -StartRange 192.168.20.1 -EndRange 192.168.20.29`",
+        "Calcul : plage de 230 adresses, moins 29 exclues, soit 201."
+      ],
+      "reponse": "201 adresses distribuables (30 à 230).",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t1-s02-c005",
+      "section": "libre-sisr-22-t1-s02-s03",
+      "type": "qcm",
+      "question": "Quelle option DHCP donne aux clients l'adresse de leur serveur DNS ?",
+      "choix": [
+        "Option 3 (routeur)",
+        "Option 6 (serveurs DNS)",
+        "Option 15 (nom de domaine)",
+        "Option 51 (durée du bail)"
+      ],
+      "bonneReponse": 1,
+      "explication": "L'option 6 transmet les serveurs DNS. L'option 3 donne la passerelle, l'option 15 le suffixe DNS, l'option 51 la durée du bail.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t1-s02-c006",
+      "section": "libre-sisr-22-t1-s02-s03",
+      "type": "question",
+      "recto": "Pourquoi une réservation DHCP est-elle préférable à une adresse fixe sur une imprimante réseau ?",
+      "verso": "L'imprimante garde toujours la même adresse mais reste administrée centralement : un changement de passerelle ou de DNS se fait une seule fois, côté serveur.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t1-s02-c007",
+      "section": "libre-sisr-22-t1-s02-s04",
+      "type": "qcm",
+      "question": "`ipconfig /all` affiche 169.254.12.7 sur un poste. Que cela signifie-t-il ?",
+      "choix": [
+        "Le bail est valide pour 8 jours",
+        "Le serveur a réservé cette adresse",
+        "Aucun serveur DHCP n'a répondu, le poste s'est attribué une adresse APIPA",
+        "Le DNS est mal configuré"
+      ],
+      "bonneReponse": 2,
+      "explication": "Une adresse 169.254.x.x est attribuée automatiquement par le poste faute de réponse d'un serveur DHCP.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t1-s02-c008",
+      "section": "libre-sisr-22-t1-s02-s04",
+      "type": "exercice",
+      "enonce": "Un poste de l'auto-école n'obtient plus d'adresse : il affiche 169.254.4.9. Le serveur est à jour, l'étendue 192.168.20.0 existe. Donne trois vérifications dans l'ordre et les commandes ou consoles utiles.",
+      "etapes": [
+        "Vérifier l'autorisation du serveur : `Get-DhcpServerInDC` doit lister SRV-SIEGE.",
+        "Vérifier que l'étendue est active : `Get-DhcpServerv4Scope`, état Active.",
+        "Relancer le test côté client : `ipconfig /release` puis `ipconfig /renew`, et vérifier le câble ou le VLAN."
+      ],
+      "reponse": "Autorisation, état de l'étendue, puis test du client (release/renew) et du lien réseau.",
+      "difficulte": 2
+    }
+  ]
+}

@@ -1,0 +1,139 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-22-t4-s02",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.2 – Installer, tester et déployer une solution d'infrastructure réseau › Thème 4 – Administration d'un serveur Linux",
+  "sequence": null,
+  "seance": "Éditer des fichiers et agir en administrateur",
+  "ordre": 2,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Pour configurer un serveur, tu édites des fichiers texte en console avec vim ou nano, et tu élèves tes privilèges avec sudo. Tu découvres les modes de vim et le piège de sudo avec les redirections.",
+  "notions": [
+    "Modes d'un éditeur modal",
+    "Commandes essentielles : enregistrer, quitter, chercher",
+    "Éditeur simple alternatif",
+    "Élévation de privilèges avec sudo"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-22-t4-s02-s01",
+      "titre": "L'éditeur modal vim",
+      "contenu": "Sur un serveur, il n'y a souvent pas d'interface graphique : on édite les fichiers de configuration en mode texte. `vim` est installé presque partout. Il est **modal** : une même touche ne fait pas la même chose selon le mode.\n\n| Mode | Rôle | Comment y entrer |\n| --- | --- | --- |\n| Normal | se déplacer, supprimer, copier, coller | mode par défaut, touche `Échap` pour y revenir |\n| Insertion | saisir du texte | `i` (avant le curseur), `a` (après), `o` (nouvelle ligne dessous) |\n| Commande | enregistrer, quitter, chercher | `:` depuis le mode normal |\n\nAu lancement (`vim /etc/hosts`), tu es en **mode normal** : taper du texte ne fait pas ce que tu crois. Appuie sur `i` pour insérer.\n\nCommandes essentielles :\n\n```text\n:w          enregistrer\n:q          quitter (refusé s'il y a des modifications non enregistrées)\n:wq         enregistrer et quitter\n:q!         quitter sans enregistrer\n/motif      chercher \"motif\" vers le bas ; n = occurrence suivante\n:set number afficher les numéros de ligne\ndd          (mode normal) supprimer la ligne ; yy copier la ligne ; p coller ; u annuler\n```\n\nLe réflexe de survie : `Échap` puis `:q!` pour sortir sans rien casser.",
+      "notions": [
+        "Modes d'un éditeur modal",
+        "Commandes essentielles : enregistrer, quitter, chercher"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t4-s02-s02",
+      "titre": "nano, l'éditeur simple",
+      "contenu": "`nano` est l'alternative non modale : tu tapes directement du texte, et les raccourcis (affichés en bas de l'écran) utilisent la touche `Ctrl` (notée `^`).\n\n```bash\nsudo nano /etc/hostname\n```\n\n| Raccourci | Action |\n| --- | --- |\n| `Ctrl+O` | enregistrer (écrire le fichier) |\n| `Ctrl+X` | quitter |\n| `Ctrl+W` | chercher |\n| `Ctrl+K` | couper la ligne |\n| `Ctrl+U` | coller |\n\nSur Debian, `nano` est souvent installé par défaut, `vim` parfois à ajouter avec `sudo apt install vim`. Quel que soit l'éditeur, édite en `sudo` les fichiers du système (ceux de `/etc`) : sinon l'enregistrement sera refusé.\n\nAvant de modifier un fichier de configuration important, fais une copie de sauvegarde, par exemple `sudo cp /etc/ssh/sshd_config /etc/ssh/sshd_config.bak`. En cas d'erreur, tu peux revenir en arrière en quelques secondes.",
+      "notions": [
+        "Éditeur simple alternatif"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t4-s02-s03",
+      "titre": "Agir en administrateur avec sudo",
+      "contenu": "Le compte `root` a tous les droits. Travailler en permanence en root est dangereux : une faute de frappe peut casser le système. On se connecte avec un compte normal et on **élève ses privilèges ponctuellement** avec `sudo`.\n\n```bash\nsudo apt update                  # exécute UNE commande avec les droits de root\nsudo -i                          # ouvre un shell root (à quitter avec exit)\nsudo -l                          # liste ce que tu as le droit de faire avec sudo\nsudo usermod -aG sudo camille    # ajoute l'utilisateur camille au groupe sudo\n```\n\nSous Debian, les membres du groupe `sudo` peuvent utiliser `sudo`. La configuration se trouve dans `/etc/sudoers` ; on ne la modifie **jamais** avec un éditeur ordinaire, mais avec `sudo visudo`, qui vérifie la syntaxe avant d'enregistrer (une erreur dans ce fichier peut te bloquer l'accès administrateur).\n\n**Piège avec les redirections.** Dans `sudo echo \"texte\" > /etc/fichier`, seule la commande `echo` est élevée : la redirection `>` est faite par ton shell, qui n'a pas les droits. Résultat : « Permission denied ». Deux solutions :\n\n```bash\necho \"nameserver 192.168.56.2\" | sudo tee /etc/resolv.conf       # tee écrit avec les droits root\nsudo sh -c 'echo \"nameserver 192.168.56.2\" > /etc/resolv.conf'   # tout le shell est élevé\n```\n\nPour ajouter à la fin d'un fichier, utilise `sudo tee -a`.",
+      "notions": [
+        "Élévation de privilèges avec sudo"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-22-t4-s02-c001",
+      "section": "libre-sisr-22-t4-s02-s01",
+      "type": "question",
+      "recto": "Dans vim, quelle suite de touches enregistre le fichier et quitte, en partant du mode insertion ?",
+      "verso": "`Échap` (retour au mode normal) puis `:wq` et `Entrée`.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t4-s02-c002",
+      "section": "libre-sisr-22-t4-s02-s01",
+      "type": "qcm",
+      "question": "Tu ouvres un fichier avec vim et tu tapes directement du texte, mais rien ne s'écrit comme prévu. Pourquoi ?",
+      "choix": [
+        "le fichier est protégé en écriture",
+        "vim démarre en mode normal : il faut passer en mode insertion avec `i`",
+        "il faut d'abord taper `:wq`",
+        "vim ne sait pas éditer du texte"
+      ],
+      "bonneReponse": 1,
+      "explication": "Au lancement, vim est en mode normal : les touches sont des commandes. On passe en mode insertion avec `i`, `a` ou `o`.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t4-s02-c003",
+      "section": "libre-sisr-22-t4-s02-s01",
+      "type": "question",
+      "recto": "Quelle commande permet de chercher le mot « listen » dans vim et d'aller à l'occurrence suivante ?",
+      "verso": "`/listen` puis `Entrée` pour chercher ; `n` passe à l'occurrence suivante.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t4-s02-c004",
+      "section": "libre-sisr-22-t4-s02-s02",
+      "type": "question",
+      "recto": "Quel raccourci permet de quitter nano, et lequel enregistre le fichier ?",
+      "verso": "`Ctrl+X` quitte ; `Ctrl+O` enregistre (écrit le fichier).",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t4-s02-c005",
+      "section": "libre-sisr-22-t4-s02-s02",
+      "type": "qcm",
+      "question": "Parmi ces éditeurs, lequel est non modal et conseillé pour débuter en console ?",
+      "choix": [
+        "vim",
+        "nano",
+        "ed en mode commande seulement",
+        "less"
+      ],
+      "bonneReponse": 1,
+      "explication": "`nano` affiche ses raccourcis en bas de l'écran et permet de taper directement, sans changer de mode.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t4-s02-c006",
+      "section": "libre-sisr-22-t4-s02-s03",
+      "type": "question",
+      "recto": "Pourquoi est-il préférable d'utiliser `sudo` ponctuellement plutôt que de rester connecté en root ?",
+      "verso": "On limite les risques : une erreur n'a d'effet que sur la commande élevée, et les actions sont tracées par utilisateur.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t4-s02-c007",
+      "section": "libre-sisr-22-t4-s02-s03",
+      "type": "qcm",
+      "question": "Pourquoi `sudo echo \"10.0.0.5 base\" >> /etc/hosts` échoue-t-il avec « Permission denied » ?",
+      "choix": [
+        "sudo n'accepte pas la commande echo",
+        "la redirection est effectuée par le shell de l'utilisateur, sans les droits root",
+        "le fichier /etc/hosts n'existe pas",
+        "il faut utiliser `>` au lieu de `>>`"
+      ],
+      "bonneReponse": 1,
+      "explication": "Seule `echo` est exécutée avec sudo ; la redirection est ouverte avant, par le shell normal. On utilise `| sudo tee -a /etc/hosts`.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t4-s02-c008",
+      "section": "libre-sisr-22-t4-s02-s03",
+      "type": "exercice",
+      "enonce": "Écris la commande qui ajoute la ligne `192.168.56.20 base-donnees` à la fin de `/etc/hosts` depuis un compte normal membre du groupe sudo, sans écraser le contenu existant. Explique pourquoi `sudo echo ... >> /etc/hosts` ne convient pas.",
+      "etapes": [
+        "Il faut ajouter (et non remplacer) : on utilise l'ajout en fin de fichier",
+        "L'écriture dans /etc/hosts demande les droits root : `tee` doit être lancé avec sudo",
+        "On envoie le texte à `tee -a` par un tube"
+      ],
+      "reponse": "`echo \"192.168.56.20 base-donnees\" | sudo tee -a /etc/hosts`. Avec `sudo echo ... >> /etc/hosts`, la redirection est faite par le shell sans privilèges.",
+      "difficulte": 2
+    }
+  ]
+}

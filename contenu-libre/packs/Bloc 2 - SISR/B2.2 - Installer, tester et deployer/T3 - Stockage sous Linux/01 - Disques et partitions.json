@@ -1,0 +1,170 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-22-t3-s01",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.2 – Installer, tester et déployer une solution d'infrastructure réseau › Thème 3 – Stockage sous Linux",
+  "sequence": null,
+  "seance": "Disques et partitions",
+  "ordre": 1,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu découvres pourquoi on découpe un disque en partitions, la différence entre les tables MBR et GPT, comment Linux nomme disques et partitions, et comment partitionner un disque avec fdisk ou parted.",
+  "notions": [
+    "Intérêt du partitionnement",
+    "Séparer système et données",
+    "Table MBR",
+    "Partitions principales, étendue, logiques",
+    "Table GPT",
+    "Nommage des disques et partitions",
+    "lsblk et fdisk -l",
+    "fdisk",
+    "parted",
+    "Vérifier avant de formater"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-22-t3-s01-s01",
+      "titre": "Pourquoi découper un disque en partitions",
+      "contenu": "Imagine Camille, photographe de mariage, qui monte un petit serveur Debian dans son atelier « Atelier Clair-Obscur ». Elle dispose d'un disque pour le système et d'un gros disque de 2 To pour ses photos. Avant de ranger quoi que ce soit, elle doit **partitionner** : découper l'espace en zones indépendantes que le système traitera comme des disques distincts.\n\nPourquoi ne pas tout mettre dans un seul bloc ?\n\n- **Séparer le système et les données.** Si Camille réinstalle Debian, elle formate la partition système et ne touche pas à la partition des photos.\n- **Limiter les dégâts.** Une partition de données qui se remplit entièrement ne bloque pas le système, car les deux ne partagent pas le même espace.\n- **Installer plusieurs systèmes** sur le même disque (par exemple Debian et Windows) : chacun vit dans sa propre partition.\n- **Choisir un système de fichiers adapté** à chaque usage (on y revient à la séance suivante).\n- **Prévoir un espace d'échange** (swap), voir la dernière séance.\n\nUne partition n'est donc pas un dossier : c'est une portion du disque, délimitée par une **table de partitions** écrite au début du disque. Tant que tu n'as pas formaté une partition avec un système de fichiers, elle ne contient aucune donnée utilisable.\n\n**Piège** : partitionner modifie la table de partitions. Sur un disque qui contient déjà des données, une mauvaise manipulation les rend inaccessibles. On vérifie toujours le nom du disque avec `lsblk` avant d'agir.",
+      "notions": [
+        "Intérêt du partitionnement",
+        "Séparer système et données"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t3-s01-s02",
+      "titre": "Tables de partitions : MBR et GPT",
+      "contenu": "Il existe deux grandes familles de tables de partitions.\n\n### MBR (Master Boot Record)\nFormat ancien, encore répandu sur les vieux PC (démarrage BIOS).\n\n- 4 partitions **principales** au maximum.\n- Pour dépasser 4, on transforme l'une des quatre en partition **étendue**, qui sert de conteneur ; on y crée des partitions **logiques** (autant que nécessaire, en pratique une douzaine sans souci).\n- Une seule partition étendue par disque.\n- Limite de taille : environ **2 To** par disque (adresses sur 32 bits).\n\n### GPT (GUID Partition Table)\nFormat moderne, associé au démarrage UEFI.\n\n- 128 partitions par défaut, toutes du même niveau (ni étendue, ni logique).\n- Disques de plusieurs To sans problème.\n- Une copie de la table est conservée à la fin du disque, ce qui la rend plus robuste.\n\n| Critère | MBR | GPT |\n| --- | --- | --- |\n| Partitions | 4 principales (ou 3 + étendue) | 128 par défaut |\n| Taille maximale | environ 2 To | très largement au-delà |\n| Étendue / logiques | oui | non |\n\nPour le disque de 2 To et plus de Camille, on choisit donc **GPT**. Pour une clé USB de 8 Go destinée à un vieux PC, MBR reste possible.\n\n**Piège** : changer le type de table (MBR vers GPT ou l'inverse) détruit l'ancienne table. Sur un disque utilisé, on sauvegarde d'abord.",
+      "notions": [
+        "Table MBR",
+        "Partitions principales, étendue, logiques",
+        "Table GPT"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t3-s01-s03",
+      "titre": "Comment Linux nomme disques et partitions",
+      "contenu": "Sous Linux, chaque périphérique de stockage apparaît comme un fichier dans `/dev`.\n\n| Type de disque | Disque entier | Première partition |\n| --- | --- | --- |\n| SATA, SAS, USB | `/dev/sda`, `/dev/sdb`… | `/dev/sda1`, `/dev/sda2`… |\n| NVMe | `/dev/nvme0n1` | `/dev/nvme0n1p1` |\n| Machine virtuelle (virtio) | `/dev/vda` | `/dev/vda1` |\n\nLes lettres suivent l'ordre de détection : le premier disque est `sda`, le deuxième `sdb`, etc. Attention, cet ordre peut changer d'un démarrage à l'autre si tu branches ou retires un disque. C'est pour cela qu'on n'utilise pas `/dev/sdb1` dans les fichiers de configuration durables (voir séance 2).\n\nAvec MBR, les partitions principales portent les numéros 1 à 4. Si une étendue existe, les **logiques commencent toujours à 5**, même s'il n'y a que deux principales.\n\nPour observer :\n\n```bash\nlsblk\nfdisk -l /dev/sdb\n```\n\n```text\nNAME   MAJ:MIN RM   SIZE RO TYPE MOUNTPOINTS\nsda      8:0    0   120G  0 disk\n├─sda1   8:1    0   119G  0 part /\n└─sda2   8:2    0     1G  0 part [SWAP]\nsdb      8:16   0   1.8T  0 disk\n```\n\nIci, `sdb` est le gros disque, encore vide. `lsblk` montre l'arborescence disque, partitions et points de montage ; `fdisk -l` détaille la table et son type. **Réflexe de sécurité** : lance toujours `lsblk` avant `mkfs` ou `fdisk` pour t'assurer que tu vises le bon disque.",
+      "notions": [
+        "Nommage des disques et partitions",
+        "lsblk et fdisk -l"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t3-s01-s04",
+      "titre": "Partitionner avec fdisk et parted",
+      "contenu": "Camille veut une seule partition occupant tout le disque `/dev/sdb` (vide, vérifié avec `lsblk`). Deux outils courants.\n\n### fdisk (interactif)\n```bash\nfdisk /dev/sdb\n```\n\nOn tape ensuite des lettres au prompt :\n\n```text\nCommand (m for help): g\nCreated a new GPT disklabel.\nCommand (m for help): n\nPartition number (1-128, default 1): <Entrée>\nFirst sector (2048-3907029134, default 2048): <Entrée>\nLast sector, +/-sectors or +/-size{K,M,G,T,P}: <Entrée>\nCommand (m for help): p\nCommand (m for help): w\n```\n\n- `g` crée une table GPT (`o` pour MBR), `n` crée une partition (Entrée accepte la valeur par défaut, donc tout le disque), `p` affiche, `w` **écrit** et quitte. Tant que tu n'as pas tapé `w`, rien n'est modifié ; `q` quitte sans rien enregistrer.\n- Pour une partition de 500 Go seulement : au dernier secteur, saisir `+500G`.\n\n### parted (en une ligne)\n```bash\nparted /dev/sdb --script mklabel gpt mkpart photos ext4 1MiB 100%\nparted /dev/sdb print\n```\n\n`mklabel gpt` crée la table, `mkpart` crée la partition (nom, indication de système de fichiers, début, fin). Début à `1MiB` pour un bon alignement, fin à `100%` pour tout le disque. Contrairement à fdisk, parted applique chaque commande **immédiatement**.\n\nAprès l'opération, `lsblk /dev/sdb` doit afficher `sdb1`. Si le noyau ne la voit pas, `partprobe /dev/sdb` relit la table. Il reste à formater : séance 2.",
+      "notions": [
+        "fdisk",
+        "parted",
+        "Vérifier avant de formater"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-22-t3-s01-c001",
+      "section": "libre-sisr-22-t3-s01-s01",
+      "type": "question",
+      "recto": "Cite deux raisons de séparer le système et les données dans des partitions distinctes.",
+      "verso": "On peut réinstaller ou formater le système sans toucher aux données, et une partition de données saturée ne bloque pas le système. On peut aussi y mettre des systèmes de fichiers différents.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t3-s01-c002",
+      "section": "libre-sisr-22-t3-s01-s01",
+      "type": "qcm",
+      "question": "Une partition qui vient d'être créée mais pas encore formatée contient quoi ?",
+      "choix": [
+        "Un dossier vide prêt à recevoir des fichiers",
+        "Rien d'utilisable : il manque un système de fichiers",
+        "Une copie du système installé",
+        "Un RAID logiciel par défaut"
+      ],
+      "bonneReponse": 1,
+      "explication": "La partition n'est qu'une zone délimitée du disque ; sans système de fichiers (mkfs), on ne peut pas y écrire de fichiers.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t3-s01-c003",
+      "section": "libre-sisr-22-t3-s01-s02",
+      "type": "question",
+      "recto": "Quelle est la limite de partitions principales sur un disque MBR, et comment la contourne-t-on ?",
+      "verso": "4 partitions principales au maximum. On en transforme une en partition étendue, qui contient des partitions logiques.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t3-s01-c004",
+      "section": "libre-sisr-22-t3-s01-s02",
+      "type": "qcm",
+      "question": "Tu dois partitionner un disque de 4 To pour un serveur de fichiers. Quelle table choisis-tu ?",
+      "choix": [
+        "MBR, car c'est la plus compatible",
+        "GPT, car MBR est limité à environ 2 To",
+        "MBR avec une partition étendue pour dépasser la limite de taille",
+        "Aucune table : un disque de cette taille ne se partitionne pas"
+      ],
+      "bonneReponse": 1,
+      "explication": "GPT gère les gros disques ; la limite d'environ 2 To de MBR ne se contourne pas avec une étendue.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t3-s01-c005",
+      "section": "libre-sisr-22-t3-s01-s03",
+      "type": "qcm",
+      "question": "Quel est le nom de la deuxième partition du premier disque NVMe ?",
+      "choix": [
+        "/dev/nvme0n1_2",
+        "/dev/nvme2",
+        "/dev/nvme0n1p2",
+        "/dev/sda2"
+      ],
+      "bonneReponse": 2,
+      "explication": "Sur NVMe, on ajoute pX au nom du disque : /dev/nvme0n1p2.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t3-s01-c006",
+      "section": "libre-sisr-22-t3-s01-s03",
+      "type": "exercice",
+      "enonce": "Un disque MBR /dev/sdb contient 3 partitions principales, puis une partition étendue, dans laquelle on a créé 2 partitions logiques. Donne le nom de chacune des partitions.",
+      "etapes": [
+        "Les 3 principales prennent les numéros 1, 2 et 3.",
+        "L'étendue occupe la 4e place : numéro 4.",
+        "Les logiques commencent à 5, quelle que soit la numérotation des principales."
+      ],
+      "reponse": "/dev/sdb1, /dev/sdb2, /dev/sdb3 (principales), /dev/sdb4 (étendue), /dev/sdb5 et /dev/sdb6 (logiques).",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t3-s01-c007",
+      "section": "libre-sisr-22-t3-s01-s04",
+      "type": "exercice",
+      "enonce": "Sur un serveur Debian, le disque vide /dev/sdc (1 To) doit recevoir une seule partition GPT occupant tout le disque, sans interface interactive. Écris les commandes pour vérifier la cible, créer la table et la partition, puis contrôler le résultat.",
+      "etapes": [
+        "Vérifier la cible : lsblk repère /dev/sdc, 1 To, sans partition.",
+        "Créer la table GPT et la partition d'un coup avec parted en mode script.",
+        "Contrôler avec parted print ou lsblk."
+      ],
+      "reponse": "```bash\nlsblk\nparted /dev/sdc --script mklabel gpt mkpart donnees ext4 1MiB 100%\nlsblk /dev/sdc\n```",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t3-s01-c008",
+      "section": "libre-sisr-22-t3-s01-s04",
+      "type": "qcm",
+      "question": "Dans fdisk, que se passe-t-il si tu quittes avec q sans avoir tapé w ?",
+      "choix": [
+        "La table est écrite à moitié",
+        "Aucune modification n'est enregistrée sur le disque",
+        "La partition est créée mais pas formatée",
+        "Le disque est converti en GPT"
+      ],
+      "bonneReponse": 1,
+      "explication": "fdisk travaille en mémoire ; seule la commande w écrit la table sur le disque, q abandonne les changements.",
+      "difficulte": 2
+    }
+  ]
+}

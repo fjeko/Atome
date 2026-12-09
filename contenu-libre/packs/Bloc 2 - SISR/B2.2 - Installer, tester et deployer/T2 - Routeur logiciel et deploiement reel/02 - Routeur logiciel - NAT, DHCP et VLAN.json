@@ -1,0 +1,150 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-22-t2-s02",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.2 – Installer, tester et déployer une solution d'infrastructure réseau › Thème 2 – Routeur logiciel et déploiement réel",
+  "sequence": null,
+  "seance": "Routeur logiciel : NAT, DHCP et VLAN",
+  "ordre": 2,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu configures sur VyOS la traduction d'adresses en masquerade, un serveur DHCP, un relais DHCP, des sous-interfaces VLAN et l'accès SSH.",
+  "notions": [
+    "Masquerade",
+    "Service DHCP",
+    "Sous-interfaces VLAN",
+    "Relais DHCP",
+    "Accès SSH au routeur"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-22-t2-s02-s01",
+      "titre": "NAT en masquerade",
+      "contenu": "Internet ne route pas les adresses privées de la brasserie. Le routeur remplace donc l'adresse source des paquets sortants par sa propre adresse publique : c'est le **NAT source**. En **masquerade**, l'adresse de traduction est celle de l'interface de sortie, même si elle change (ce qui convient quand elle est obtenue par DHCP).\n\n```text\nset nat source rule 100 outbound-interface name eth0\nset nat source rule 100 source address 192.168.10.0/24\nset nat source rule 100 translation address masquerade\ncommit\nsave\n```\n\n(Sur d'anciennes versions, la première ligne s'écrit `outbound-interface eth0` sans `name`.)\n\nLe piège numéro un : l'**interface de sortie** doit être celle qui va vers Internet (`eth0`), pas le LAN. Si tu mets `eth1`, rien n'est traduit et les postes n'ont pas d'accès. Pour vérifier : `show nat source rules` et `show nat source translations`.\n\nLe NAT ne remplace pas la route par défaut : sans elle, le routeur ne sait pas où envoyer les paquets traduits.",
+      "notions": [
+        "Masquerade"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t2-s02-s02",
+      "titre": "Serveur DHCP",
+      "contenu": "Pour ne pas configurer les postes à la main, le routeur peut distribuer les adresses : c'est le **serveur DHCP**. On déclare un réseau partagé, un sous-réseau, une plage et les options (passerelle, DNS).\n\n```text\nset service dhcp-server shared-network-name LAN subnet 192.168.10.0/24 subnet-id 1\nset service dhcp-server shared-network-name LAN subnet 192.168.10.0/24 option default-router 192.168.10.1\nset service dhcp-server shared-network-name LAN subnet 192.168.10.0/24 option name-server 192.168.10.2\nset service dhcp-server shared-network-name LAN subnet 192.168.10.0/24 range 0 start 192.168.10.100\nset service dhcp-server shared-network-name LAN subnet 192.168.10.0/24 range 0 stop 192.168.10.199\ncommit\nsave\n```\n\nLa plage doit **rester dans le sous-réseau** et **exclure** les adresses fixes (routeur en .1, serveur DNS en .2). Les options `default-router` et `name-server` sont ce que le client reçoit : sans elles, il a une adresse mais ni sortie ni résolution de noms. Le routeur doit avoir une adresse dans le sous-réseau servi (ici 192.168.10.1 sur eth1). Contrôle : `show dhcp server leases`.",
+      "notions": [
+        "Service DHCP"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t2-s02-s03",
+      "titre": "Sous-interfaces VLAN et relais DHCP",
+      "contenu": "Pour router plusieurs VLAN avec un seul câble vers le commutateur (le « routeur sur un bâton »), on crée des **sous-interfaces** `vif` sur l'interface physique, portées par un lien **trunk**. L'ID de VLAN est celui du `vif`.\n\n```text\nset interfaces ethernet eth1 vif 10 address 192.168.10.1/24\nset interfaces ethernet eth1 vif 10 description 'Production'\nset interfaces ethernet eth1 vif 20 address 192.168.20.1/24\nset interfaces ethernet eth1 vif 20 description 'Bureaux'\ncommit\nsave\n```\n\nChaque VLAN devient un réseau avec sa passerelle : le routeur fait le routage entre VLAN. L'interface physique `eth1` elle-même reste sans adresse.\n\nUn **relais DHCP** sert quand le serveur DHCP n'est pas dans le même réseau que les clients : le routeur retransmet les requêtes de diffusion en les convertissant en paquets dirigés vers le serveur.\n\n```text\nset service dhcp-relay interface eth1.20\nset service dhcp-relay server 192.168.10.5\ncommit\n```\n\nLes sous-interfaces se notent `eth1.20` dans les commandes `show`. Si le VLAN n'est pas autorisé sur le trunk du commutateur, rien ne passe.",
+      "notions": [
+        "Sous-interfaces VLAN",
+        "Relais DHCP"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t2-s02-s04",
+      "titre": "Accès SSH",
+      "contenu": "Pour administrer le routeur à distance, on active le service SSH (le protocole Telnet transmet tout en clair et ne doit pas être utilisé).\n\n```text\nset service ssh port 22\nset service ssh listen-address 192.168.10.1\ncommit\nsave\n```\n\n`listen-address` limite l'écoute au LAN : on évite d'exposer l'administration côté Internet. Depuis un poste du LAN :\n\n```bash\nssh vyos@192.168.10.1\n```\n\nN'oublie pas de changer le mot de passe par défaut. Si tu modifies le port, indique-le à l'ouverture : `ssh -p 2222 vyos@192.168.10.1`.",
+      "notions": [
+        "Accès SSH au routeur"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-22-t2-s02-c001",
+      "section": "libre-sisr-22-t2-s02-s01",
+      "type": "question",
+      "recto": "Sur quelle interface applique-t-on la règle de masquerade d'un routeur, et pourquoi ?",
+      "verso": "Sur l'interface de sortie vers Internet : c'est elle dont l'adresse remplace l'adresse source privée des paquets sortants.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t2-s02-c002",
+      "section": "libre-sisr-22-t2-s02-s01",
+      "type": "qcm",
+      "question": "Les postes du LAN (eth1) n'ont pas accès à Internet (eth0). La règle NAT contient `outbound-interface name eth1`. Quelle est la cause ?",
+      "choix": [
+        "La route par défaut est en trop",
+        "Le masquerade est appliqué sur la mauvaise interface : il doit être sur eth0",
+        "Le DHCP est désactivé",
+        "Le mot de passe SSH est incorrect"
+      ],
+      "bonneReponse": 1,
+      "explication": "L'interface de sortie du NAT doit être celle qui mène à Internet, ici `eth0`.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t2-s02-c003",
+      "section": "libre-sisr-22-t2-s02-s02",
+      "type": "question",
+      "recto": "Quelles deux options DHCP faut-il fournir en plus de la plage pour que les clients aient accès à Internet par nom ?",
+      "verso": "La passerelle (`default-router`) et le serveur DNS (`name-server`).",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t2-s02-c004",
+      "section": "libre-sisr-22-t2-s02-s02",
+      "type": "qcm",
+      "question": "Un LAN 192.168.10.0/24 a le routeur en .1 et un serveur en .10. Quelle plage DHCP est la plus appropriée ?",
+      "choix": [
+        "192.168.10.1 à 192.168.10.254",
+        "192.168.10.0 à 192.168.10.255",
+        "192.168.10.100 à 192.168.10.199",
+        "192.168.20.100 à 192.168.20.199"
+      ],
+      "bonneReponse": 2,
+      "explication": "La plage reste dans le sous-réseau et ne recouvre ni le routeur (.1) ni le serveur (.10).",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t2-s02-c005",
+      "section": "libre-sisr-22-t2-s02-s03",
+      "type": "qcm",
+      "question": "Quelle commande crée la passerelle 192.168.30.1/24 du VLAN 30 sur eth1 ?",
+      "choix": [
+        "`set interfaces ethernet eth1 address 192.168.30.1/24 vlan 30`",
+        "`set interfaces ethernet eth1 vif 30 address 192.168.30.1/24`",
+        "`set vlan 30 address 192.168.30.1/24`",
+        "`set protocols static route 192.168.30.0/24 vif 30`"
+      ],
+      "bonneReponse": 1,
+      "explication": "Sous VyOS, un VLAN s'obtient par une sous-interface `vif <id>` de l'interface physique.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t2-s02-c006",
+      "section": "libre-sisr-22-t2-s02-s03",
+      "type": "question",
+      "recto": "À quoi sert un relais DHCP et sur quelle interface le configure-t-on ?",
+      "verso": "Il transmet les requêtes DHCP des clients vers un serveur situé dans un autre réseau. On le configure sur l'interface (ou sous-interface) côté clients.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t2-s02-c007",
+      "section": "libre-sisr-22-t2-s02-s04",
+      "type": "question",
+      "recto": "Pourquoi limiter `listen-address` du service SSH à l'adresse LAN du routeur ?",
+      "verso": "Pour que l'administration ne soit pas accessible depuis Internet : le service n'écoute que sur le réseau interne.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t2-s02-c008",
+      "section": "libre-sisr-22-t2-s02-s04",
+      "type": "exercice",
+      "enonce": "Écris la configuration VyOS d'un routeur : `eth1` = 192.168.10.1/24 (LAN), `eth0` = 203.0.113.2/24 vers la passerelle 203.0.113.1, accès Internet en NAT, DHCP de .100 à .150 avec DNS 192.168.10.2.",
+      "etapes": [
+        "Adresses : `set interfaces ethernet eth1 address 192.168.10.1/24` et `set interfaces ethernet eth0 address 203.0.113.2/24`",
+        "Route : `set protocols static route 0.0.0.0/0 next-hop 203.0.113.1`",
+        "NAT : règle 100, `outbound-interface name eth0`, source 192.168.10.0/24, `translation address masquerade`",
+        "DHCP : réseau LAN, sous-réseau 192.168.10.0/24, `default-router 192.168.10.1`, `name-server 192.168.10.2`, range 0 de .100 à .150",
+        "`commit` puis `save`"
+      ],
+      "reponse": "Adresses, route par défaut, NAT masquerade sur eth0, DHCP avec plage .100 à .150, puis commit et save.",
+      "difficulte": 2
+    }
+  ]
+}

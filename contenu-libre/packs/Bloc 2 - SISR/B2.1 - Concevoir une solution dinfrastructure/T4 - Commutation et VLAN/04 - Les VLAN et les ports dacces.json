@@ -1,0 +1,167 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-21-t4-s04",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.1 – Concevoir une solution d'infrastructure réseau › Thème 4 – Commutation et VLAN",
+  "sequence": null,
+  "seance": "Les VLAN et les ports d'accès",
+  "ordre": 4,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu comprends pourquoi on découpe un réseau à plat en VLAN, comment créer et nommer des VLAN, affecter des ports d'accès, associer un VLAN à un sous-réseau IP, et vérifier le résultat.",
+  "notions": [
+    "Réseau à plat",
+    "Diffusion",
+    "Sécurité",
+    "VLAN par port",
+    "Port d'accès",
+    "Création et nommage",
+    "Un VLAN = un sous-réseau IP",
+    "VLAN d'administration",
+    "VLAN natif",
+    "Vérification des VLAN"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-21-t4-s04-s01",
+      "titre": "Le problème du réseau à plat",
+      "contenu": "Dans un réseau à plat, tous les ports d'un commutateur appartiennent au même domaine de diffusion. Chez **Cap-Horizon Voyages**, les conseillers, les serveurs de réservation, les postes de la comptabilité et la Wi-Fi invités sont tous mélangés. Deux problèmes apparaissent.\n\n- **Diffusion** : chaque requête ARP, chaque annonce de service atteint toutes les machines. Plus il y a de machines, plus le bruit est élevé et plus les performances baissent.\n- **Sécurité** : un invité branché sur une prise libre est dans le même réseau que le serveur de comptabilité. Aucun filtrage n'est possible entre les deux sans équipement de niveau 3.\n\nLa solution : découper en **réseaux logiques séparés** sur le même matériel, les **VLAN** (Virtual LAN). Chaque VLAN est un domaine de diffusion à part. Deux machines de VLAN différents ne peuvent pas communiquer directement au niveau 2 ; il faut passer par un routage (niveau 3), où l'on peut appliquer des règles de filtrage.",
+      "notions": [
+        "Réseau à plat",
+        "Diffusion",
+        "Sécurité"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t4-s04-s02",
+      "titre": "Créer des VLAN et affecter des ports d'accès",
+      "contenu": "Le **VLAN par port** (statique) est le mode le plus courant : l'administrateur affecte chaque port à un VLAN. Un port **d'accès** (`access`) appartient à un seul VLAN et reçoit des trames **sans étiquette** (la machine ne sait rien des VLAN).\n\nPlan de Cap-Horizon Voyages :\n\n| VLAN | Nom | Ports | Réseau IP |\n| --- | --- | --- | --- |\n| 10 | CONSEILLERS | Fa0/1 à Fa0/12 | 192.168.10.0/24 |\n| 20 | SERVEURS | Fa0/13 à Fa0/14 | 192.168.20.0/24 |\n| 30 | INVITES | Fa0/15 à Fa0/20 | 192.168.30.0/24 |\n\n```text\nSW-AGENCE(config)# vlan 10\nSW-AGENCE(config-vlan)# name CONSEILLERS\nSW-AGENCE(config-vlan)# exit\nSW-AGENCE(config)# vlan 20\nSW-AGENCE(config-vlan)# name SERVEURS\nSW-AGENCE(config-vlan)# exit\nSW-AGENCE(config)# interface range fastEthernet 0/1 - 12\nSW-AGENCE(config-if-range)# switchport mode access\nSW-AGENCE(config-if-range)# switchport access vlan 10\nSW-AGENCE(config-if-range)# end\n```\n\nÀ l'origine, l'ensemble des ports appartient au **VLAN 1**. Si tu affectes un port à un VLAN qui n'existe pas, la plupart des commutateurs le créent automatiquement (mais sans nom) : crée toujours le VLAN et nomme-le avant.\n\nRappelle-toi aussi que les numéros 1 et 1002-1005 sont réservés par défaut, et qu'on évite d'utiliser le VLAN 1 pour les machines.",
+      "notions": [
+        "VLAN par port",
+        "Port d'accès",
+        "Création et nommage"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t4-s04-s03",
+      "titre": "Un VLAN, un sous-réseau IP",
+      "contenu": "Règle d'or : **un VLAN correspond à un sous-réseau IP**, et réciproquement. Les machines d'un même VLAN reçoivent une adresse du même sous-réseau, avec le même masque.\n\nDans le tableau précédent, les conseillers sont en `192.168.10.0/24`, les serveurs en `192.168.20.0/24`. Un conseiller en `192.168.10.15` voulant joindre le serveur `192.168.20.10` constate que la destination est dans **un autre réseau** : il envoie le paquet à sa passerelle (`192.168.10.1`), qui est une interface de routeur ou de commutateur de niveau 3. Le VLAN seul n'assure donc pas la communication entre réseaux, il faut un **routage inter-VLAN** (séances 5 et 6).\n\nErreurs fréquentes :\n- une machine du VLAN 10 avec une adresse en `192.168.20.x` : elle est dans le bon VLAN mais le mauvais réseau, rien ne passe ;\n- un port dans le mauvais VLAN : la machine reçoit une adresse (par DHCP) d'un autre réseau ou aucune.",
+      "notions": [
+        "Un VLAN = un sous-réseau IP"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t4-s04-s04",
+      "titre": "VLAN d'administration, natif et vérification",
+      "contenu": "Deux VLAN ont un rôle particulier.\n\n- Le **VLAN d'administration** porte l'adresse IP de gestion des équipements (SVI). On le sépare des VLAN des utilisateurs, par exemple le VLAN 99 : `interface vlan 99`, puis `ip address 192.168.99.2 255.255.255.0`, et `no shutdown`.\n- Le **VLAN natif** concerne les liens trunk : c'est le VLAN dont les trames circulent **sans étiquette** sur un trunk (VLAN 1 par défaut). Il doit être identique aux deux extrémités du trunk, on y revient en séance 5.\n\nPour vérifier :\n\n```text\nSW-AGENCE# show vlan brief\nVLAN Name                             Status    Ports\n---- -------------------------------- --------- ------------------------\n1    default                          active    Fa0/21, Fa0/22, Fa0/23\n10   CONSEILLERS                      active    Fa0/1, Fa0/2, Fa0/3\n20   SERVEURS                         active    Fa0/13, Fa0/14\nSW-AGENCE# show interfaces fastEthernet 0/1 switchport\n```\n\n`show vlan brief` donne la liste des VLAN et les ports d'accès qui leur sont affectés ; `show interfaces ... switchport` détaille le mode (access/trunk) et le VLAN d'un port. Pense à enregistrer avec `copy running-config startup-config`.",
+      "notions": [
+        "VLAN d'administration",
+        "VLAN natif",
+        "Vérification des VLAN"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-21-t4-s04-c001",
+      "section": "libre-sisr-21-t4-s04-s01",
+      "type": "qcm",
+      "question": "Quel est l'effet principal de la création de VLAN sur un commutateur ?",
+      "choix": [
+        "Cela multiplie le débit de chaque port",
+        "Cela sépare les domaines de diffusion et isole les groupes de machines",
+        "Cela supprime le besoin d'adresses IP",
+        "Cela relie automatiquement les VLAN entre eux"
+      ],
+      "bonneReponse": 1,
+      "explication": "Un VLAN est un domaine de diffusion distinct : la diffusion est limitée et les VLAN sont isolés au niveau 2 ; pour communiquer entre eux, il faut un routage.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t4-s04-c002",
+      "section": "libre-sisr-21-t4-s04-s01",
+      "type": "question",
+      "recto": "Cite deux raisons de remplacer un réseau à plat par des VLAN.",
+      "verso": "Limiter la diffusion (moins de bruit, meilleures performances) et améliorer la sécurité en isolant des groupes (invités, comptabilité, serveurs) avec filtrage possible au niveau du routage.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t4-s04-c003",
+      "section": "libre-sisr-21-t4-s04-s02",
+      "type": "question",
+      "recto": "Quelles commandes mettent le port FastEthernet 0/5 en port d'accès dans le VLAN 20 ?",
+      "verso": "interface fastEthernet 0/5, puis switchport mode access, puis switchport access vlan 20.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t4-s04-c004",
+      "section": "libre-sisr-21-t4-s04-s02",
+      "type": "exercice",
+      "enonce": "Sur SW-AGENCE, crée le VLAN 30 nommé INVITES et affecte-lui les ports FastEthernet 0/15 à 0/20 en accès. Écris les commandes depuis la configuration globale.",
+      "etapes": [
+        "vlan 30, puis name INVITES pour créer et nommer le VLAN",
+        "exit pour revenir en configuration globale",
+        "interface range fastEthernet 0/15 - 20 pour sélectionner les six ports",
+        "switchport mode access puis switchport access vlan 30"
+      ],
+      "reponse": "```text\nvlan 30\n name INVITES\n exit\ninterface range fastEthernet 0/15 - 20\n switchport mode access\n switchport access vlan 30\n```",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t4-s04-c005",
+      "section": "libre-sisr-21-t4-s04-s02",
+      "type": "question",
+      "recto": "Dans quel VLAN se trouve un port qu'on n'a jamais configuré, et pourquoi n'est-ce pas conseillé d'y laisser des machines ?",
+      "verso": "Dans le VLAN 1 (VLAN par défaut). Il est connu de tous et mélange souvent équipements et gestion : on le laisse vide et on affecte les machines à des VLAN dédiés.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t4-s04-c006",
+      "section": "libre-sisr-21-t4-s04-s03",
+      "type": "qcm",
+      "question": "Un poste du VLAN 10 (192.168.10.0/24) est configuré en 192.168.20.55/24. Quel est le résultat ?",
+      "choix": [
+        "Il fonctionne normalement",
+        "Il ne peut pas communiquer correctement avec son VLAN : l'adresse ne correspond pas au sous-réseau du VLAN",
+        "Il bascule automatiquement dans le VLAN 20",
+        "Le commutateur corrige l'adresse"
+      ],
+      "bonneReponse": 1,
+      "explication": "Le VLAN 10 correspond au réseau 192.168.10.0/24 ; une adresse du 192.168.20.0/24 sur un port du VLAN 10 est incohérente et la communication échoue.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t4-s04-c007",
+      "section": "libre-sisr-21-t4-s04-s03",
+      "type": "question",
+      "recto": "Quelle correspondance existe entre VLAN et adressage IP ?",
+      "verso": "Un VLAN correspond à un sous-réseau IP : les machines d'un même VLAN partagent le même réseau (même masque), et il faut un routage pour passer d'un VLAN à un autre.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t4-s04-c008",
+      "section": "libre-sisr-21-t4-s04-s04",
+      "type": "qcm",
+      "question": "Quelle commande liste les VLAN existants et leurs ports d'accès ?",
+      "choix": [
+        "show mac address-table",
+        "show vlan brief",
+        "show running-config interface vlan 1",
+        "show ip route"
+      ],
+      "bonneReponse": 1,
+      "explication": "show vlan brief affiche chaque VLAN, son nom, son état et les ports qui lui sont affectés.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t4-s04-c009",
+      "section": "libre-sisr-21-t4-s04-s04",
+      "type": "question",
+      "recto": "Pourquoi crée-t-on un VLAN d'administration séparé plutôt que de gérer les commutateurs depuis le VLAN des utilisateurs ?",
+      "verso": "Pour isoler la gestion : seuls les administrateurs atteignent les adresses de gestion des équipements, ce qui réduit les risques d'accès non autorisé.",
+      "difficulte": 2
+    }
+  ]
+}

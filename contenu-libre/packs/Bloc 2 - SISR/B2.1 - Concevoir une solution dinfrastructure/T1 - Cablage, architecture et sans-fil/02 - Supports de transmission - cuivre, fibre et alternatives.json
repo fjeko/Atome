@@ -1,0 +1,170 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-21-t1-s02",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.1 – Concevoir une solution d'infrastructure réseau › Thème 1 – Câblage, architecture et sans-fil",
+  "sequence": null,
+  "seance": "Supports de transmission : cuivre, fibre et alternatives",
+  "ordre": 2,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu apprends à choisir un support : paire torsadée (catégories, blindage, brochage, 100 m), fibre multimode ou monomode, courant porteur et sans-fil.",
+  "notions": [
+    "Paire torsadée",
+    "Catégorie",
+    "Débit",
+    "Blindage",
+    "Brochage T568B",
+    "Longueur maximale",
+    "Fibre multimode",
+    "Fibre monomode",
+    "Module optique enfichable",
+    "Courant porteur en ligne",
+    "Sans-fil comme extension",
+    "Choix d'un support"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-21-t1-s02-s01",
+      "titre": "La paire torsadée : catégories et débits",
+      "contenu": "Le câble réseau le plus courant est la **paire torsadée** : huit fils de cuivre répartis en quatre paires, chaque paire étant enroulée sur elle-même pour limiter les perturbations. Il se termine par un connecteur **RJ45**.\n\nLa **catégorie** (Cat 5e, 6, 6A...) définit la **qualité du cuivre**, donc la fréquence supportée et le **débit possible**. Voici les ordres de grandeur à retenir :\n\n| Catégorie | Débit usuel | Remarque |\n| --- | --- | --- |\n| Cat 5e | 1 Gbit/s | minimum acceptable aujourd'hui |\n| Cat 6 | 1 Gbit/s (10 Gbit/s sur ~ 55 m) | |\n| Cat 6A | 10 Gbit/s sur 100 m | choix courant pour un nouveau chantier |\n| Cat 7 / 7A | 10 Gbit/s | toujours blindé |\n| Cat 8 | 25 à 40 Gbit/s | seulement 30 m, pour salles serveurs |\n\nPour un chantier neuf, on prend généralement **Cat 6A** : le câblage durera 10 à 15 ans, il vaut mieux voir large.\n\nLe piège : un lien n'est jamais plus rapide que son **maillon le plus faible**. Un câble Cat 6A relié à un panneau de brassage Cat 5e donne un lien Cat 5e. Prises, panneaux, cordons doivent tous être de la catégorie visée.",
+      "notions": [
+        "Paire torsadée",
+        "Catégorie",
+        "Débit"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t1-s02-s02",
+      "titre": "Blindage, brochage et limite de longueur",
+      "contenu": "**Catégorie et blindage sont deux choses différentes.**\n\n- La **catégorie** indique le **débit** (la qualité du cuivre).\n- Le **blindage** indique la **protection contre les perturbations** extérieures (moteurs, néons, câbles 230 V...).\n\nLes types de câbles se notent selon la forme `X/YTP` : X pour la protection globale, Y pour celle de chaque paire.\n\n| Sigle | Signification |\n| --- | --- |\n| **U/UTP** | non blindé (aucun écran) |\n| **F/UTP** | écranté : un feuillard d'aluminium autour de l'ensemble des paires |\n| **S/FTP** | blindé paire par paire (feuillard) et tresse globale |\n\nOn choisit un câble écranté ou blindé dans un environnement perturbé (atelier, chai avec moteurs de pompes...) ; un câble non blindé suffit en bureau calme.\n\n**Brochage.** Les huit fils du RJ45 sont affectés selon une norme. La plus courante est la **T568B** (ordre des fils de la broche 1 à la broche 8) :\n\n```text\n1 blanc/orange   2 orange\n3 blanc/vert     4 bleu\n5 blanc/bleu     6 vert\n7 blanc/marron   8 marron\n```\n\nIl faut utiliser **la même norme aux deux extrémités** pour obtenir un câble « droit ».\n\n**Longueur.** La limite d'un lien cuivre est de **100 m** au total : **90 m** de câble fixe (lien permanent) + **10 m** de cordons (cordon utilisateur et cordon de brassage). Au-delà, le signal s'affaiblit trop et les erreurs apparaissent.\n\nLe piège : mesurer seulement le câble dans le mur et oublier les cordons.",
+      "notions": [
+        "Blindage",
+        "Brochage T568B",
+        "Longueur maximale"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t1-s02-s03",
+      "titre": "La fibre optique",
+      "contenu": "La **fibre optique** transmet la lumière dans un fil de verre. Elle est insensible aux perturbations électromagnétiques, ne conduit pas l'électricité (pas de risque de foudre entre deux bâtiments) et porte de gros débits sur de longues distances.\n\nIl en existe deux grandes familles :\n\n| Famille | Cœur | Distances | Usage |\n| --- | --- | --- | --- |\n| **Multimode** | gros cœur (50 µm) | quelques centaines de mètres (par exemple 300 m en 10 Gbit/s avec OM3) | rocades dans un bâtiment ou entre bâtiments proches |\n| **Monomode** | très fin (9 µm) | de nombreux kilomètres (jusqu'à plusieurs dizaines) | liaisons longues, accès opérateur |\n\nLa fibre multimode est moins chère (émetteurs plus simples) ; la monomode est préférable dès que la distance dépasse quelques centaines de mètres.\n\nSur un commutateur, on ne choisit pas la fibre à l'achat : le port accueille un **module optique enfichable** (SFP pour 1 Gbit/s, SFP+ pour 10 Gbit/s). On clipse le module qui correspond au type de fibre (multimode ou monomode) et à la distance. On évite ainsi de payer cher des ports de toute façon inutilisés, et on garde la flexibilité.\n\nUne fibre transporte la lumière dans un seul sens : un lien utilise donc **deux fibres** (une pour émettre, une pour recevoir), avec des connecteurs comme le LC.\n\nLe piège : relier un module monomode à une fibre multimode (ou l'inverse). Les types ne sont pas compatibles et le lien ne marche pas, ou très mal.",
+      "notions": [
+        "Fibre multimode",
+        "Fibre monomode",
+        "Module optique enfichable"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t1-s02-s04",
+      "titre": "Courant porteur, sans-fil et choix d'un support",
+      "contenu": "Il existe deux solutions de repli quand il est impossible de tirer un câble.\n\n**Le courant porteur en ligne (CPL)** fait passer les données dans le réseau électrique 230 V du bâtiment, avec deux adaptateurs à brancher sur des prises de courant. Avantage : aucun câble à tirer. Limites : débit variable, très dépendant de la qualité du réseau électrique (tableaux électriques, appareils bruyants), parasites possibles. Bon dépannage, mauvais choix pour un réseau d'entreprise principal.\n\n**Le sans-fil (Wi-Fi)** relie des appareils par ondes radio. On le voit comme une **extension du réseau filaire** : les points d'accès Wi-Fi sont eux-mêmes câblés en filaire (en général en Cat 6A) jusqu'au commutateur.\n\nPour **choisir un support**, on se pose quatre questions :\n\n1. **Distance** : moins de 90 m, cuivre possible ; plus, fibre ou sous-répartiteur.\n2. **Débit** : 1 Gbit/s ou 10 Gbit/s ? Cat 6A suffit.\n3. **Environnement** : perturbations fortes ? écranté, blindé, ou fibre.\n4. **Contraintes** : pas de câble possible ? CPL ou Wi-Fi en dépannage.",
+      "notions": [
+        "Courant porteur en ligne",
+        "Sans-fil comme extension",
+        "Choix d'un support"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-21-t1-s02-c001",
+      "section": "libre-sisr-21-t1-s02-s01",
+      "type": "question",
+      "recto": "Quelle catégorie de paire torsadée est un bon choix pour un nouveau chantier visant le 10 Gbit/s sur 100 m ?",
+      "verso": "La catégorie 6A (Cat 6A). La Cat 6 n'atteint le 10 Gbit/s que sur de courtes distances (environ 55 m).",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t1-s02-c002",
+      "section": "libre-sisr-21-t1-s02-s01",
+      "type": "qcm",
+      "question": "Un câble Cat 6A est branché sur un panneau de brassage Cat 5e. Quelle catégorie peut-on garantir pour le lien ?",
+      "choix": [
+        "Cat 6A",
+        "Cat 6",
+        "Cat 5e",
+        "Aucune, le lien ne fonctionne pas"
+      ],
+      "bonneReponse": 2,
+      "explication": "Un lien vaut son composant le plus faible : ici le panneau Cat 5e limite le lien à la catégorie 5e. Il fonctionne, mais à plus faible capacité.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t1-s02-c003",
+      "section": "libre-sisr-21-t1-s02-s02",
+      "type": "question",
+      "recto": "Quelle est la différence entre la catégorie et le blindage d'un câble en paire torsadée ?",
+      "verso": "La catégorie indique le débit possible (qualité du cuivre) ; le blindage indique la protection contre les perturbations extérieures. Un câble peut être Cat 6A non blindé (U/UTP) ou blindé.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t1-s02-c004",
+      "section": "libre-sisr-21-t1-s02-s02",
+      "type": "qcm",
+      "question": "Un lien cuivre comporte 85 m de câble fixe, un cordon de brassage de 2 m et un cordon utilisateur de 5 m. Que peut-on dire ?",
+      "choix": [
+        "Il dépasse la limite de 100 m",
+        "Il respecte la limite : 92 m au total, dont 85 m fixes",
+        "Il est trop long, car les cordons ne comptent pas mais le câble fixe dépasse 80 m",
+        "Il est impossible en cuivre, car il dépasse 90 m"
+      ],
+      "bonneReponse": 1,
+      "explication": "Le total est 85 + 2 + 5 = 92 m, sous les 100 m autorisés. Les 85 m fixes respectent aussi les 90 m du lien permanent, et les 7 m de cordons les 10 m prévus.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t1-s02-c005",
+      "section": "libre-sisr-21-t1-s02-s02",
+      "type": "question",
+      "recto": "Quelle est la norme de brochage RJ45 la plus courante, et que faut-il respecter pour fabriquer un câble droit ?",
+      "verso": "La norme T568B. Pour un câble droit, on utilise la même norme (même ordre des fils) aux deux extrémités.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t1-s02-c006",
+      "section": "libre-sisr-21-t1-s02-s03",
+      "type": "question",
+      "recto": "Pourquoi choisit-on la fibre optique pour relier deux bâtiments distants de 400 m dans un site viticole ?",
+      "verso": "Le cuivre est limité à 100 m. La fibre porte plus loin, est insensible aux perturbations électromagnétiques et ne conduit pas l'électricité (pas de différence de potentiel entre deux bâtiments).",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t1-s02-c007",
+      "section": "libre-sisr-21-t1-s02-s03",
+      "type": "qcm",
+      "question": "Un module SFP d'un commutateur est prévu pour de la fibre monomode. Quelle liaison est correcte ?",
+      "choix": [
+        "Le brancher sur une fibre multimode, car les deux se ressemblent",
+        "Le brancher sur un câble RJ45 Cat 6A",
+        "Le brancher sur une fibre monomode de longueur adaptée",
+        "Le brancher sur une prise murale RJ45"
+      ],
+      "bonneReponse": 2,
+      "explication": "Le module enfichable doit correspondre au type de fibre (monomode ici) et à la distance visée.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t1-s02-c008",
+      "section": "libre-sisr-21-t1-s02-s04",
+      "type": "exercice",
+      "enonce": "La médiathèque intercommunale de Val-de-Sorbier doit relier : (a) un poste de prêt à 35 m d'un local technique ; (b) une annexe située dans un autre bâtiment à 250 m, avec un risque de foudre ; (c) une salle de lecture où la pose de câble est interdite par le service du patrimoine. Pour chaque cas, propose un support.",
+      "etapes": [
+        "(a) 35 m est largement sous la limite de 90 m : câble en paire torsadée, Cat 6A.",
+        "(b) 250 m dépasse la limite du cuivre et il y a un risque de foudre entre deux bâtiments : on choisit la fibre optique (multimode suffit à cette distance).",
+        "(c) Pas de câble possible : on utilise le sans-fil (un point d'accès) ou, à défaut, du courant porteur."
+      ],
+      "reponse": "(a) cuivre Cat 6A, (b) fibre optique, (c) Wi-Fi (ou CPL en dépannage).",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t1-s02-c009",
+      "section": "libre-sisr-21-t1-s02-s04",
+      "type": "question",
+      "recto": "Quels sont les deux inconvénients principaux du CPL pour un réseau d'entreprise ?",
+      "verso": "Le débit est variable et dépend de la qualité du réseau électrique (parasites, tableaux, appareils bruyants), ce qui le rend peu fiable. Il sert de dépannage, pas de réseau principal.",
+      "difficulte": 2
+    }
+  ]
+}

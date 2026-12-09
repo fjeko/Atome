@@ -1,0 +1,166 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-21-t4-s01",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.1 – Concevoir une solution d'infrastructure réseau › Thème 4 – Commutation et VLAN",
+  "sequence": null,
+  "seance": "Le commutateur et sa table MAC",
+  "ordre": 1,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu découvres comment un commutateur de niveau 2 décide par quel port sortir une trame : apprentissage des adresses MAC, inondation, diffusion, modes de commutation et critères de choix d'un matériel.",
+  "notions": [
+    "Commutateur de niveau 2",
+    "Traitement de la diffusion",
+    "Table d'adresses MAC",
+    "Apprentissage",
+    "Vieillissement",
+    "Modes de commutation",
+    "Caractéristiques d'un commutateur",
+    "PoE",
+    "Ports montants",
+    "Administrable"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-21-t4-s01-s01",
+      "titre": "Le rôle d'un commutateur",
+      "contenu": "Un commutateur (« switch ») relie les machines d'un même réseau local. Il travaille au **niveau 2** du modèle OSI : il lit l'adresse MAC de destination d'une trame Ethernet et la transmet seulement vers le port concerné. Un ancien concentrateur (« hub ») répétait tout sur tous les ports ; le commutateur, lui, **segmente les collisions** : un domaine de collision distinct correspond à chaque port.\n\nImagine l'agence **Cap-Horizon Voyages**, une agence de voyages en ligne : 12 postes de conseillers et 2 serveurs sont branchés sur un commutateur. Quand le poste du conseiller Louis envoie un fichier au serveur de réservation, seuls ces deux ports sont concernés. Les autres postes ne voient pas passer la conversation, ce qui améliore performances et confidentialité.\n\nAttention : le commutateur ne sépare **pas** les domaines de diffusion. Une trame de **diffusion** (destination `ffff.ffff.ffff`, par exemple une requête ARP) est recopiée sur tous les ports du réseau, sauf celui d'où elle vient. Tous les ports d'un même commutateur (sans VLAN) forment donc un seul domaine de diffusion. C'est le routeur (niveau 3) ou les VLAN qui découpent ce domaine.",
+      "notions": [
+        "Commutateur de niveau 2",
+        "Traitement de la diffusion"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t4-s01-s02",
+      "titre": "Apprentissage et table d'adresses MAC",
+      "contenu": "Le commutateur construit seul une **table d'adresses MAC** (aussi appelée table CAM). Chaque ligne associe une adresse MAC à un port (et à un VLAN). Le principe tient en trois règles.\n\n1. **Apprentissage** : à chaque trame reçue, il lit l'adresse MAC **source** et note « cette adresse se trouve derrière ce port ».\n2. **Transmission** : il lit l'adresse MAC **destination**. Si elle est dans la table, il envoie la trame uniquement sur le port associé. Si le port est celui d'arrivée, il jette la trame (filtrage).\n3. **Inondation** (« flooding ») : si la destination est **inconnue**, ou si c'est une diffusion, il envoie la trame vers tous les ports, hormis celui d'arrivée.\n\nChaque entrée dynamique a une durée de vie : le **vieillissement** (« aging »). Sur un commutateur Cisco, elle est de 300 secondes par défaut ; si l'adresse n'est plus vue pendant ce temps, la ligne est effacée. Cela évite de garder des machines débranchées ou déplacées.\n\nPiège classique : on apprend toujours avec l'adresse **source**, jamais avec la destination. Une même adresse MAC ne peut apparaître que sur un seul port à la fois dans un VLAN ; si la machine bouge, la ligne est mise à jour.",
+      "notions": [
+        "Table d'adresses MAC",
+        "Apprentissage",
+        "Vieillissement"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t4-s01-s03",
+      "titre": "Modes de commutation",
+      "contenu": "Un commutateur peut commencer à retransmettre une trame avant de l'avoir reçue en entier. Trois modes existent.\n\n| Mode | Principe | Avantage | Inconvénient |\n| --- | --- | --- | --- |\n| Stockage et retransmission (« store and forward ») | Reçoit toute la trame, vérifie le FCS (contrôle d'erreurs), puis transmet | Écarte les trames corrompues ; permet de relier des ports de vitesses différentes | Latence plus élevée |\n| Coupure (« cut-through ») | Transmet dès que l'adresse destination (6 premiers octets) est lue | Latence minimale | Propage aussi les trames erronées |\n| Sans fragment (« fragment-free ») | Attend les 64 premiers octets, puis transmet | Élimine les fragments de collision | Compromis, ne vérifie pas tout le FCS |\n\nLes commutateurs actuels utilisent surtout le mode **stockage et retransmission**, car la latence supplémentaire est négligeable à 1 Gb/s et la fiabilité y gagne. Retiens le critère : plus on attend avant de transmettre, plus on détecte d'erreurs, mais plus on ajoute de délai.",
+      "notions": [
+        "Modes de commutation"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t4-s01-s04",
+      "titre": "Choisir un commutateur : caractéristiques",
+      "contenu": "Pour équiper le fablab ou l'agence, on compare des caractéristiques précises :\n\n- **Nombre de ports** : 8, 24, 48... Prévois de la marge pour l'évolution.\n- **Vitesse des ports** : 100 Mb/s, 1 Gb/s (Gigabit), parfois 2,5 ou 10 Gb/s.\n- **Ports montants** (« uplink ») : ports plus rapides (souvent 10 Gb/s en SFP+, ou fibre) qui relient le commutateur au reste du réseau, pour éviter qu'un lien de 1 Gb/s ne devienne goulot d'étranglement pour 24 postes.\n- **PoE** (Power over Ethernet, 802.3af/at) : alimente en électricité un téléphone IP, une caméra ou une borne Wi-Fi par le câble réseau. On vérifie le **budget de puissance** total du commutateur (en watts).\n- **Administrable ou non** : un commutateur non administrable (« non managé ») fonctionne tout seul, sans VLAN ni supervision. Un commutateur administrable offre une ligne de commande ou une interface web : VLAN, sécurité, supervision, sauvegarde de configuration. En entreprise, on choisit presque toujours l'administrable.\n\nExemple : une caméra PoE de 15 W et 6 bornes Wi-Fi de 13 W demandent 15 + 6 × 13 = 93 W : un commutateur au budget PoE de 60 W ne suffit pas.",
+      "notions": [
+        "Caractéristiques d'un commutateur",
+        "PoE",
+        "Ports montants",
+        "Administrable"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-21-t4-s01-c001",
+      "section": "libre-sisr-21-t4-s01-s01",
+      "type": "question",
+      "recto": "Quelle différence fondamentale y a-t-il entre un concentrateur (hub) et un commutateur pour une trame unicast ?",
+      "verso": "Le hub recopie la trame sur chacun de ses ports. Le commutateur lit l'adresse MAC de destination et ne la transmet que vers le port où se trouve le destinataire (s'il le connaît).",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t4-s01-c002",
+      "section": "libre-sisr-21-t4-s01-s01",
+      "type": "qcm",
+      "question": "Une trame de diffusion (ffff.ffff.ffff) arrive sur le port 3 d'un commutateur sans VLAN. Que fait-il ?",
+      "choix": [
+        "Il l'envoie seulement au routeur",
+        "Il la recopie sur tous les autres ports",
+        "Il la supprime car la destination est inconnue",
+        "Il l'envoie sur tous les ports, y compris le port 3"
+      ],
+      "bonneReponse": 1,
+      "explication": "La diffusion est recopiée sur tous les ports sauf celui d'arrivée : tous les ports d'un même commutateur sans VLAN forment un seul domaine de diffusion.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t4-s01-c003",
+      "section": "libre-sisr-21-t4-s01-s02",
+      "type": "question",
+      "recto": "Avec quelle adresse (source ou destination) le commutateur apprend-il, et pourquoi ?",
+      "verso": "Avec l'adresse MAC source : elle prouve que la machine émettrice se trouve derrière le port d'arrivée. La destination sert seulement à choisir le port de sortie.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t4-s01-c004",
+      "section": "libre-sisr-21-t4-s01-s02",
+      "type": "question",
+      "recto": "Que fait un commutateur d'une trame unicast dont l'adresse MAC destination n'est pas dans sa table ?",
+      "verso": "Il l'inonde : il la recopie sur tous les ports sauf celui d'arrivée. Quand la machine répondra, il apprendra son port.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t4-s01-c005",
+      "section": "libre-sisr-21-t4-s01-s02",
+      "type": "exercice",
+      "enonce": "Un commutateur à 4 ports a une table MAC vide. Les hôtes A (port 1), B (port 2), C (port 3) et D (port 4) sont branchés. Dans l'ordre : A envoie une trame à B ; B répond à A ; C envoie une trame à A. Donne la table MAC finale et les ports de sortie de chacune des trois trames.",
+      "etapes": [
+        "Trame 1 (A vers B) : A inconnu, on apprend A sur le port 1. B est inconnu : inondation sur les ports 2, 3 et 4.",
+        "Trame 2 (B vers A) : on apprend B sur le port 2. A est connu : sortie uniquement sur le port 1.",
+        "Trame 3 (C vers A) : on apprend C sur le port 3. A est connu : sortie uniquement sur le port 1."
+      ],
+      "reponse": "Table : A sur le port 1, B sur le port 2, C sur le port 3 (D n'a jamais émis, il n'y figure pas). Sorties : trame 1 vers 2, 3 et 4 ; trame 2 vers 1 ; trame 3 vers 1.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t4-s01-c006",
+      "section": "libre-sisr-21-t4-s01-s03",
+      "type": "qcm",
+      "question": "Quel mode de commutation vérifie le FCS de la trame entière avant de la retransmettre ?",
+      "choix": [
+        "Coupure (cut-through)",
+        "Sans fragment (fragment-free)",
+        "Stockage et retransmission (store and forward)",
+        "Aucun mode ne vérifie le FCS"
+      ],
+      "bonneReponse": 2,
+      "explication": "Seul le stockage et retransmission attend la trame complète et contrôle le FCS ; il écarte donc les trames corrompues, au prix d'un peu de latence.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t4-s01-c007",
+      "section": "libre-sisr-21-t4-s01-s03",
+      "type": "question",
+      "recto": "Pourquoi le mode « coupure » est-il le plus rapide mais le moins sûr ?",
+      "verso": "Il transmet dès la lecture de l'adresse de destination, sans attendre la fin de la trame : la latence est minimale, mais une trame erronée est quand même propagée.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t4-s01-c008",
+      "section": "libre-sisr-21-t4-s01-s04",
+      "type": "qcm",
+      "question": "Pour brancher 8 bornes Wi-Fi alimentées par le câble réseau, quelle caractéristique du commutateur est essentielle ?",
+      "choix": [
+        "Les ports montants",
+        "Le PoE avec un budget de puissance suffisant",
+        "Le mode de commutation sans fragment",
+        "Le vieillissement de la table MAC"
+      ],
+      "bonneReponse": 1,
+      "explication": "Le PoE alimente les bornes par le câble ; il faut vérifier que le budget de puissance total couvre la somme des consommations.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t4-s01-c009",
+      "section": "libre-sisr-21-t4-s01-s04",
+      "type": "question",
+      "recto": "À quoi sert un port montant (uplink) sur un commutateur d'accès ?",
+      "verso": "À relier le commutateur au reste du réseau (cœur, autre commutateur) avec un débit supérieur à celui des ports d'accès, pour ne pas créer de goulot d'étranglement.",
+      "difficulte": 1
+    }
+  ]
+}

@@ -1,0 +1,151 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-22-t1-s04",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.2 – Installer, tester et déployer une solution d'infrastructure réseau › Thème 1 – Services Windows Server",
+  "sequence": null,
+  "seance": "Organiser l'annuaire : unités d'organisation, comptes et dossiers personnels",
+  "ordre": 4,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu structures l'annuaire en unités d'organisation, tu nommes et crées les comptes, tu règles la politique de mots de passe et tu prépares des dossiers personnels sécurisés.",
+  "notions": [
+    "Unités d'organisation par service ou par site",
+    "Convention de nommage des identifiants",
+    "Politique de mots de passe",
+    "Groupes globaux par service",
+    "Dossier de base avec variable de nom d'utilisateur",
+    "Partage caché",
+    "Permissions sur le partage parent"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-22-t1-s04-s01",
+      "titre": "Concevoir l'arborescence d'unités d'organisation",
+      "contenu": "Une **unité d'organisation (OU)** est un dossier de l'annuaire qui contient des comptes, des groupes et des ordinateurs. Elle a deux usages : **appliquer des stratégies de groupe** (GPO) et **déléguer l'administration**. On évite de tout laisser dans les conteneurs par défaut (`Users`, `Computers`), sur lesquels on ne peut pas lier de GPO.\n\nPrenons le bureau d'études en acoustique **Sonalys** (`sonalys.lan`) : trois services (Études, Mesures, Administration) et deux sites (Lyon et Grenoble). Deux options :\n\n- **Par service** : `Etudes`, `Mesures`, `Administration`. Pratique quand les règles dépendent du métier.\n- **Par site** : `Lyon`, `Grenoble`. Pratique quand les règles dépendent de l'implantation (imprimantes, lecteurs réseau).\n\nPour une PME de cette taille, on choisit en général **par service**, avec dedans deux sous-unités : `Utilisateurs` et `Ordinateurs`. Séparer utilisateurs et ordinateurs permet de lier la bonne GPO à la bonne population.\n\n```powershell\nNew-ADOrganizationalUnit -Name \"Sonalys\" -Path \"DC=sonalys,DC=lan\"\nNew-ADOrganizationalUnit -Name \"Etudes\" -Path \"OU=Sonalys,DC=sonalys,DC=lan\"\nNew-ADOrganizationalUnit -Name \"Utilisateurs\" -Path \"OU=Etudes,OU=Sonalys,DC=sonalys,DC=lan\"\nNew-ADOrganizationalUnit -Name \"Ordinateurs\" -Path \"OU=Etudes,OU=Sonalys,DC=sonalys,DC=lan\"\n```\n\nPar défaut, une OU est **protégée contre la suppression accidentelle** : pour la supprimer, il faut d'abord décocher cette protection (onglet Objet, fonctionnalités avancées).",
+      "notions": [
+        "Unités d'organisation par service ou par site"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t1-s04-s02",
+      "titre": "Nommer et créer les comptes",
+      "contenu": "Une **convention de nommage** donne un identifiant prévisible et unique. Exemple chez Sonalys : `prenom.nom` en minuscules sans accents (`lea.martin`). Pour un homonyme, on ajoute un chiffre (`lea.martin2`). On évite les identifiants anonymes (`user1`) et les espaces.\n\n```powershell\nNew-ADUser -Name \"Léa Martin\" -GivenName \"Léa\" -Surname \"Martin\" `\n    -SamAccountName \"lea.martin\" -UserPrincipalName \"lea.martin@sonalys.lan\" `\n    -Path \"OU=Utilisateurs,OU=Etudes,OU=Sonalys,DC=sonalys,DC=lan\" `\n    -AccountPassword (Read-Host -AsSecureString \"Mot de passe initial\") `\n    -ChangePasswordAtLogon $true -Enabled $true\n```\n\n`-ChangePasswordAtLogon $true` oblige l'utilisatrice à choisir son propre mot de passe à la première connexion : l'administrateur n'a pas à le connaître.\n\nDans la *Default Domain Policy*, se trouvent par défaut les **règles de mots de passe** valables pour tout le domaine :\n\n```powershell\nSet-ADDefaultDomainPasswordPolicy -Identity \"sonalys.lan\" `\n    -MinPasswordLength 12 -ComplexityEnabled $true `\n    -MaxPasswordAge 90.00:00:00 -LockoutThreshold 5 `\n    -LockoutDuration 00:30:00 -LockoutObservationWindow 00:30:00\n```\n\nLongueur minimale, complexité, durée de vie maximale, seuil de verrouillage. Cette politique est **unique pour tout le domaine**. Pour des règles différentes selon les groupes (administrateurs plus stricts), on utilise des *Fine-Grained Password Policies*.",
+      "notions": [
+        "Convention de nommage des identifiants",
+        "Politique de mots de passe"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t1-s04-s03",
+      "titre": "Groupes globaux par service",
+      "contenu": "On n'attribue **jamais** des droits utilisateur par utilisateur : on crée un **groupe** par service, on y met les comptes, et on donne les droits au groupe. Chez Sonalys : `GG_Etudes`, `GG_Mesures`, `GG_Administration` (préfixe `GG` pour « groupe global »).\n\n```powershell\nNew-ADGroup -Name \"GG_Etudes\" -GroupScope Global -GroupCategory Security `\n    -Path \"OU=Etudes,OU=Sonalys,DC=sonalys,DC=lan\"\nAdd-ADGroupMember -Identity \"GG_Etudes\" -Members \"lea.martin\"\nGet-ADGroupMember -Identity \"GG_Etudes\"\n```\n\nLe schéma classique, **AGDLP** : les **A**ccounts vont dans des groupes **G**lobaux, qui vont dans des groupes de **D**omaine **L**ocal, lesquels reçoivent les **P**ermissions. Pour une petite structure, on met souvent directement le groupe global dans les permissions du partage, ce qui reste simple.\n\nUn groupe de sécurité est un objet de l'annuaire : il sert à **donner des droits** ou à **filtrer des GPO**. Il ne se « lie » pas à une GPO (cf. séance sur les stratégies de groupe).",
+      "notions": [
+        "Groupes globaux par service"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t1-s04-s04",
+      "titre": "Dossiers personnels sécurisés",
+      "contenu": "Un **dossier personnel** (lecteur `H:`) offre à chaque utilisateur un espace privé sur le serveur, sauvegardé et accessible depuis n'importe quel poste.\n\n**Principe :** un dossier parent `D:\\Homes`, partagé en **partage caché** (nom terminé par `$` : `Homes$`, invisible dans le voisinage réseau), contenant un sous-dossier par utilisateur.\n\n```powershell\nNew-Item -ItemType Directory -Path D:\\Homes\nNew-SmbShare -Name \"Homes$\" -Path D:\\Homes `\n    -FullAccess \"SONALYS\\Admins du domaine\" -ChangeAccess \"SONALYS\\Utilisateurs du domaine\"\n```\n\nLe chemin se renseigne dans l'onglet **Profil** du compte : lecteur `H:`, chemin `\\\\SRV-INFRA\\Homes$\\%USERNAME%`. Dans la console, la variable `%USERNAME%` (nom d'utilisateur) est remplacée par l'identifiant du compte, ce qui permet de régler **plusieurs comptes en une fois**, et le dossier est créé automatiquement avec les bons droits. En PowerShell, on fournit le chemin déjà résolu :\n\n```powershell\nSet-ADUser -Identity \"lea.martin\" -HomeDrive \"H:\" -HomeDirectory \"\\\\SRV-INFRA\\Homes$\\lea.martin\"\n```\n\n**Permissions NTFS du dossier parent :** les utilisateurs doivent pouvoir **traverser et lister** le parent et **créer** leur dossier, mais pas lire celui des autres. Surtout, **pas de contrôle total** sur le parent : l'utilisateur pourrait changer les permissions des dossiers des collègues.\n\n```powershell\nicacls D:\\Homes /inheritance:r /grant \"Admins du domaine:(OI)(CI)F\" \"SYSTEM:(OI)(CI)F\" `\n    \"Utilisateurs du domaine:(RX,AD)\" \"CREATOR OWNER:(OI)(CI)(IO)F\"\n```",
+      "notions": [
+        "Dossier de base avec variable de nom d'utilisateur",
+        "Partage caché",
+        "Permissions sur le partage parent"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-22-t1-s04-c001",
+      "section": "libre-sisr-22-t1-s04-s01",
+      "type": "qcm",
+      "question": "Pourquoi crée-t-on des OU plutôt que de laisser les comptes dans le conteneur Users ?",
+      "choix": [
+        "Pour que les comptes soient plus rapides",
+        "Pour déléguer l'administration et lier des GPO à un ensemble précis d'objets",
+        "Parce que Users est interdit sous Windows Server",
+        "Pour économiser de la place dans la base"
+      ],
+      "bonneReponse": 1,
+      "explication": "Les OU permettent la délégation et la liaison de GPO ; on ne peut pas lier de GPO au conteneur Users.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t1-s04-c002",
+      "section": "libre-sisr-22-t1-s04-s01",
+      "type": "question",
+      "recto": "Pourquoi sépare-t-on souvent les utilisateurs et les ordinateurs dans deux sous-OU ?",
+      "verso": "Pour lier la bonne GPO à la bonne population : une stratégie « utilisateur » ne s'applique qu'à des comptes d'utilisateurs placés dans l'OU liée, une stratégie « ordinateur » qu'à des ordinateurs.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t1-s04-c003",
+      "section": "libre-sisr-22-t1-s04-s02",
+      "type": "qcm",
+      "question": "Quel identifiant respecte la convention prenom.nom en minuscules sans accent pour Éloïse Dupré ?",
+      "choix": [
+        "Eloise.Dupre",
+        "eloise dupre",
+        "eloise.dupre",
+        "edupre1"
+      ],
+      "bonneReponse": 2,
+      "explication": "La convention est prenom.nom en minuscules, sans accent ni espace : eloise.dupre.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t1-s04-c004",
+      "section": "libre-sisr-22-t1-s04-s02",
+      "type": "question",
+      "recto": "Que fait l'option -ChangePasswordAtLogon $true lors de la création d'un compte ?",
+      "verso": "Elle impose à l'utilisateur de changer son mot de passe à la première ouverture de session : l'administrateur n'a donc pas à connaître le mot de passe définitif.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t1-s04-c005",
+      "section": "libre-sisr-22-t1-s04-s03",
+      "type": "question",
+      "recto": "Pourquoi donner les droits d'un partage à un groupe plutôt qu'à chaque utilisateur ?",
+      "verso": "Un seul endroit à modifier : une arrivée ou un départ se gère en ajoutant ou retirant le compte du groupe, sans retoucher les permissions du partage.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t1-s04-c006",
+      "section": "libre-sisr-22-t1-s04-s03",
+      "type": "exercice",
+      "enonce": "Pour le service Mesures de Sonalys, écris les commandes qui créent le groupe global `GG_Mesures` dans l'OU `OU=Mesures,OU=Sonalys,DC=sonalys,DC=lan` puis y ajoutent le compte `hugo.petit`.",
+      "etapes": [
+        "Créer le groupe : `New-ADGroup -Name \"GG_Mesures\" -GroupScope Global -GroupCategory Security -Path \"OU=Mesures,OU=Sonalys,DC=sonalys,DC=lan\"`",
+        "Ajouter le membre : `Add-ADGroupMember -Identity \"GG_Mesures\" -Members \"hugo.petit\"`"
+      ],
+      "reponse": "Deux commandes : New-ADGroup (portée Global, catégorie Security) puis Add-ADGroupMember.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t1-s04-c007",
+      "section": "libre-sisr-22-t1-s04-s04",
+      "type": "qcm",
+      "question": "Quelle permission est dangereuse sur le dossier parent des dossiers personnels ?",
+      "choix": [
+        "Lecture et exécution, sur ce dossier seulement",
+        "Contrôle total donné au groupe des utilisateurs",
+        "Création de dossiers pour le groupe des utilisateurs",
+        "Contrôle total pour les administrateurs"
+      ],
+      "bonneReponse": 1,
+      "explication": "Avec le contrôle total sur le parent, chaque utilisateur pourrait modifier les droits des dossiers des autres. Seuls les administrateurs doivent l'avoir.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t1-s04-c008",
+      "section": "libre-sisr-22-t1-s04-s04",
+      "type": "question",
+      "recto": "Que signifie le caractère $ à la fin du nom d'un partage, comme Homes$ ?",
+      "verso": "Le partage est caché : il n'apparaît pas dans la liste du voisinage réseau, mais reste accessible par son chemin (`\\\\SRV-INFRA\\Homes$`) si les droits le permettent.",
+      "difficulte": 2
+    }
+  ]
+}

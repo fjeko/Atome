@@ -1,0 +1,181 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-21-t6-s01",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.1 – Concevoir une solution d'infrastructure réseau › Thème 6 – Sécuriser les accès et le périmètre",
+  "sequence": null,
+  "seance": "Administrer les équipements en SSH",
+  "ordre": 1,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu apprends pourquoi Telnet est dangereux, comment SSH protège l'administration à distance (clés publique et privée, chiffrement hybride) et quelles commandes activer sur un équipement Cisco.",
+  "notions": [
+    "Telnet",
+    "SSH",
+    "Administration à distance",
+    "Clé publique et clé privée",
+    "Chiffrement hybride",
+    "Empreinte du serveur",
+    "Prérequis SSH",
+    "Lignes virtuelles",
+    "Version 2",
+    "Compte local",
+    "SCP",
+    "SFTP",
+    "Transfert de fichiers chiffré"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-21-t6-s01-s01",
+      "titre": "Telnet et SSH : pourquoi chiffrer l'administration",
+      "contenu": "Pour configurer un routeur, un commutateur ou un serveur sans te déplacer, tu te connectes **à distance** à sa ligne de commande. Deux protocoles historiques servent à cela.\n\n| Protocole | Port | Chiffrement | Usage aujourd'hui |\n| --- | --- | --- | --- |\n| Telnet | TCP 23 | Aucun (tout passe en clair) | À proscrire |\n| SSH | TCP 22 | Oui (confidentialité et intégrité) | Standard |\n\nAvec Telnet, l'identifiant, le mot de passe et chaque commande circulent **en clair**. Une personne qui capture le trafic (par exemple avec un analyseur de paquets sur le même réseau) lit tout. SSH chiffre l'échange et authentifie le serveur, ce qui empêche l'écoute et limite les usurpations.\n\n**Piège fréquent** : activer SSH mais laisser Telnet ouvert à côté. L'attaquant choisit le protocole faible. Il faut donc **désactiver Telnet** explicitement, pas seulement ajouter SSH.",
+      "notions": [
+        "Telnet",
+        "SSH",
+        "Administration à distance"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t6-s01-s02",
+      "titre": "Clés publique et privée, chiffrement hybride",
+      "contenu": "SSH repose sur deux familles de chiffrement.\n\n- **Chiffrement asymétrique** : une paire de clés. La **clé publique** se distribue librement ; la **clé privée** reste secrète sur la machine. Seule l'autre clé de la paire permet de déchiffrer ce que l'une a chiffré. C'est sûr mais lent.\n- **Chiffrement symétrique** : une seule clé partagée par les deux côtés. C'est très rapide, mais il faut se mettre d'accord sur cette clé sans que personne ne l'intercepte.\n\nSSH combine les deux : c'est le **chiffrement hybride**. Au début de la connexion, le client et le serveur utilisent l'asymétrique (clé publique du serveur) pour s'entendre sur une **clé de session** symétrique. Ensuite, tout le trafic est chiffré avec cette clé de session, rapide et jetable.\n\nLors de la toute première connexion, le client montre l'**empreinte** de la clé publique du serveur et te demande de l'accepter. Vérifie-la quand c'est possible : si elle change plus tard sans raison, c'est peut-être un serveur usurpé.\n\nUne clé **trop courte** est facile à casser : sur un équipement, génère des clés d'au moins 2048 bits (RSA).",
+      "notions": [
+        "Clé publique et clé privée",
+        "Chiffrement hybride",
+        "Empreinte du serveur"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t6-s01-s03",
+      "titre": "Activer SSH sur un équipement Cisco",
+      "contenu": "Sur un routeur ou commutateur Cisco IOS, SSH ne démarre que si certains **prérequis** sont remplis : un nom d'hôte, un nom de domaine (nécessaire pour générer la clé), une paire de clés RSA, un compte local, et des lignes virtuelles (`vty`) qui acceptent SSH.\n\n```text\nRouter> enable\nRouter# configure terminal\nRouter(config)# hostname R1\nR1(config)# ip domain-name atelier.lan\nR1(config)# crypto key generate rsa modulus 2048\nR1(config)# ip ssh version 2\nR1(config)# username admin secret MotDePasseFort!2024\nR1(config)# line vty 0 4\nR1(config-line)# login local\nR1(config-line)# transport input ssh\nR1(config-line)# exit\n```\n\n- `ip domain-name` + `hostname` : nécessaires pour nommer la clé.\n- `crypto key generate rsa modulus 2048` : crée la paire de clés (2048 bits minimum).\n- `ip ssh version 2` : n'accepte que SSHv2, plus robuste que la v1.\n- `login local` : on s'authentifie grâce aux comptes `username` locaux.\n- `transport input ssh` : **seul SSH** est autorisé sur les lignes vty, donc **Telnet est interdit**. Sans cette ligne, Telnet reste possible par défaut.\n\nTeste ensuite depuis un poste : `ssh admin@192.168.10.1`. Garde une connexion console ouverte pendant la manip, pour ne pas te couper l'accès.",
+      "notions": [
+        "Prérequis SSH",
+        "Lignes virtuelles",
+        "Version 2",
+        "Compte local"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t6-s01-s04",
+      "titre": "Transferts sécurisés : SCP et SFTP",
+      "contenu": "Pour copier des fichiers (sauvegarde de configuration, image système, journal), évite FTP et TFTP : ils n'offrent **aucun chiffrement**. Deux protocoles s'appuient sur SSH :\n\n- **SCP** (Secure Copy) : copie simple de fichiers via SSH, port 22. Pratique en une ligne de commande.\n- **SFTP** (SSH File Transfer Protocol) : un vrai protocole de gestion de fichiers via SSH (lister, renommer, reprendre un transfert), port 22 aussi.\n\nAttention : **SFTP n'est pas FTPS**. FTPS est FTP protégé par TLS (ports différents) ; SFTP, lui, fonctionne par-dessus SSH.\n\n```bash\n# Copier une sauvegarde vers un serveur\nscp sauvegarde.cfg admin@192.168.10.50:/srv/sauvegardes/\n# Session interactive de transfert\nsftp admin@192.168.10.50\n```\n\nComme SSH est déjà en place pour l'administration, ces deux protocoles ne demandent **aucun port supplémentaire** à ouvrir sur le pare-feu.",
+      "notions": [
+        "SCP",
+        "SFTP",
+        "Transfert de fichiers chiffré"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-21-t6-s01-c001",
+      "section": "libre-sisr-21-t6-s01-s01",
+      "type": "question",
+      "recto": "Pourquoi faut-il remplacer Telnet par SSH pour administrer un routeur ?",
+      "verso": "Telnet envoie identifiants et commandes en clair, donc lisibles par quiconque capture le trafic. SSH chiffre l'échange et authentifie le serveur.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t6-s01-c002",
+      "section": "libre-sisr-21-t6-s01-s01",
+      "type": "qcm",
+      "question": "Quel couple protocole/port correspond à SSH ?",
+      "choix": [
+        "Telnet, TCP 23",
+        "SSH, TCP 22",
+        "SSH, UDP 23",
+        "Telnet, TCP 22"
+      ],
+      "bonneReponse": 1,
+      "explication": "SSH utilise TCP 22 ; Telnet utilise TCP 23 et ne chiffre rien.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t6-s01-c003",
+      "section": "libre-sisr-21-t6-s01-s02",
+      "type": "question",
+      "recto": "Dans le chiffrement hybride de SSH, à quoi sert la clé publique et à quoi sert la clé de session ?",
+      "verso": "La paire asymétrique (clé publique du serveur) sert à s'entendre en sécurité sur une clé de session. Cette clé de session symétrique, rapide, chiffre ensuite tout le trafic.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t6-s01-c004",
+      "section": "libre-sisr-21-t6-s01-s02",
+      "type": "qcm",
+      "question": "Laquelle de ces clés ne doit JAMAIS quitter la machine qui l'a générée ?",
+      "choix": [
+        "La clé publique du serveur",
+        "L'empreinte de la clé publique",
+        "La clé privée",
+        "La clé de session après usage"
+      ],
+      "bonneReponse": 2,
+      "explication": "La clé privée reste secrète. La clé publique et son empreinte peuvent être diffusées.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t6-s01-c005",
+      "section": "libre-sisr-21-t6-s01-s03",
+      "type": "question",
+      "recto": "Quelle commande, sur les lignes vty d'un équipement Cisco, interdit Telnet et n'autorise que SSH ?",
+      "verso": "`transport input ssh` dans `line vty 0 4`.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t6-s01-c006",
+      "section": "libre-sisr-21-t6-s01-s03",
+      "type": "qcm",
+      "question": "Quelle liste est un prérequis pour que SSH fonctionne sur un équipement Cisco ?",
+      "choix": [
+        "Seulement un mot de passe enable",
+        "Un nom d'hôte, un nom de domaine, une paire de clés RSA, un compte local",
+        "Un serveur DNS et un serveur DHCP",
+        "Une adresse IPv6 et un certificat d'une autorité publique"
+      ],
+      "bonneReponse": 1,
+      "explication": "Il faut hostname, ip domain-name, une paire de clés RSA, un compte local (username) et des lignes vty en SSH.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t6-s01-c007",
+      "section": "libre-sisr-21-t6-s01-s03",
+      "type": "exercice",
+      "enonce": "Un routeur `R-ATELIER` (domaine `atelier.lan`) n'a qu'un accès console. Tu dois activer SSH version 2 avec une clé de 2048 bits, un compte `tech` (secret `Zx9!pelle`), et interdire Telnet sur les 5 lignes vty. Écris les commandes dans le bon ordre, à partir du mode de configuration globale.",
+      "etapes": [
+        "Nommer l'équipement et le domaine : `hostname R-ATELIER` puis `ip domain-name atelier.lan`.",
+        "Générer la clé : `crypto key generate rsa modulus 2048`.",
+        "Forcer la version 2 : `ip ssh version 2`.",
+        "Créer le compte : `username tech secret Zx9!pelle`.",
+        "Configurer les lignes : `line vty 0 4`, `login local`, `transport input ssh`."
+      ],
+      "reponse": "```text\nhostname R-ATELIER\nip domain-name atelier.lan\ncrypto key generate rsa modulus 2048\nip ssh version 2\nusername tech secret Zx9!pelle\nline vty 0 4\n login local\n transport input ssh\n```",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t6-s01-c008",
+      "section": "libre-sisr-21-t6-s01-s04",
+      "type": "question",
+      "recto": "Quel est le point commun de SCP et SFTP ?",
+      "verso": "Ils transportent les fichiers à l'intérieur d'une session SSH (port TCP 22), donc chiffrés.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t6-s01-c009",
+      "section": "libre-sisr-21-t6-s01-s04",
+      "type": "qcm",
+      "question": "Pour sauvegarder la configuration d'un équipement sur un serveur, quel protocole est à privilégier ?",
+      "choix": [
+        "TFTP, car il est le plus simple",
+        "FTP, car il est le plus répandu",
+        "SCP ou SFTP, car ils passent dans un tunnel SSH chiffré",
+        "Telnet, car il ouvre une session"
+      ],
+      "bonneReponse": 2,
+      "explication": "SCP et SFTP s'appuient sur SSH et protègent le contenu transféré ; FTP et TFTP envoient tout en clair.",
+      "difficulte": 2
+    }
+  ]
+}

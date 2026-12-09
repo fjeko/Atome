@@ -1,0 +1,141 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-22-t4-s05",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.2 – Installer, tester et déployer une solution d'infrastructure réseau › Thème 4 – Administration d'un serveur Linux",
+  "sequence": null,
+  "seance": "Les services avec systemd",
+  "ordre": 5,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. systemd démarre et supervise les services. Tu pilotes un service avec systemctl, tu fais la différence entre actif et activé au démarrage, et tu lis les journaux avec journalctl.",
+  "notions": [
+    "Démarrer et arrêter",
+    "systemctl",
+    "Activer au démarrage",
+    "Consulter l'état",
+    "Journaux avec journalctl"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-22-t4-s05-s01",
+      "titre": "Démarrer, arrêter, redémarrer un service",
+      "contenu": "Un **service** (ou démon) est un programme lancé en tâche de fond : serveur web, SSH, base de données. Sur Debian, c'est **systemd** qui les démarre au boot et les supervise, avec la commande `systemctl`.\n\n```bash\nsudo systemctl start nginx       # démarre maintenant\nsudo systemctl stop nginx        # arrête maintenant\nsudo systemctl restart nginx     # arrête puis redémarre (coupe brièvement le service)\nsudo systemctl reload nginx      # recharge la configuration sans couper les connexions (si le service le gère)\n```\n\nQuand tu modifies la configuration d'un service, `reload` est préféré sur un serveur en production : les visiteurs de la boutique de la ferme ne sont pas déconnectés. Si le service ne gère pas le rechargement, on utilise `restart`.\n\nLes services sont décrits par des fichiers **unit** (`nginx.service`) dans `/lib/systemd/system/` (fournis par les paquets) ou `/etc/systemd/system/` (personnalisés). Après avoir modifié ou ajouté un fichier unit, on exécute `sudo systemctl daemon-reload` pour que systemd le relise.\n\nInstaller un paquet comme `nginx` sur Debian **démarre et active** généralement le service tout de suite : on peut donc le tester immédiatement.",
+      "notions": [
+        "Démarrer et arrêter",
+        "systemctl"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t4-s05-s02",
+      "titre": "Actif ou activé : deux notions différentes",
+      "contenu": "Deux questions distinctes :\n\n- le service **tourne-t-il maintenant** ? C'est l'état *active* ou *inactive*.\n- **démarrera-t-il au prochain boot** ? C'est l'état *enabled* ou *disabled*.\n\n```bash\nsudo systemctl enable nginx          # démarrera au boot (ne le lance pas maintenant)\nsudo systemctl disable nginx         # ne démarrera plus au boot\nsudo systemctl enable --now nginx    # active au boot ET démarre tout de suite\nsystemctl is-active nginx            # active / inactive\nsystemctl is-enabled nginx           # enabled / disabled\nsystemctl status nginx               # vue détaillée\n```\n\nExtrait de `systemctl status nginx` :\n\n```text\n● nginx.service - A high performance web server\n     Loaded: loaded (/lib/systemd/system/nginx.service; enabled; preset: enabled)\n     Active: active (running) since Wed 2026-12-09 09:41:12 CET; 3min ago\n   Main PID: 812 (nginx)\n```\n\n`Loaded: ... enabled` = actif au démarrage ; `Active: active (running)` = en cours d'exécution. Piège classique : tu démarres le service avec `start`, le test marche, mais après redémarrage du serveur il n'est plus là, car tu n'as pas fait `enable`.\n\nPour lister : `systemctl list-units --type=service` (en cours), `systemctl --failed` (en échec).",
+      "notions": [
+        "Activer au démarrage",
+        "Consulter l'état"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t4-s05-s03",
+      "titre": "Lire les journaux avec journalctl",
+      "contenu": "Le journal de systemd rassemble les messages des services et du noyau. On le lit avec `journalctl`.\n\n```bash\njournalctl -u nginx              # messages du service nginx\njournalctl -u nginx -n 50        # les 50 dernières lignes\njournalctl -u nginx -f           # suit les nouveaux messages en direct (Ctrl+C pour quitter)\njournalctl -b                    # messages depuis le dernier démarrage\njournalctl -p err                # seulement les erreurs et pires\njournalctl --since \"1 hour ago\"  # depuis une heure\n```\n\nMéthode de diagnostic quand un service ne démarre pas :\n\n1. `systemctl status nom` pour voir l'état et les dernières lignes ;\n2. `journalctl -u nom -n 50` pour lire l'erreur complète ;\n3. corriger (souvent une faute dans un fichier de configuration), puis `restart` ;\n4. vérifier avec `systemctl status`.\n\nUn message typique : `nginx: [emerg] bind() to 0.0.0.0:80 failed (98: Address already in use)` : un autre programme utilise déjà le port 80. Autre cas courant : faute de syntaxe dans la configuration. Pour nginx, `sudo nginx -t` teste la configuration avant de relancer.",
+      "notions": [
+        "Journaux avec journalctl"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-22-t4-s05-c001",
+      "section": "libre-sisr-22-t4-s05-s01",
+      "type": "question",
+      "recto": "Quelle commande recharge la configuration d'un service sans le couper ?",
+      "verso": "`sudo systemctl reload <service>` (si le service gère le rechargement ; sinon `restart`).",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t4-s05-c002",
+      "section": "libre-sisr-22-t4-s05-s01",
+      "type": "qcm",
+      "question": "Après avoir créé un nouveau fichier `/etc/systemd/system/export-cours.service`, que faut-il faire pour que systemd le prenne en compte ?",
+      "choix": [
+        "redémarrer nginx",
+        "`sudo systemctl daemon-reload`",
+        "`apt update`",
+        "`ip link set up`"
+      ],
+      "bonneReponse": 1,
+      "explication": "`daemon-reload` demande à systemd de relire les fichiers unit.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t4-s05-c003",
+      "section": "libre-sisr-22-t4-s05-s02",
+      "type": "question",
+      "recto": "Quelle différence entre `systemctl start` et `systemctl enable` ?",
+      "verso": "`start` lance le service maintenant ; `enable` le programme pour démarrer à chaque boot, sans le lancer immédiatement.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t4-s05-c004",
+      "section": "libre-sisr-22-t4-s05-s02",
+      "type": "qcm",
+      "question": "Quelle commande démarre immédiatement un service ET l'active au démarrage ?",
+      "choix": [
+        "systemctl start --boot nginx",
+        "systemctl enable --now nginx",
+        "systemctl reload nginx",
+        "systemctl is-enabled nginx"
+      ],
+      "bonneReponse": 1,
+      "explication": "`enable --now` combine les deux actions : activation au boot et démarrage immédiat.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t4-s05-c005",
+      "section": "libre-sisr-22-t4-s05-s02",
+      "type": "question",
+      "recto": "Dans la sortie de `systemctl status`, quelle information te dit que le service démarrera au prochain boot ?",
+      "verso": "La ligne `Loaded:` qui indique `enabled`.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t4-s05-c006",
+      "section": "libre-sisr-22-t4-s05-s03",
+      "type": "question",
+      "recto": "Quelle commande affiche les 50 derniers messages du service ssh ?",
+      "verso": "`journalctl -u ssh -n 50`.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t4-s05-c007",
+      "section": "libre-sisr-22-t4-s05-s03",
+      "type": "qcm",
+      "question": "Tu veux suivre en direct les nouveaux messages d'un service nginx pendant un test. Quelle commande utilises-tu ?",
+      "choix": [
+        "journalctl -u nginx -b",
+        "journalctl -u nginx -f",
+        "systemctl status -f nginx",
+        "journalctl -p err"
+      ],
+      "bonneReponse": 1,
+      "explication": "`-f` (follow) affiche les nouvelles lignes au fur et à mesure.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t4-s05-c008",
+      "section": "libre-sisr-22-t4-s05-s03",
+      "type": "exercice",
+      "enonce": "Tu as installé nginx sur le serveur d'une ferme maraîchère. Écris les commandes pour : le démarrer maintenant et au démarrage du serveur, vérifier qu'il tourne, puis afficher les 30 derniers messages de son journal.",
+      "etapes": [
+        "Activer et démarrer en une commande avec `enable --now`",
+        "Vérifier l'état actif avec `systemctl status` ou `is-active`",
+        "Lire le journal du service avec `journalctl -u` et le nombre de lignes"
+      ],
+      "reponse": "```bash\nsudo systemctl enable --now nginx\nsystemctl status nginx\njournalctl -u nginx -n 30\n```",
+      "difficulte": 2
+    }
+  ]
+}

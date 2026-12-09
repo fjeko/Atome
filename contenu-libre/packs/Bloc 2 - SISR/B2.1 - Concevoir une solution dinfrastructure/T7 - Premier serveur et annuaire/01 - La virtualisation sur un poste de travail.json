@@ -1,0 +1,182 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-21-t7-s01",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.1 – Concevoir une solution d'infrastructure réseau › Thème 7 – Premier serveur et annuaire",
+  "sequence": null,
+  "seance": "La virtualisation sur un poste de travail",
+  "ordre": 1,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu comprends le principe de la virtualisation (hôte, invité, hyperviseur de type 2), comment créer une machine virtuelle et choisir son mode réseau, et à quoi servent les instantanés.",
+  "notions": [
+    "Virtualisation",
+    "Hôte et invité",
+    "Hyperviseur de type 2",
+    "Virtualisation dans le micrologiciel",
+    "Création de VM",
+    "Disque dynamique",
+    "Image d'installation",
+    "Outils d'intégration",
+    "NAT",
+    "Accès par pont",
+    "Réseau interne",
+    "Réseau privé hôte",
+    "Instantané",
+    "Retour arrière",
+    "Précautions"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-21-t7-s01-s01",
+      "titre": "Principe : hôte, invité, hyperviseur",
+      "contenu": "La **virtualisation** permet de faire tourner plusieurs systèmes d'exploitation sur une même machine physique, chacun dans une **machine virtuelle** (VM) isolée.\n\n- L'**hôte** est la machine physique et son système.\n- L'**invité** est le système qui tourne dans la VM.\n- L'**hyperviseur** est le logiciel qui crée les VM et leur répartit processeur, mémoire, disque et réseau.\n\n| Type | Où tourne-t-il ? | Exemples d'usage |\n| --- | --- | --- |\n| Type 1 (bare metal) | Directement sur le matériel | Serveurs de production |\n| Type 2 (hébergé) | Comme une application dans un système hôte | Poste de travail, labo d'étude |\n\nSur ton poste, tu utilises un **hyperviseur de type 2** (VirtualBox, VMware Workstation, Hyper-V sur poste). C'est idéal pour t'entraîner : tu peux casser une VM sans risque pour ton PC.\n\nPrérequis : les extensions de virtualisation du processeur (Intel VT-x, AMD-V) doivent être **activées dans le micrologiciel** (BIOS/UEFI). Si elles sont désactivées, l'hyperviseur refuse de démarrer les VM 64 bits ou les affiche très lentes. Autre limite : la mémoire de l'hôte est partagée ; si tu donnes 8 Go à une VM sur un PC de 8 Go, tout rame.",
+      "notions": [
+        "Virtualisation",
+        "Hôte et invité",
+        "Hyperviseur de type 2",
+        "Virtualisation dans le micrologiciel"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t7-s01-s02",
+      "titre": "Créer une machine virtuelle",
+      "contenu": "Créer une VM revient à définir un « ordinateur virtuel » :\n\n1. **Mémoire** (RAM) : assez pour l'invité, sans priver l'hôte. Pour un Windows Server avec bureau, compte au moins 2 Go.\n2. **Processeurs virtuels** : 1 ou 2 suffisent pour un labo.\n3. **Disque virtuel** : un fichier sur l'hôte. Un **disque dynamique** grossit à l'usage (il n'occupe pas tout de suite les 50 Go déclarés) ; un disque fixe réserve tout l'espace d'emblée, un peu plus rapide.\n4. **Image d'installation** : un fichier `.iso` monté comme un lecteur DVD virtuel, d'où la VM démarre pour installer le système.\n\nAprès l'installation, installe les **outils d'intégration invités** (*Guest Additions*, *VMware Tools*...). Ils apportent de meilleurs pilotes graphiques et réseau, le presse-papiers partagé, le redimensionnement de l'écran et l'heure synchronisée avec l'hôte.\n\n**Piège** : un disque dynamique ne se réduit pas tout seul quand tu supprimes des fichiers dans l'invité, et il peut remplir le disque de l'hôte sans prévenir.",
+      "notions": [
+        "Création de VM",
+        "Disque dynamique",
+        "Image d'installation",
+        "Outils d'intégration"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t7-s01-s03",
+      "titre": "Les modes réseau d'une VM",
+      "contenu": "L'hyperviseur propose plusieurs modes réseau pour la carte virtuelle d'une VM. Le bon choix dépend de **ce que la VM doit joindre**.\n\n| Mode | La VM voit... | Accessible depuis... |\n| --- | --- | --- |\n| NAT | Internet (via l'hôte) | Personne (trafic sortant seulement) |\n| Accès par pont | Le réseau physique de l'hôte | Tout le réseau local (la VM a une IP du LAN) |\n| Réseau interne | Seulement les VM du même réseau interne | Les VM du même réseau |\n| Réseau privé hôte | L'hôte + les VM du même réseau | L'hôte et les VM |\n\nExemples :\n\n- Tester une mise à jour depuis Internet : **NAT**.\n- Une VM serveur qui doit être joignable par d'autres PC du réseau : **accès par pont**.\n- Un labo isolé (serveur + clients VM) sans toucher au réseau réel : **réseau interne**.\n- Administrer une VM depuis ton PC sans l'exposer : **réseau privé hôte**.\n\nUn labo classique d'annuaire combine deux cartes : une en **réseau interne** (le domaine) et une en **NAT** (Internet pour les mises à jour).",
+      "notions": [
+        "NAT",
+        "Accès par pont",
+        "Réseau interne",
+        "Réseau privé hôte"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t7-s01-s04",
+      "titre": "Les instantanés",
+      "contenu": "Un **instantané** (*snapshot*) capture l'état d'une VM à un moment précis : disque, et éventuellement mémoire. Tu peux ensuite **revenir** à cet état en quelques secondes.\n\nUsage typique : tu prends un instantané « avant promotion en contrôleur de domaine », tu fais ta manip ; si elle échoue, tu reviens en arrière.\n\nPrécautions :\n\n- Un instantané **n'est pas une sauvegarde** : il dépend du disque d'origine. Si ce disque est perdu, les instantanés aussi.\n- Une chaîne d'instantanés trop longue ralentit la VM et consomme de l'espace.\n- Sur un **contrôleur de domaine**, un retour arrière peut créer des incohérences avec les autres contrôleurs (réplication). C'est acceptable sur un labo isolé, délicat en production.\n\nBon réflexe : un instantané avant toute opération risquée, nommé clairement (« Avant jonction domaine »), et suppression des anciens une fois la manip validée.",
+      "notions": [
+        "Instantané",
+        "Retour arrière",
+        "Précautions"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-21-t7-s01-c001",
+      "section": "libre-sisr-21-t7-s01-s01",
+      "type": "question",
+      "recto": "Que désignent « hôte » et « invité » en virtualisation ?",
+      "verso": "L'hôte est la machine physique (et son système) ; l'invité est le système qui tourne dans la machine virtuelle.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t7-s01-c002",
+      "section": "libre-sisr-21-t7-s01-s01",
+      "type": "qcm",
+      "question": "Un hyperviseur refuse de démarrer une VM 64 bits sur un PC compatible. Quelle vérification faire en premier ?",
+      "choix": [
+        "Changer l'adresse IP de l'hôte",
+        "Activer la virtualisation (VT-x ou AMD-V) dans le BIOS/UEFI",
+        "Installer un second disque dur",
+        "Désactiver le pare-feu de l'invité"
+      ],
+      "bonneReponse": 1,
+      "explication": "La virtualisation matérielle doit être activée dans le micrologiciel de la machine hôte.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t7-s01-c003",
+      "section": "libre-sisr-21-t7-s01-s02",
+      "type": "question",
+      "recto": "Quel est l'avantage d'un disque virtuel dynamique par rapport à un disque fixe ?",
+      "verso": "Il n'occupe sur l'hôte que l'espace réellement utilisé et grossit au fur et à mesure.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t7-s01-c004",
+      "section": "libre-sisr-21-t7-s01-s02",
+      "type": "qcm",
+      "question": "À quoi servent les outils d'intégration invités ?",
+      "choix": [
+        "À installer l'hyperviseur sur l'hôte",
+        "À améliorer les pilotes, le presse-papiers partagé et le redimensionnement de l'écran de l'invité",
+        "À créer les instantanés automatiquement",
+        "À activer VT-x dans le BIOS"
+      ],
+      "bonneReponse": 1,
+      "explication": "Les outils d'intégration s'installent dans l'invité pour de meilleurs pilotes et une meilleure intégration avec l'hôte.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t7-s01-c005",
+      "section": "libre-sisr-21-t7-s01-s03",
+      "type": "qcm",
+      "question": "Une VM serveur doit être joignable par les autres postes du réseau local de l'hôte, avec une adresse du même réseau. Quel mode choisir ?",
+      "choix": [
+        "NAT",
+        "Réseau interne",
+        "Réseau privé hôte",
+        "Accès par pont"
+      ],
+      "bonneReponse": 3,
+      "explication": "En accès par pont, la VM est directement connectée au réseau physique avec une IP du LAN.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t7-s01-c006",
+      "section": "libre-sisr-21-t7-s01-s03",
+      "type": "question",
+      "recto": "Quel mode réseau isole totalement un groupe de VM, sans accès à Internet ni à l'hôte ?",
+      "verso": "Le réseau interne : seules les VM branchées sur le même réseau interne communiquent entre elles.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t7-s01-c007",
+      "section": "libre-sisr-21-t7-s01-s03",
+      "type": "exercice",
+      "enonce": "Tu montes un labo avec : (a) un serveur `SRV1` et un client `CLI1` qui doivent communiquer entre eux, sans aucun lien avec le réseau réel ; (b) `SRV1` qui doit aussi télécharger des mises à jour depuis Internet. Quel mode réseau pour chaque carte de SRV1 ?",
+      "etapes": [
+        "Carte 1 : communication SRV1 ↔ CLI1, isolée.",
+        "Carte 2 : accès sortant vers Internet."
+      ],
+      "reponse": "Carte 1 en réseau interne (SRV1 et CLI1 sur le même réseau interne) ; carte 2 en NAT pour Internet.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t7-s01-c008",
+      "section": "libre-sisr-21-t7-s01-s04",
+      "type": "question",
+      "recto": "Pourquoi un instantané n'est-il pas une sauvegarde ?",
+      "verso": "Il dépend du disque virtuel d'origine : si ce disque est perdu ou corrompu, les instantanés le sont aussi. Il sert au retour arrière, pas à la protection des données.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t7-s01-c009",
+      "section": "libre-sisr-21-t7-s01-s04",
+      "type": "qcm",
+      "question": "Quel est l'usage principal d'un instantané avant une opération risquée ?",
+      "choix": [
+        "Doubler la mémoire de la VM",
+        "Pouvoir revenir rapidement à l'état précédent si l'opération échoue",
+        "Chiffrer le disque",
+        "Changer le mode réseau"
+      ],
+      "bonneReponse": 1,
+      "explication": "Un instantané permet un retour arrière rapide.",
+      "difficulte": 1
+    }
+  ]
+}

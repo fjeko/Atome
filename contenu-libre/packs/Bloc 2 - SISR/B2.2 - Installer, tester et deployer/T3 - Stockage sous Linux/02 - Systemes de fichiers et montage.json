@@ -1,0 +1,215 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-22-t3-s02",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.2 – Installer, tester et déployer une solution d'infrastructure réseau › Thème 3 – Stockage sous Linux",
+  "sequence": null,
+  "seance": "Systèmes de fichiers et montage",
+  "ordre": 2,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu apprends à formater une partition avec ext4, xfs, vfat ou NTFS, à la monter à la main, puis de façon permanente dans /etc/fstab grâce à l'UUID, et à observer le résultat avec lsblk, df et blkid.",
+  "notions": [
+    "Système de fichiers",
+    "Journalisation",
+    "ext4, xfs, vfat, NTFS",
+    "Formatage avec mkfs",
+    "Vérifier avant de formater",
+    "Point de montage",
+    "mount et umount",
+    "/etc/fstab",
+    "UUID",
+    "Options de montage",
+    "Ligne fstab erronée",
+    "lsblk",
+    "df",
+    "blkid",
+    "fdisk -l"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-22-t3-s02-s01",
+      "titre": "Rôle et familles de systèmes de fichiers",
+      "contenu": "Une partition vide ne sait pas ranger de fichiers. Le **système de fichiers** est la structure qui organise l'espace : noms de fichiers, dossiers, droits, emplacement des données sur le disque. Le formater, c'est écrire cette structure (et effacer l'ancienne).\n\nLa **journalisation** est un mécanisme de sécurité : avant de modifier le disque, le système note l'opération dans un journal. Après une coupure de courant, il relit le journal et corrige rapidement l'incohérence, au lieu de parcourir tout le disque. Sans journal, la vérification après un arrêt brutal peut durer très longtemps.\n\n| Système | Usage typique | Journal | Remarque |\n| --- | --- | --- | --- |\n| **ext4** | Linux, usage général | oui | Choix par défaut sur Debian |\n| **xfs** | Gros volumes, gros fichiers | oui | Peut être agrandi mais pas réduit |\n| **vfat** (FAT32) | Clés USB, échange avec tout système | non | Fichiers limités à 4 Gio |\n| **NTFS** | Disques Windows | oui | Pilote `ntfs-3g` ou noyau récent |\n\nPour les photos de mariage de Camille, de gros fichiers RAW sur un disque Linux : ext4 convient très bien, xfs aussi. Pour une clé USB que le client branchera sur n'importe quel ordinateur : vfat.\n\n**Piège** : choisir vfat pour des vidéos de plus de 4 Gio ; l'écriture échoue sur les fichiers trop gros.",
+      "notions": [
+        "Système de fichiers",
+        "Journalisation",
+        "ext4, xfs, vfat, NTFS"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t3-s02-s02",
+      "titre": "Formater une partition",
+      "contenu": "Le formatage se fait avec la famille de commandes `mkfs.<type>`. On y ajoute souvent une **étiquette** (label) pour reconnaître la partition.\n\n```bash\nmkfs.ext4 -L photos /dev/sdb1\nmkfs.xfs -L archives /dev/sdc1\nmkfs.vfat -F 32 -n CLIENT /dev/sdd1\nmkfs.ntfs -f -L Windows /dev/sde1\n```\n\n- `-L` donne le label pour ext4 et xfs ; `-n` pour vfat ; `-F 32` choisit FAT32.\n- `mkfs.ntfs -f` effectue un formatage rapide (paquet `ntfs-3g`) ; `mkfs.vfat` vient du paquet `dosfstools`.\n- Sur un disque qui contient déjà un système de fichiers, `mkfs.xfs` demande `-f` pour écraser.\n\n**Le formatage détruit les données de la partition visée.** Camille fait donc toujours ce contrôle avant :\n\n```bash\nlsblk -f\n```\n\n```text\nNAME   FSTYPE LABEL  UUID                                 MOUNTPOINTS\nsda\n├─sda1 ext4   system 7b2e1d90-45c3-4f1e-9a0b-6d8c3e5f1a20 /\n└─sda2 swap          c1d4e8a7-0b3f-4c26-8e95-2f7a6b9d0e13 [SWAP]\nsdb\n└─sdb1\n```\n\nIci `sdb1` n'a pas de système de fichiers (colonne FSTYPE vide) : c'est la bonne cible. Si une partition affiche déjà un type et un point de montage, on s'arrête et on réfléchit. **Piège classique** : taper `mkfs.ext4 /dev/sda1` au lieu de `/dev/sdb1` et effacer le système.",
+      "notions": [
+        "Formatage avec mkfs",
+        "Vérifier avant de formater"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t3-s02-s03",
+      "titre": "Monter et démonter",
+      "contenu": "Sous Linux, il n'y a pas de lettres de lecteur comme `D:`. Tout se rattache à **l'arborescence unique** qui part de `/`. **Monter** une partition, c'est la rattacher à un dossier existant appelé **point de montage** ; ce qu'on voit alors dans ce dossier, ce sont les fichiers de la partition.\n\n```bash\nmkdir -p /srv/photos\nmount /dev/sdb1 /srv/photos\ndf -h /srv/photos\numount /srv/photos\n```\n\n- `mkdir -p` crée le point de montage (un dossier ordinaire, vide de préférence).\n- `mount <périphérique> <dossier>` monte ; le type est détecté automatiquement. On peut forcer avec `-t ext4`.\n- `umount <dossier>` démonte (le `n` de « unmount » ne figure pas dans le nom de la commande : on écrit bien `umount`). On peut aussi donner le périphérique.\n- Sans argument, `mount` liste ce qui est monté ; `findmnt` l'affiche en arbre.\n\n**Pièges**\n\n- `umount: target is busy` : un processus utilise encore le dossier (ou ton terminal est dedans). Fais `cd /` ou repère le coupable avec `lsof +D /srv/photos`.\n- Un montage fait à la main **disparaît au redémarrage**. Pour qu'il revienne tout seul, il faut `/etc/fstab`.\n- Si le point de montage contenait déjà des fichiers, ils sont masqués tant que la partition est montée.",
+      "notions": [
+        "Point de montage",
+        "mount et umount"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t3-s02-s04",
+      "titre": "Montage permanent avec /etc/fstab",
+      "contenu": "Le fichier `/etc/fstab` liste les systèmes de fichiers à monter au démarrage. Chaque ligne a **6 champs** :\n\n```text\n<périphérique>  <point de montage>  <type>  <options>  <dump>  <fsck>\n```\n\nPour identifier le périphérique, on utilise l'**UUID** (identifiant unique du système de fichiers) et non `/dev/sdb1`. Pourquoi ? Les noms `sdX` dépendent de l'ordre de détection : si Camille branche un disque supplémentaire, l'ancien `sdb` peut devenir `sdc`, et le serveur monterait ou formaterait la mauvaise chose. L'UUID, lui, ne change pas.\n\n```bash\nblkid /dev/sdb1\n```\n\n```text\n/dev/sdb1: LABEL=\"photos\" UUID=\"3f1c7a52-9d4e-4b8a-a1c6-0e5d2b7f9c41\" TYPE=\"ext4\" PARTLABEL=\"photos\"\n```\n\nOn ajoute dans `/etc/fstab` :\n\n```text\nUUID=3f1c7a52-9d4e-4b8a-a1c6-0e5d2b7f9c41  /srv/photos  ext4  defaults,nofail  0  2\n```\n\n- **Options** : `defaults` regroupe les réglages usuels ; `nofail` évite de bloquer le démarrage si le disque est absent ; `noatime` réduit les écritures inutiles.\n- **dump** : presque toujours `0`.\n- **fsck** : `1` pour la racine, `2` pour les autres partitions vérifiées au démarrage, `0` pour ne pas vérifier (xfs, vfat, swap).\n\n**Toujours tester avant de redémarrer** :\n\n```bash\nmount -a\nfindmnt --verify\nsystemctl daemon-reload\n```\n\n`mount -a` monte tout le contenu de fstab ; s'il affiche une erreur, tu la corriges tout de suite. Une ligne fausse (faute de frappe, UUID inventé, mauvais type) peut faire démarrer Debian en **mode secours** : c'est le piège numéro un.",
+      "notions": [
+        "/etc/fstab",
+        "UUID",
+        "Options de montage",
+        "Ligne fstab erronée"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t3-s02-s05",
+      "titre": "Observer l'état du stockage",
+      "contenu": "Quatre commandes à connaître, chacune répond à une question différente.\n\n| Commande | Question à laquelle elle répond |\n| --- | --- |\n| `lsblk` / `lsblk -f` | Quels disques et partitions existent, avec quels systèmes de fichiers et quels points de montage ? |\n| `blkid` | Quels sont les UUID, labels et types ? |\n| `fdisk -l` | Quelle est la table de partitions (type, secteurs, tailles) ? |\n| `df -h` | Combien d'espace est utilisé et libre sur les systèmes **montés** ? |\n\n```bash\ndf -h\n```\n\n```text\nFilesystem      Size  Used Avail Use% Mounted on\n/dev/sda1       118G   14G   98G  13% /\n/dev/sdb1       1.8T  420G  1.3T  24% /srv/photos\n```\n\n`df` lit ce qui est monté : il ne montre pas une partition qui n'est pas montée. `lsblk` montre aussi les partitions non montées. Pour savoir **quel dossier est plein**, on utilise `du -sh /srv/photos/*`.\n\nLe champ « Avail » est un peu inférieur à « Size moins Used » : ext4 réserve par défaut 5 % de l'espace pour root. C'est normal.",
+      "notions": [
+        "lsblk",
+        "df",
+        "blkid",
+        "fdisk -l"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-22-t3-s02-c001",
+      "section": "libre-sisr-22-t3-s02-s01",
+      "type": "question",
+      "recto": "Quel est l'intérêt de la journalisation dans un système de fichiers ?",
+      "verso": "À retrouver rapidement un état cohérent après une coupure brutale : les opérations sont notées dans un journal avant d'être appliquées, puis rejouées ou annulées au redémarrage.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t3-s02-c002",
+      "section": "libre-sisr-22-t3-s02-s01",
+      "type": "qcm",
+      "question": "Tu dois formater une clé USB que tu brancheras aussi bien sur Windows que sur Linux, pour des fichiers de quelques Mo. Quel système choisis-tu ?",
+      "choix": [
+        "xfs",
+        "ext4",
+        "vfat",
+        "swap"
+      ],
+      "bonneReponse": 2,
+      "explication": "vfat est lu par tous les systèmes ; ext4 et xfs ne sont pas lisibles nativement sous Windows. Les fichiers de quelques Mo ne dépassent pas la limite de 4 Gio.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t3-s02-c003",
+      "section": "libre-sisr-22-t3-s02-s02",
+      "type": "qcm",
+      "question": "Quelle commande formate la partition /dev/sdb1 en ext4 avec l'étiquette photos ?",
+      "choix": [
+        "mount -t ext4 -L photos /dev/sdb1",
+        "mkfs.ext4 -L photos /dev/sdb1",
+        "fdisk -L photos /dev/sdb1",
+        "mkswap -L photos /dev/sdb1"
+      ],
+      "bonneReponse": 1,
+      "explication": "mkfs.ext4 crée le système de fichiers ext4 et -L pose l'étiquette.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t3-s02-c004",
+      "section": "libre-sisr-22-t3-s02-s02",
+      "type": "question",
+      "recto": "Quel réflexe adoptes-tu juste avant de lancer mkfs, et pourquoi ?",
+      "verso": "Lancer lsblk -f pour vérifier que la partition visée est bien la bonne et qu'elle est vide, car mkfs détruit toutes les données de la partition.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t3-s02-c005",
+      "section": "libre-sisr-22-t3-s02-s03",
+      "type": "qcm",
+      "question": "Qu'est-ce qu'un point de montage ?",
+      "choix": [
+        "Le premier secteur d'un disque",
+        "Un dossier de l'arborescence auquel on rattache le contenu d'une partition",
+        "Le numéro de la partition dans la table",
+        "Une lettre de lecteur comme D:"
+      ],
+      "bonneReponse": 1,
+      "explication": "Monter, c'est rattacher une partition à un dossier existant, le point de montage.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t3-s02-c006",
+      "section": "libre-sisr-22-t3-s02-s03",
+      "type": "question",
+      "recto": "Après un mount manuel, que se passe-t-il au redémarrage, et que faut-il faire pour l'éviter ?",
+      "verso": "Le montage disparaît. Pour le rendre permanent, il faut ajouter une ligne dans /etc/fstab.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t3-s02-c007",
+      "section": "libre-sisr-22-t3-s02-s04",
+      "type": "qcm",
+      "question": "Pourquoi préfère-t-on l'UUID à /dev/sdb1 dans /etc/fstab ?",
+      "choix": [
+        "L'UUID rend le disque plus rapide",
+        "Le nom /dev/sdX peut changer selon l'ordre de détection, pas l'UUID",
+        "Linux ne sait pas lire /dev/sdb1 dans fstab",
+        "L'UUID chiffre automatiquement la partition"
+      ],
+      "bonneReponse": 1,
+      "explication": "L'UUID identifie le système de fichiers lui-même, quel que soit l'ordre de détection des disques.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t3-s02-c008",
+      "section": "libre-sisr-22-t3-s02-s04",
+      "type": "exercice",
+      "enonce": "Le disque /dev/sdb, vide, vient d'être partitionné en GPT avec une seule partition /dev/sdb1. Écris la suite de commandes pour le formater en ext4 (label photos), le monter dans /srv/photos, puis le rendre permanent via fstab, en testant sans redémarrer. Suppose que blkid affiche l'UUID 3f1c7a52-9d4e-4b8a-a1c6-0e5d2b7f9c41.",
+      "etapes": [
+        "Formater après contrôle avec lsblk -f : mkfs.ext4 -L photos /dev/sdb1",
+        "Créer le point de montage : mkdir -p /srv/photos",
+        "Lire l'UUID avec blkid /dev/sdb1",
+        "Ajouter la ligne fstab avec UUID, point de montage, type, options, 0 et 2",
+        "Tester avec mount -a puis vérifier avec df -h"
+      ],
+      "reponse": "```bash\nlsblk -f\nmkfs.ext4 -L photos /dev/sdb1\nmkdir -p /srv/photos\nblkid /dev/sdb1\necho 'UUID=3f1c7a52-9d4e-4b8a-a1c6-0e5d2b7f9c41 /srv/photos ext4 defaults,nofail 0 2' >> /etc/fstab\nsystemctl daemon-reload\nmount -a\ndf -h /srv/photos\n```",
+      "difficulte": 3
+    },
+    {
+      "id": "libre-sisr-22-t3-s02-c009",
+      "section": "libre-sisr-22-t3-s02-s04",
+      "type": "question",
+      "recto": "Que fait mount -a et pourquoi le lancer après avoir modifié /etc/fstab ?",
+      "verso": "Il monte tous les systèmes de fichiers de fstab. Il révèle immédiatement une erreur de ligne, avant qu'elle ne bloque le prochain démarrage.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t3-s02-c010",
+      "section": "libre-sisr-22-t3-s02-s05",
+      "type": "qcm",
+      "question": "Tu veux savoir si la partition /dev/sdb1 est montée et où. Quelle commande est la plus adaptée ?",
+      "choix": [
+        "fdisk -l /dev/sdb",
+        "blkid /dev/sdb1",
+        "lsblk -f /dev/sdb",
+        "mkfs.ext4 /dev/sdb1"
+      ],
+      "bonneReponse": 2,
+      "explication": "lsblk -f affiche systèmes de fichiers, UUID et points de montage ; fdisk -l et blkid ne montrent pas le point de montage.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t3-s02-c011",
+      "section": "libre-sisr-22-t3-s02-s05",
+      "type": "question",
+      "recto": "Quelle commande donne l'espace libre des systèmes de fichiers montés, en tailles lisibles ?",
+      "verso": "df -h",
+      "difficulte": 1
+    }
+  ]
+}

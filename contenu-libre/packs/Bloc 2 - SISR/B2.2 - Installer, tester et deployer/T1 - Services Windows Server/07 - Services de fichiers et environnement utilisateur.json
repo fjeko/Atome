@@ -1,0 +1,199 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-22-t1-s07",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.2 – Installer, tester et déployer une solution d'infrastructure réseau › Thème 1 – Services Windows Server",
+  "sequence": null,
+  "seance": "Services de fichiers et environnement utilisateur",
+  "ordre": 7,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu prépares l'environnement de l'utilisateur (script de connexion, profils itinérants, redirection de dossiers) et les services de fichiers avancés (quotas, filtrage, ABE, clichés instantanés, DFS).",
+  "notions": [
+    "Script de connexion",
+    "Mappage de lecteurs selon le service",
+    "Profils itinérants",
+    "Redirection de dossiers",
+    "Quotas",
+    "Filtrage de fichiers",
+    "Énumération basée sur l'accès",
+    "Clichés instantanés",
+    "Espaces de noms distribués (DFS)"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-22-t1-s07-s01",
+      "titre": "Script d'ouverture de session",
+      "contenu": "Le **script de connexion** s'exécute à l'ouverture de session. Il peut mapper des lecteurs **selon le service** de l'utilisateur. On le dépose dans le partage `NETLOGON` (ou `SYSVOL\\domaine\\scripts`) du contrôleur, ou on l'attache par GPO (Configuration utilisateur > Stratégies > Paramètres Windows > Scripts).\n\nPour une maison de santé, **Val Clair**, avec les groupes `GG_Medecins` et `GG_Secretariat` :\n\n```bat\n@echo off\nrem Lecteur commun à tous\nnet use S: \\\\SRV-DC\\Commun /persistent:no\n\nrem Lecteur Dossiers patients : seulement pour les médecins\nwhoami /groups | find /i \"GG_Medecins\" >nul\nif %errorlevel%==0 net use M: \\\\SRV-DC\\Dossiers /persistent:no\n\nrem Lecteur Planning : secrétariat\nwhoami /groups | find /i \"GG_Secretariat\" >nul\nif %errorlevel%==0 net use P: \\\\SRV-DC\\Planning /persistent:no\n```\n\nLe même résultat en PowerShell :\n\n```powershell\nNew-PSDrive -Name S -PSProvider FileSystem -Root \"\\\\SRV-DC\\Commun\" -Persist -Scope Global\nif (whoami /groups | Select-String \"GG_Medecins\") {\n    New-PSDrive -Name M -PSProvider FileSystem -Root \"\\\\SRV-DC\\Dossiers\" -Persist -Scope Global\n}\n```\n\nPoints d'attention : `net use ... /persistent:no` évite de garder un lecteur d'une session à l'autre ; le **groupe** doit contenir le compte **avant** l'ouverture de session (un jeton de sécurité est créé à la connexion) ; les permissions du **partage** et du **dossier** restent la vraie protection : un lecteur non mappé n'est pas un lecteur interdit.",
+      "notions": [
+        "Script de connexion",
+        "Mappage de lecteurs selon le service"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t1-s07-s02",
+      "titre": "Profils itinérants et redirection de dossiers",
+      "contenu": "Un **profil** contient les réglages et les fichiers de l'utilisateur (Bureau, Documents, AppData). Par défaut, il est **local** à chaque poste : se connecter sur un autre PC redonne un profil vide.\n\n- **Profil itinérant** : le profil est copié sur un partage serveur à la fermeture de session et récupéré à l'ouverture. Il suit l'utilisateur, mais peut devenir **lourd** (un Bureau de 5 Go ralentit la connexion).\n- **Redirection de dossiers** : seuls certains dossiers (Documents, Bureau) sont **redirigés** vers le serveur. Ils sont accessibles en direct, sans copie : c'est plus léger et plus robuste.\n\nLes deux se règlent le plus souvent par GPO (Configuration utilisateur > Stratégies > Paramètres Windows > Redirection de dossiers). Le chemin du profil itinérant se règle dans le compte :\n\n```powershell\nSet-ADUser -Identity \"lea.martin\" -ProfilePath \"\\\\SRV-DC\\Profils$\\lea.martin\"\n```\n\nBonne pratique : combiner **redirection** des dossiers volumineux (Documents, Bureau) et profil itinérant léger pour le reste. Le partage doit avoir des permissions similaires à celles des dossiers personnels (chaque utilisateur sur le sien, pas de contrôle total sur le parent).",
+      "notions": [
+        "Profils itinérants",
+        "Redirection de dossiers"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t1-s07-s03",
+      "titre": "Quotas et filtrage de fichiers (FSRM)",
+      "contenu": "Pour limiter et contrôler l'usage des partages, on s'appuie sur le rôle **FSRM** (Gestionnaire de ressources du serveur de fichiers).\n\n```powershell\nInstall-WindowsFeature FS-Resource-Manager -IncludeManagementTools\n```\n\n**Quotas.** Un quota limite la taille d'un dossier. Deux types : **strict** (au-delà de la limite, toute écriture est refusée) et **souple** (alerte, mais pas de blocage). On peut déclencher des notifications à 85 %, 95 %...\n\n```powershell\nNew-FsrmQuota -Path \"D:\\Homes\\lea.martin\" -Size 5GB\n```\n\nOn peut aussi définir un **modèle de quota** et l'appliquer à tous les sous-dossiers (`New-FsrmAutoQuota`), plus efficace qu'un quota par utilisateur.\n\n**Filtrage de fichiers.** Il empêche d'enregistrer certains types (`.mp3`, `.exe`) sur le partage, par groupes de fichiers (« Fichiers audio et vidéo », « Fichiers exécutables »). En **blocage actif**, l'enregistrement est refusé ; en **blocage passif**, il est seulement signalé.\n\n```powershell\nNew-FsrmFileScreen -Path \"D:\\Homes\" -IncludeGroup \"Fichiers audio et vidéo\" -Active\n```\n\nLe filtrage se fait sur l'**extension** : il n'inspecte pas le contenu. Un fichier renommé passe donc à travers : il complète une politique, il ne la remplace pas.",
+      "notions": [
+        "Quotas",
+        "Filtrage de fichiers"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t1-s07-s04",
+      "titre": "Énumération basée sur l'accès et clichés instantanés",
+      "contenu": "**Énumération basée sur l'accès (ABE)** : un utilisateur ne **voit** dans un partage que les dossiers auxquels il a accès. Sans ABE, il voit tous les dossiers et reçoit « Accès refusé » en cliquant. Utile pour un partage `Services` où chaque dossier de service est invisible aux autres.\n\n```powershell\nSet-SmbShare -Name \"Services\" -FolderEnumerationMode AccessBased -Force\n```\n\n**Clichés instantanés** (Shadow Copies, « Versions précédentes ») : le système conserve des **instantanés** d'un volume à intervalles réguliers (par défaut 7h00 et 12h00). L'utilisateur restaure **lui-même** une version antérieure d'un fichier ou un fichier supprimé, via l'onglet *Versions précédentes* du clic droit.\n\n```powershell\nvssadmin create shadow /for=D:\nvssadmin list shadows /for=D:\n```\n\nÀ retenir : les clichés sont une **aide à la restauration rapide**, pas une **sauvegarde** ; ils résident sur le même volume. Si le disque tombe, les clichés tombent avec lui. Une vraie sauvegarde est stockée **ailleurs**.",
+      "notions": [
+        "Énumération basée sur l'accès",
+        "Clichés instantanés"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t1-s07-s05",
+      "titre": "Espaces de noms distribués (DFS)",
+      "contenu": "Quand une organisation a plusieurs serveurs de fichiers, les utilisateurs devraient-ils retenir `\\\\SRV1\\Docs`, `\\\\SRV2\\Compta`... ? Le **DFS Namespaces** propose un chemin unique et stable, par exemple `\\\\valclair.lan\\Partages\\Medecins`, qui redirige vers le serveur réel. Si le dossier change de serveur, le chemin ne change pas.\n\nUn **espace de noms** est composé d'une racine (`\\\\valclair.lan\\Partages`) et de **dossiers** qui pointent chacun vers une ou plusieurs **cibles** (`\\\\SRV-DC\\Medecins`). Avec plusieurs cibles, DFS peut aussi servir la **tolérance de panne** (avec la **réplication DFS** qui synchronise les contenus).\n\n```powershell\nInstall-WindowsFeature FS-DFS-Namespace, FS-DFS-Replication -IncludeManagementTools\nNew-DfsnRoot -Path \"\\\\valclair.lan\\Partages\" -TargetPath \"\\\\SRV-DC\\Partages\" -Type DomainV2\nNew-DfsnFolder -Path \"\\\\valclair.lan\\Partages\\Medecins\" -TargetPath \"\\\\SRV-DC\\Medecins\"\n```\n\nIntérêt côté utilisateur : un seul lecteur `S:` mappé sur `\\\\valclair.lan\\Partages` suffit, quelle que soit l'organisation derrière. Les permissions restent celles du partage et du dossier cibles : le DFS ne les remplace pas.",
+      "notions": [
+        "Espaces de noms distribués (DFS)"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-22-t1-s07-c001",
+      "section": "libre-sisr-22-t1-s07-s01",
+      "type": "qcm",
+      "question": "Pourquoi mapper un lecteur à tous ne protège-t-il pas les dossiers patients ?",
+      "choix": [
+        "Parce que net use est réservé aux administrateurs",
+        "Parce que seules les permissions du partage et NTFS protègent l'accès, pas le mappage",
+        "Parce que les scripts ne s'exécutent pas sur un domaine",
+        "Parce que les lecteurs sont toujours visibles"
+      ],
+      "bonneReponse": 1,
+      "explication": "Le mappage est un confort ; la sécurité vient des permissions sur le partage et le système de fichiers.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t1-s07-c002",
+      "section": "libre-sisr-22-t1-s07-s01",
+      "type": "exercice",
+      "enonce": "Écris un script `.bat` qui mappe `S:` vers `\\\\SRV-DC\\Commun` pour tous, et `M:` vers `\\\\SRV-DC\\Dossiers` seulement pour les membres du groupe `GG_Medecins`.",
+      "etapes": [
+        "Mapper S: pour tous : `net use S: \\\\SRV-DC\\Commun /persistent:no`",
+        "Tester le groupe : `whoami /groups | find /i \"GG_Medecins\" >nul`",
+        "Mapper M: si le test réussit : `if %errorlevel%==0 net use M: \\\\SRV-DC\\Dossiers /persistent:no`"
+      ],
+      "reponse": "Un script qui combine net use, whoami /groups et un test de %errorlevel%.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t1-s07-c003",
+      "section": "libre-sisr-22-t1-s07-s02",
+      "type": "question",
+      "recto": "Quel avantage a la redirection de dossiers sur un profil itinérant complet ?",
+      "verso": "Les dossiers lourds restent sur le serveur et sont lus directement, sans copie à l'ouverture et à la fermeture de session : connexion plus rapide, moins de risque de profil volumineux ou corrompu.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t1-s07-c004",
+      "section": "libre-sisr-22-t1-s07-s02",
+      "type": "qcm",
+      "question": "Un utilisateur se plaint que sa connexion est très lente sur un poste qu'il n'utilise jamais. Son profil itinérant pèse 8 Go. Quelle solution est la plus adaptée ?",
+      "choix": [
+        "Augmenter la durée du bail DHCP",
+        "Rediriger Documents et Bureau vers le serveur",
+        "Supprimer le compte et le recréer",
+        "Désactiver le DNS"
+      ],
+      "bonneReponse": 1,
+      "explication": "La redirection des dossiers volumineux évite la copie du profil à chaque connexion.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t1-s07-c005",
+      "section": "libre-sisr-22-t1-s07-s03",
+      "type": "qcm",
+      "question": "Quelle différence entre quota strict et quota souple ?",
+      "choix": [
+        "Le quota strict est silencieux, le souple bloque",
+        "Le quota strict refuse les écritures au-delà de la limite, le souple alerte sans bloquer",
+        "Les deux bloquent, mais à des seuils différents",
+        "Le quota souple n'existe que sur les clients"
+      ],
+      "bonneReponse": 1,
+      "explication": "Un quota strict empêche d'écrire au-delà de la limite ; un quota souple se contente de notifier.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t1-s07-c006",
+      "section": "libre-sisr-22-t1-s07-s03",
+      "type": "question",
+      "recto": "Pourquoi un filtrage de fichiers sur l'extension n'est-il pas une protection totale ?",
+      "verso": "Il se base sur l'extension du nom : un fichier renommé (un .exe devenu .txt, par exemple) n'est pas reconnu comme interdit.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t1-s07-c007",
+      "section": "libre-sisr-22-t1-s07-s04",
+      "type": "qcm",
+      "question": "Que fait l'énumération basée sur l'accès sur un partage ?",
+      "choix": [
+        "Elle chiffre les fichiers",
+        "Elle masque aux utilisateurs les dossiers auxquels ils n'ont pas accès",
+        "Elle limite la taille des dossiers",
+        "Elle bloque certaines extensions"
+      ],
+      "bonneReponse": 1,
+      "explication": "ABE n'affiche que les éléments sur lesquels l'utilisateur possède au moins un droit de lecture.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t1-s07-c008",
+      "section": "libre-sisr-22-t1-s07-s04",
+      "type": "question",
+      "recto": "Pour quelle raison un cliché instantané ne tient-il pas lieu de sauvegarde ?",
+      "verso": "Ils se trouvent sur le même volume que les données : une panne de disque détruit les données et les clichés ensemble.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t1-s07-c009",
+      "section": "libre-sisr-22-t1-s07-s05",
+      "type": "qcm",
+      "question": "Quel est l'intérêt principal d'un espace de noms DFS ?",
+      "choix": [
+        "Compresser les fichiers",
+        "Offrir un chemin unique et stable, indépendant du serveur qui héberge les données",
+        "Chiffrer les partages",
+        "Remplacer les permissions NTFS"
+      ],
+      "bonneReponse": 1,
+      "explication": "DFS Namespaces masque l'emplacement réel : les utilisateurs gardent le même chemin même si le dossier change de serveur.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t1-s07-c010",
+      "section": "libre-sisr-22-t1-s07-s05",
+      "type": "exercice",
+      "enonce": "Maison de santé Val Clair : les partages `\\\\SRV-DC\\Medecins` et `\\\\SRV2\\Soins` doivent être accessibles via un chemin unique `\\\\valclair.lan\\Partages`. Écris l'ordre des étapes et les commandes (racine, deux dossiers).",
+      "etapes": [
+        "Installer le rôle : `Install-WindowsFeature FS-DFS-Namespace -IncludeManagementTools`.",
+        "Créer la racine : `New-DfsnRoot -Path \"\\\\valclair.lan\\Partages\" -TargetPath \"\\\\SRV-DC\\Partages\" -Type DomainV2`.",
+        "Ajouter le dossier Medecins : `New-DfsnFolder -Path \"\\\\valclair.lan\\Partages\\Medecins\" -TargetPath \"\\\\SRV-DC\\Medecins\"`.",
+        "Ajouter le dossier Soins : `New-DfsnFolder -Path \"\\\\valclair.lan\\Partages\\Soins\" -TargetPath \"\\\\SRV2\\Soins\"`."
+      ],
+      "reponse": "Rôle, racine, deux dossiers ; les utilisateurs n'utilisent plus que `\\\\valclair.lan\\Partages\\...`.",
+      "difficulte": 3
+    }
+  ]
+}

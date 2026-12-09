@@ -1,0 +1,167 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-21-t2-s05",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.1 – Concevoir une solution d'infrastructure réseau › Thème 2 – Adressage IPv4 et IPv6",
+  "sequence": null,
+  "seance": "VLSM et plan d'adressage",
+  "ordre": 5,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu apprends à découper un réseau en blocs de tailles différentes (VLSM) en allouant du plus grand au plus petit besoin, à prévoir les liaisons /30 entre routeurs et à documenter le tout dans un plan d'adressage.",
+  "notions": [
+    "VLSM",
+    "Allocation du plus grand au plus petit",
+    "Chevauchement",
+    "Réseau d'interconnexion",
+    "Masque /30",
+    "Masque /31",
+    "Plan VLSM",
+    "Calcul des masques",
+    "Plan d'adressage documenté",
+    "Passerelle"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-21-t2-s05-s01",
+      "titre": "Pourquoi le VLSM et dans quel ordre allouer",
+      "contenu": "Avec des sous-réseaux **de même taille**, un service de 10 postes occupe un bloc taillé pour 100 : on gaspille des adresses. Le **VLSM** (Variable Length Subnet Mask, masques de longueur variable) permet de donner à chaque besoin un bloc de la **taille juste suffisante**.\n\n**Règle d'or : on alloue du plus grand besoin au plus petit.** On commence par le plus gros bloc, au début de la plage ; chaque bloc suivant est placé juste après le précédent. Ainsi les blocs restent alignés sur leur taille et ne se chevauchent pas. Si on commence par les petits, on bloque l'alignement des gros et on crée des **chevauchements** (deux réseaux qui contiennent les mêmes adresses : routage impossible).\n\nExemple de chevauchement : `192.168.1.0/25` (de .0 à .127) et `192.168.1.64/26` (de .64 à .127) : le second est **inclus** dans le premier. Il faut le déplacer, par exemple vers `192.168.1.128/26`.\n\nMéthode en 4 temps :\n\n1. Liste les besoins (ajoute la passerelle et prévois un peu de marge).\n2. Calcule pour chacun le masque minimal (voir séance précédente).\n3. Trie par taille de bloc **décroissante**.\n4. Alloue les blocs l'un après l'autre à partir du début, sans trou inutile, et vérifie que le dernier tient dans le réseau de départ.",
+      "notions": [
+        "VLSM",
+        "Allocation du plus grand au plus petit",
+        "Chevauchement"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t2-s05-s02",
+      "titre": "Les liaisons entre routeurs : /30 et /31",
+      "contenu": "Entre deux routeurs, il ne faut que **deux adresses** : une à chaque extrémité. Donner un /24 à cette liaison serait un gâchis.\n\n- Un lien **/30** offre 4 adresses : réseau, 2 hôtes, diffusion. C'est le choix classique ($2^{2} - 2 = 2$ hôtes).\n- Un lien **/31** (RFC 3021) n'a que 2 adresses, toutes deux utilisables : il est réservé aux liaisons point à point et n'est pas supporté partout. On reste sur /30 dans les exercices, sauf indication contraire.\n\nExemple : `192.168.20.240/30` : réseau .240, hôtes .241 et .242, diffusion .243. Le routeur A prend `.241`, le routeur B `.242`.\n\nChaque lien entre routeurs forme un sous-réseau à part entière : trois routeurs en triangle demandent trois liens /30.",
+      "notions": [
+        "Réseau d'interconnexion",
+        "Masque /30",
+        "Masque /31"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t2-s05-s03",
+      "titre": "Exemple complet : la clinique vétérinaire",
+      "contenu": "La « Clinique vétérinaire des Chênes » dispose de `192.168.20.0/24` et doit loger :\n\n| Besoin | Hôtes | Avec passerelle |\n| --- | --- | --- |\n| Salles de soins | 100 | 101 |\n| Accueil et administration | 50 | 51 |\n| Laboratoire | 20 | 21 |\n| Wi-Fi invités | 10 | 11 |\n| Lien routeur A - B | 2 | 2 |\n| Lien routeur A - C | 2 | 2 |\n\nMasque minimal de chaque besoin (on cherche $2^{h} - 2 \\geq$ le besoin) :\n\n- 101 : $2^{7} - 2 = 126$, donc /25 (bloc de 128) ;\n- 51 : $2^{6} - 2 = 62$, donc /26 (bloc de 64) ;\n- 21 : $2^{5} - 2 = 30$, donc /27 (bloc de 32) ;\n- 11 : $2^{4} - 2 = 14$, donc /28 (bloc de 16) ;\n- liens : /30 (blocs de 4).\n\nOn alloue dans l'ordre décroissant, à partir de .0 :\n\n```text\nSalles de soins : 192.168.20.0/25    (.0   à .127)\nAdministration  : 192.168.20.128/26  (.128 à .191)\nLaboratoire     : 192.168.20.192/27  (.192 à .223)\nWi-Fi invités   : 192.168.20.224/28  (.224 à .239)\nLien A-B        : 192.168.20.240/30  (.240 à .243)\nLien A-C        : 192.168.20.244/30  (.244 à .247)\n```\n\nTotal utilisé : 128 + 64 + 32 + 16 + 4 + 4 = 248 sur 256 : il reste 8 adresses (de .248 à .255) pour l'avenir. Chaque bloc commence bien sur un multiple de sa taille, c'est ce qui garantit l'absence de chevauchement.",
+      "notions": [
+        "Plan VLSM",
+        "Calcul des masques"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t2-s05-s04",
+      "titre": "Un second plan et le plan d'adressage documenté",
+      "contenu": "Un plan VLSM ne se garde pas dans la tête : on le **documente** dans un tableau, utile pour la configuration comme pour le dépannage. Colonnes recommandées : service, réseau (CIDR), masque, passerelle, plage utilisable, diffusion et usage.\n\nPar convention, on place la **passerelle sur la première adresse utilisable** (ou la dernière, mais toujours la même convention partout). Pour la clinique :\n\n| Service | Réseau | Masque | Passerelle | Plage utilisable |\n| --- | --- | --- | --- | --- |\n| Salles de soins | 192.168.20.0/25 | 255.255.255.128 | 192.168.20.1 | .1 à .126 |\n| Administration | 192.168.20.128/26 | 255.255.255.192 | 192.168.20.129 | .129 à .190 |\n| Laboratoire | 192.168.20.192/27 | 255.255.255.224 | 192.168.20.193 | .193 à .222 |\n| Wi-Fi invités | 192.168.20.224/28 | 255.255.255.240 | 192.168.20.225 | .225 à .238 |\n\nSecond exemple, avec le centre de loisirs fictif « Les Tilleuls » qui reçoit `172.16.8.0/24` : animateurs 40 hôtes, salle informatique enfants 25, direction 10, un lien de routeur.\n\n- 40 → $2^{6} - 2 = 62$ donc /26 : `172.16.8.0/26` (de .0 à .63) ;\n- 25 → $2^{5} - 2 = 30$ donc /27 : `172.16.8.64/27` (de .64 à .95) ;\n- 10 → $2^{4} - 2 = 14$ donc /28 : `172.16.8.96/28` (de .96 à .111) ;\n- lien → /30 : `172.16.8.112/30` (de .112 à .115, hôtes .113 et .114).\n\nLe prochain bloc libre commence en `172.16.8.116`.",
+      "notions": [
+        "Plan d'adressage documenté",
+        "Passerelle"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-21-t2-s05-c001",
+      "section": "libre-sisr-21-t2-s05-s01",
+      "type": "qcm",
+      "question": "Dans quel ordre faut-il allouer les blocs en VLSM ?",
+      "choix": [
+        "Du plus petit au plus grand",
+        "Dans l'ordre alphabétique des services",
+        "Du plus grand au plus petit",
+        "Dans un ordre quelconque"
+      ],
+      "bonneReponse": 2,
+      "explication": "En commençant par les plus grands, les blocs restent alignés et on évite les chevauchements.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t2-s05-c002",
+      "section": "libre-sisr-21-t2-s05-s01",
+      "type": "qcm",
+      "question": "Lesquels de ces réseaux se chevauchent ?",
+      "choix": [
+        "192.168.1.0/26 et 192.168.1.64/26",
+        "192.168.1.0/25 et 192.168.1.64/26",
+        "192.168.1.0/26 et 192.168.1.128/25",
+        "192.168.1.128/26 et 192.168.1.192/26"
+      ],
+      "bonneReponse": 1,
+      "explication": "192.168.1.0/25 couvre .0 à .127, qui contient toute la plage .64 à .127 du second réseau : il y a recouvrement. Les autres couples sont disjoints.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t2-s05-c003",
+      "section": "libre-sisr-21-t2-s05-s02",
+      "type": "question",
+      "recto": "Quelle taille de masque utilise-t-on classiquement pour un lien entre deux routeurs et combien d'hôtes offre-t-il ?",
+      "verso": "Un /30 : 4 adresses dont 2 utilisables (une par routeur). Un /31 existe pour les liaisons point à point (RFC 3021).",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t2-s05-c004",
+      "section": "libre-sisr-21-t2-s05-s02",
+      "type": "qcm",
+      "question": "Quelles sont les adresses utilisables dans le réseau 192.168.20.244/30 ?",
+      "choix": [
+        "192.168.20.244 et 192.168.20.245",
+        "192.168.20.245 et 192.168.20.246",
+        "192.168.20.246 et 192.168.20.247",
+        "192.168.20.244 et 192.168.20.247"
+      ],
+      "bonneReponse": 1,
+      "explication": "Le bloc va de .244 (réseau) à .247 (diffusion) : les deux hôtes utilisables sont .245 et .246.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t2-s05-c005",
+      "section": "libre-sisr-21-t2-s05-s03",
+      "type": "exercice",
+      "enonce": "La clinique dispose de 192.168.20.0/24. Besoins (passerelle comprise) : salles de soins 101 adresses, administration 51, laboratoire 21, Wi-Fi invités 11, plus deux liens routeur à routeur. Donne pour chaque besoin le réseau en CIDR, la plage utilisable et la diffusion.",
+      "etapes": [
+        "Masques : 101 → 2^7 - 2 = 126 donc /25 ; 51 → 2^6 - 2 = 62 donc /26 ; 21 → 2^5 - 2 = 30 donc /27 ; 11 → 2^4 - 2 = 14 donc /28 ; liens → /30.",
+        "Salles de soins : 192.168.20.0/25, plage .1 à .126, diffusion .127.",
+        "Administration : 192.168.20.128/26, plage .129 à .190, diffusion .191.",
+        "Laboratoire : 192.168.20.192/27, plage .193 à .222, diffusion .223.",
+        "Wi-Fi invités : 192.168.20.224/28, plage .225 à .238, diffusion .239.",
+        "Lien 1 : 192.168.20.240/30, plage .241 à .242, diffusion .243 ; lien 2 : 192.168.20.244/30, plage .245 à .246, diffusion .247."
+      ],
+      "reponse": "Six blocs consécutifs sans chevauchement (.0/25, .128/26, .192/27, .224/28, .240/30, .244/30), il reste .248 à .255 de libre.",
+      "difficulte": 3
+    },
+    {
+      "id": "libre-sisr-21-t2-s05-c006",
+      "section": "libre-sisr-21-t2-s05-s04",
+      "type": "exercice",
+      "enonce": "Le centre de loisirs reçoit 172.16.8.0/24. Besoins : animateurs 40 hôtes, salle informatique 25, direction 10, un lien entre routeurs. Établis le plan VLSM (réseau en CIDR, plage utilisable, diffusion) en respectant l'ordre d'allocation.",
+      "etapes": [
+        "Tri décroissant : 40, 25, 10, lien. Masques : 40 → 2^6 - 2 = 62 donc /26 ; 25 → 2^5 - 2 = 30 donc /27 ; 10 → 2^4 - 2 = 14 donc /28 ; lien → /30.",
+        "Animateurs : 172.16.8.0/26, plage .1 à .62, diffusion .63.",
+        "Salle informatique : 172.16.8.64/27, plage .65 à .94, diffusion .95.",
+        "Direction : 172.16.8.96/28, plage .97 à .110, diffusion .111.",
+        "Lien : 172.16.8.112/30, plage .113 à .114, diffusion .115."
+      ],
+      "reponse": "Blocs consécutifs : .0/26, .64/27, .96/28, .112/30. Le prochain libre commence à 172.16.8.116.",
+      "difficulte": 3
+    },
+    {
+      "id": "libre-sisr-21-t2-s05-c007",
+      "section": "libre-sisr-21-t2-s05-s04",
+      "type": "qcm",
+      "question": "Dans le plan de la clinique, quelle est la passerelle par convention (première adresse utilisable) du sous-réseau 192.168.20.128/26 ?",
+      "choix": [
+        "192.168.20.128",
+        "192.168.20.129",
+        "192.168.20.190",
+        "192.168.20.191"
+      ],
+      "bonneReponse": 1,
+      "explication": ".128 est l'adresse de réseau et .191 la diffusion. La première adresse utilisable, .129, sert de passerelle par convention.",
+      "difficulte": 2
+    }
+  ]
+}

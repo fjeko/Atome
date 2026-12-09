@@ -1,0 +1,181 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-22-t1-s05",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.2 – Installer, tester et déployer une solution d'infrastructure réseau › Thème 1 – Services Windows Server",
+  "sequence": null,
+  "seance": "Les stratégies de groupe : principes",
+  "ordre": 5,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu distingues groupe de sécurité, groupe de travail et GPO, tu comprends comment une stratégie s'applique (partie ordinateur ou utilisateur, liaison, héritage, filtrage) et comment l'actualiser.",
+  "notions": [
+    "Groupe de sécurité",
+    "Groupe de travail",
+    "Stratégie de groupe",
+    "Partie ordinateur et partie utilisateur",
+    "Stratégies et préférences",
+    "Liaison à un site, un domaine ou une OU",
+    "Héritage",
+    "Blocage",
+    "Application forcée",
+    "Filtrage de sécurité",
+    "Ordre d'application",
+    "gpupdate",
+    "gpresult",
+    "Jeu de stratégies résultant"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-22-t1-s05-s01",
+      "titre": "Ne pas confondre trois notions",
+      "contenu": "Le vocabulaire est trompeur : trois notions contiennent « groupe » et n'ont rien à voir.\n\n| Notion | C'est quoi ? | Sert à |\n| --- | --- | --- |\n| **Groupe de sécurité** | Objet de l'annuaire contenant des comptes | Donner des permissions, filtrer une GPO |\n| **Groupe de travail** (workgroup) | Mode **sans domaine** : chaque PC gère ses comptes | Petit réseau peer-to-peer |\n| **Stratégie de groupe** (GPO) | Ensemble de **réglages** appliqués automatiquement | Configurer postes et sessions à grande échelle |\n\nUne GPO ne contient pas de membres : elle contient des **réglages**. Un groupe de sécurité ne contient pas de réglages : il contient des **comptes**. Et un poste en groupe de travail n'est **pas concerné** par les GPO du domaine.\n\nExemple dans une chaîne d'auto-écoles, **Trio Conduite** :\n\n- le groupe `GG_Moniteurs` regroupe les moniteurs (droits sur un partage) ;\n- la GPO « Verrouillage 10 min » règle l'écran de veille sur les postes ;\n- les postes du hall d'accueil, hors domaine, restent configurés à la main.",
+      "notions": [
+        "Groupe de sécurité",
+        "Groupe de travail",
+        "Stratégie de groupe"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t1-s05-s02",
+      "titre": "Anatomie d'une GPO",
+      "contenu": "Une GPO se compose de **deux parties indépendantes** :\n\n- **Configuration ordinateur** : réglages qui suivent **la machine**, appliqués au **démarrage** (services, pare-feu, installation d'un logiciel).\n- **Configuration utilisateur** : réglages qui suivent **la personne**, appliqués à l'**ouverture de session** (fond d'écran, lecteurs réseau, restrictions du bureau).\n\n**Piège** : les GPO ordinateur ne s'appliquent pas à l'ouverture de session, mais au démarrage ; les GPO utilisateur, elles, à l'ouverture de session. Un réglage placé dans la mauvaise partie ne fera rien.\n\nDans chaque partie, on distingue :\n\n- les **stratégies** : réglages **imposés**, grisés pour l'utilisateur, retirés quand la GPO ne s'applique plus ;\n- les **préférences** : réglages **proposés** par défaut, que l'utilisateur peut parfois modifier ; elles permettent aussi du **ciblage** (si l'utilisateur est dans tel groupe, si le poste a telle adresse…).\n\nOn les administre avec la console **Gestion de stratégie de groupe** (GPMC). Création en PowerShell :\n\n```powershell\nNew-GPO -Name \"Verrouillage ecran 10 min\" -Comment \"Trio Conduite : poste verrouillé après inactivité\"\nGet-GPO -All | Select-Object DisplayName, GpoStatus\n```\n\nUne GPO existe d'abord dans le **conteneur « Objets de stratégie de groupe »**, sans effet tant qu'elle n'est pas **liée** à un conteneur.",
+      "notions": [
+        "Partie ordinateur et partie utilisateur",
+        "Stratégies et préférences"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t1-s05-s03",
+      "titre": "Lier, hériter, bloquer, forcer",
+      "contenu": "Une GPO n'agit qu'une fois **liée** à un **conteneur** : un **site**, le **domaine** ou une **unité d'organisation**. On ne lie **jamais une GPO à un groupe** : un groupe n'est pas un conteneur (on le filtre, voir plus loin).\n\n```powershell\nNew-GPLink -Name \"Verrouillage ecran 10 min\" -Target \"OU=Postes,DC=trioconduite,DC=lan\" -LinkEnabled Yes\n```\n\nL'ordre d'application suit **LSDOU** : **L**ocale, puis **S**ite, puis **D**omaine, puis **O**U (de la plus haute à la plus basse). En cas de conflit sur un même réglage, **la dernière appliquée l'emporte** : donc l'OU la plus proche de l'objet.\n\nLes GPO **descendent** vers les sous-OU : c'est l'**héritage**. Deux mécanismes le modifient :\n\n- **Blocage de l'héritage**, posé sur une OU : elle ne reçoit plus les GPO des niveaux supérieurs ;\n- **Application forcée** (Enforced), posée sur une liaison : la GPO s'impose **malgré** les blocages et passe devant les GPO plus basses.\n\n```powershell\nSet-GPInheritance -Target \"OU=Direction,DC=trioconduite,DC=lan\" -IsBlocked Yes\nSet-GPLink -Name \"Securite commune\" -Target \"DC=trioconduite,DC=lan\" -Enforced Yes\n```\n\n**Piège** : lier une GPO utilisateur à une OU qui ne contient que des ordinateurs ne fait rien : les paramètres utilisateur suivent **l'emplacement du compte utilisateur** dans l'annuaire, pas celui de l'ordinateur sur lequel il se connecte.",
+      "notions": [
+        "Liaison à un site, un domaine ou une OU",
+        "Héritage",
+        "Blocage",
+        "Application forcée"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t1-s05-s04",
+      "titre": "Filtrer, actualiser, vérifier",
+      "contenu": "Le **filtrage de sécurité** restreint une GPO liée à des **groupes** : seuls les objets qui ont l'autorisation **Appliquer la stratégie de groupe** la reçoivent. Par défaut, c'est « Utilisateurs authentifiés ». Pour cibler `GG_Moniteurs` :\n\n```powershell\nSet-GPPermission -Name \"Verrouillage ecran 10 min\" -TargetName \"GG_Moniteurs\" -TargetType Group -PermissionLevel GpoApply\nSet-GPPermission -Name \"Verrouillage ecran 10 min\" -TargetName \"Utilisateurs authentifiés\" -TargetType Group -PermissionLevel GpoRead\n```\n\nOn remplace **Appliquer** par **Lecture** pour les utilisateurs authentifiés : les comptes doivent toujours pouvoir **lire** la GPO pour qu'elle soit évaluée.\n\n**Actualisation.** Les postes relisent les GPO au démarrage et à la connexion, puis toutes les **90 minutes environ** (décalage aléatoire jusqu'à 30 minutes). Pour forcer :\n\n```powershell\ngpupdate /force\nInvoke-GPUpdate -Computer \"PC-ACCUEIL01\" -Force      # à distance depuis le serveur\n```\n\nCertaines GPO (logiciels, lecteurs) demandent un redémarrage ou une reconnexion.\n\n**Vérification.** Deux outils : `gpresult` (côté client) et la **modélisation** (côté serveur, « Et si... »).\n\n```powershell\ngpresult /r /scope user          # résumé des GPO utilisateur appliquées\ngpresult /h C:\\Temp\\rapport.html # rapport détaillé\nGet-GPResultantSetOfPolicy -ReportType Html -Path C:\\Temp\\rsop.html\n```\n\nLe **jeu de stratégies résultant** (RSoP) est ce qui s'applique réellement après héritage, blocage, forçage et filtrage. La **modélisation de stratégie de groupe** simule l'effet d'un déplacement de compte, sans le faire.",
+      "notions": [
+        "Filtrage de sécurité",
+        "Ordre d'application",
+        "gpupdate",
+        "gpresult",
+        "Jeu de stratégies résultant"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-22-t1-s05-c001",
+      "section": "libre-sisr-22-t1-s05-s01",
+      "type": "qcm",
+      "question": "Laquelle de ces notions contient des réglages appliqués automatiquement aux postes ?",
+      "choix": [
+        "Groupe de sécurité",
+        "Groupe de travail",
+        "Stratégie de groupe (GPO)",
+        "Unité d'organisation"
+      ],
+      "bonneReponse": 2,
+      "explication": "La GPO est l'objet qui porte les réglages. Le groupe de sécurité contient des comptes, l'OU est un conteneur, le groupe de travail est un mode sans domaine.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t1-s05-c002",
+      "section": "libre-sisr-22-t1-s05-s01",
+      "type": "question",
+      "recto": "Un poste en groupe de travail (hors domaine) reçoit-il les GPO du domaine ?",
+      "verso": "Non : les GPO du domaine ne s'appliquent qu'aux ordinateurs et aux utilisateurs membres du domaine.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t1-s05-c003",
+      "section": "libre-sisr-22-t1-s05-s02",
+      "type": "qcm",
+      "question": "À quel moment la partie « configuration utilisateur » d'une GPO s'applique-t-elle ?",
+      "choix": [
+        "Au démarrage du poste",
+        "À l'ouverture de session de l'utilisateur",
+        "Uniquement à l'arrêt du poste",
+        "Toutes les heures, seulement"
+      ],
+      "bonneReponse": 1,
+      "explication": "La partie utilisateur s'applique à l'ouverture de session (et se rafraîchit ensuite périodiquement) ; la partie ordinateur s'applique au démarrage.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t1-s05-c004",
+      "section": "libre-sisr-22-t1-s05-s02",
+      "type": "question",
+      "recto": "Dans une GPO, en quoi une stratégie se distingue-t-elle d'une préférence ?",
+      "verso": "Une stratégie est imposée à l'utilisateur et supprimée quand la GPO cesse de s'appliquer ; une préférence est un réglage par défaut modifiable, qui permet aussi du ciblage.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t1-s05-c005",
+      "section": "libre-sisr-22-t1-s05-s03",
+      "type": "qcm",
+      "question": "Une GPO « utilisateur » est liée à l'OU `Ordinateurs-Hall`, qui ne contient que des postes. Que se passe-t-il ?",
+      "choix": [
+        "La GPO s'applique à tous les utilisateurs qui s'y connectent",
+        "Elle ne s'applique pas : les comptes utilisateurs ne sont pas dans cette OU",
+        "Elle s'applique seulement à l'administrateur",
+        "Elle s'applique au prochain démarrage du poste"
+      ],
+      "bonneReponse": 1,
+      "explication": "Les paramètres utilisateur suivent l'OU du compte utilisateur, pas celle du poste. Il faudrait lier la GPO à l'OU des comptes (ou activer le traitement en boucle).",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t1-s05-c006",
+      "section": "libre-sisr-22-t1-s05-s03",
+      "type": "exercice",
+      "enonce": "Domaine `trioconduite.lan`. OU `Moniteurs` (comptes) et `Secretariat` (comptes), toutes deux sous l'OU `Siege`. Une GPO « Fond d'ecran commun » doit toucher les deux services, pas l'OU `Direction` qui est aussi sous `Siege`. Où la lier, et que faire si Direction hérite quand même ?",
+      "etapes": [
+        "Lier la GPO à l'OU `Siege` toucherait aussi Direction par héritage.",
+        "Choix précis : lier la GPO directement à `Moniteurs` et à `Secretariat` (deux liaisons).",
+        "Autre option : lier à `Siege` et poser le **blocage d'héritage** sur `Direction`, en vérifiant qu'aucune GPO utile n'est alors perdue."
+      ],
+      "reponse": "Deux liaisons (Moniteurs, Secretariat) ; sinon liaison sur Siege et blocage d'héritage sur Direction.",
+      "difficulte": 3
+    },
+    {
+      "id": "libre-sisr-22-t1-s05-c007",
+      "section": "libre-sisr-22-t1-s05-s04",
+      "type": "qcm",
+      "question": "Tu veux qu'une GPO ne s'applique qu'aux membres de GG_Moniteurs. Que fais-tu ?",
+      "choix": [
+        "Tu la lies au groupe GG_Moniteurs",
+        "Tu la lies à l'OU qui contient les comptes et tu filtres par le groupe",
+        "Tu ajoutes les moniteurs à la GPO",
+        "Tu bloques l'héritage sur le domaine"
+      ],
+      "bonneReponse": 1,
+      "explication": "On ne lie pas une GPO à un groupe : on la lie à un conteneur (OU) et on restreint son application par le filtrage de sécurité.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t1-s05-c008",
+      "section": "libre-sisr-22-t1-s05-s04",
+      "type": "question",
+      "recto": "Quelle commande force l'actualisation immédiate des GPO sur un poste ?",
+      "verso": "`gpupdate /force` (ou `Invoke-GPUpdate -Force` depuis le serveur, pour un poste distant).",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t1-s05-c009",
+      "section": "libre-sisr-22-t1-s05-s04",
+      "type": "question",
+      "recto": "Quel outil montre, côté client, les GPO qui s'appliquent réellement à un utilisateur ?",
+      "verso": "`gpresult` : `gpresult /r /scope user` en résumé, ou `gpresult /h rapport.html` pour un rapport détaillé (jeu de stratégies résultant).",
+      "difficulte": 2
+    }
+  ]
+}

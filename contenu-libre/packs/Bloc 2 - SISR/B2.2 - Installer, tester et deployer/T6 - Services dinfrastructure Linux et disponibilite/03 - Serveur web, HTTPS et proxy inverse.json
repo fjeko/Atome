@@ -1,0 +1,180 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-22-t6-s03",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.2 – Installer, tester et déployer une solution d'infrastructure réseau › Thème 6 – Services d'infrastructure Linux et disponibilité",
+  "sequence": null,
+  "seance": "Serveur web, HTTPS et proxy inverse",
+  "ordre": 3,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu configures un serveur web Apache ou Nginx avec des hôtes virtuels, tu sécurises le site avec un certificat TLS (public automatisé ou interne), et tu distingues proxy inverse et proxy direct.",
+  "notions": [
+    "HTTP et HTTPS, ports",
+    "Serveurs web courants",
+    "Hôtes virtuels",
+    "Certificat TLS",
+    "Autorité de certification publique automatisée ou interne",
+    "Proxy inverse",
+    "Proxy direct"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-22-t6-s03-s01",
+      "titre": "HTTP, HTTPS, ports et serveurs courants",
+      "contenu": "Un **serveur web** répond aux requêtes **HTTP** des navigateurs. Deux ports à connaître :\n\n| Protocole | Port TCP par défaut | Contenu |\n| --- | --- | --- |\n| HTTP | 80 | En clair, lisible par quiconque écoute le réseau |\n| HTTPS | 443 | HTTP **chiffré** par TLS, avec vérification de l'identité du serveur |\n\nAujourd'hui, un site public ou une application interne doit être servi en **HTTPS**.\n\nDeux serveurs dominent sous Linux :\n\n- **Apache HTTP Server** (paquet `apache2` sous Debian) : fichiers de configuration modulaires, sites décrits dans `/etc/apache2/sites-available/`, activés par `a2ensite` ;\n- **Nginx** (paquet `nginx`) : plus léger, très utilisé comme serveur de fichiers statiques et comme proxy inverse, sites dans `/etc/nginx/sites-available/`.\n\n```bash\nsudo apt install nginx\nsudo systemctl enable --now nginx\nsudo ss -tlnp | grep -E ':80|:443'\ncurl -I http://localhost\n```\n\n`ss -tlnp` montre quels processus écoutent sur quels ports ; `curl -I` affiche seulement l'en-tête de réponse (code `200 OK`, serveur, etc.). Si le site est inaccessible depuis un autre poste, pense au **pare-feu** (ports 80 et 443 à ouvrir) avant de soupçonner le serveur web.\n\nLes fichiers du site sont par convention dans `/var/www/`. Le serveur web doit pouvoir les **lire** : un code `403 Forbidden` signale souvent un problème de droits.",
+      "notions": [
+        "HTTP et HTTPS, ports",
+        "Serveurs web courants"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t6-s03-s02",
+      "titre": "Les hôtes virtuels",
+      "contenu": "Un seul serveur peut héberger **plusieurs sites** avec une seule adresse IP : c'est le principe des **hôtes virtuels** (virtual hosts, appelés `server blocks` chez Nginx). Le navigateur envoie dans sa requête le nom du site demandé (en-tête `Host`) ; le serveur choisit alors la bonne configuration.\n\nContexte fictif : le **festival Écho des Collines** héberge sur le même serveur `billetterie.echo-collines.test` et `programme.echo-collines.test`.\n\nConfiguration **Apache** :\n\n```text\n# /etc/apache2/sites-available/billetterie.conf\n<VirtualHost *:80>\n    ServerName billetterie.echo-collines.test\n    DocumentRoot /var/www/billetterie\n    ErrorLog ${APACHE_LOG_DIR}/billetterie-error.log\n    CustomLog ${APACHE_LOG_DIR}/billetterie-access.log combined\n</VirtualHost>\n```\n\n```bash\nsudo a2ensite billetterie\nsudo apache2ctl configtest\nsudo systemctl reload apache2\n```\n\nConfiguration **Nginx** équivalente :\n\n```text\n# /etc/nginx/sites-available/programme\nserver {\n    listen 80;\n    server_name programme.echo-collines.test;\n    root /var/www/programme;\n    index index.html;\n}\n```\n\n```bash\nsudo ln -s /etc/nginx/sites-available/programme /etc/nginx/sites-enabled/\nsudo nginx -t\nsudo systemctl reload nginx\n```\n\nPour que les deux noms fonctionnent, il faut que le **DNS** (ou le fichier hosts du poste de test) renvoie vers la même adresse IP. Si le nom demandé ne correspond à aucun hôte virtuel, le serveur sert le **site par défaut**, le premier déclaré : cela explique pourquoi on voit parfois « le mauvais site ». `apache2ctl configtest` et `nginx -t` vérifient la syntaxe avant de recharger.",
+      "notions": [
+        "Hôtes virtuels"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t6-s03-s03",
+      "titre": "Certificat TLS : autorité publique automatisée ou autorité interne",
+      "contenu": "Pour faire du HTTPS, le serveur a besoin d'une **clé privée** et d'un **certificat** : celui-ci lie le nom du site à une clé publique et il est **signé par une autorité de certification** (AC). Le navigateur accepte le certificat s'il fait confiance à l'AC qui l'a signé et si le nom correspond.\n\nDeux situations :\n\n1. **Site public** (accessible sur Internet) : on utilise une AC publique reconnue par tous les navigateurs. Le protocole **ACME** permet d'obtenir et de **renouveler automatiquement** des certificats gratuits (ex. Let's Encrypt, avec le client `certbot`). Le certificat est valable peu de temps (environ 90 jours) et un renouvellement automatique est donc indispensable. L'AC vérifie que tu contrôles bien le nom de domaine.\n2. **Site interne** (nom en `.lan` ou `.test`, jamais joignable depuis Internet) : une AC publique ne signe pas ces noms. On crée une **AC interne** (avec openssl, ou une autorité d'entreprise) et on installe son certificat racine sur tous les postes, via GPO ou outil de déploiement.\n\nExemple sur un serveur public du festival :\n\n```bash\nsudo apt install certbot python3-certbot-nginx\nsudo certbot --nginx -d billetterie.echo-festival.example\nsudo certbot renew --dry-run\n```\n\nEt la configuration Nginx qui en résulte :\n\n```text\nserver {\n    listen 443 ssl;\n    server_name billetterie.echo-festival.example;\n    ssl_certificate     /etc/letsencrypt/live/billetterie.echo-festival.example/fullchain.pem;\n    ssl_certificate_key /etc/letsencrypt/live/billetterie.echo-festival.example/privkey.pem;\n    root /var/www/billetterie;\n}\n\nserver {\n    listen 80;\n    server_name billetterie.echo-festival.example;\n    return 301 https://$host$request_uri;\n}\n```\n\nLe second bloc **redirige** tout le trafic HTTP vers HTTPS. **Pièges** : un certificat **expiré** ou dont le nom ne correspond pas déclenche une alerte dans le navigateur ; la **clé privée** ne doit jamais être diffusée ni lisible par tout le monde.",
+      "notions": [
+        "Certificat TLS",
+        "Autorité de certification publique automatisée ou interne"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t6-s03-s04",
+      "titre": "Proxy inverse et proxy direct",
+      "contenu": "Un **proxy** est un intermédiaire : il reçoit la requête, la transmet, puis renvoie la réponse. Selon le côté qu'il protège, on distingue deux types.\n\n| | Proxy direct (forward) | Proxy inverse (reverse) |\n| --- | --- | --- |\n| Placé devant | Les **clients** | Les **serveurs** |\n| Qui le configure | Les postes utilisateurs (ou une règle réseau) vont « vers Internet » en passant par lui | Les visiteurs ne savent pas qu'il existe |\n| Rôles typiques | Filtrer les sites, mettre en cache, journaliser les accès, authentifier | Terminer le HTTPS, répartir la charge, masquer les serveurs, mettre en cache |\n| Exemple de logiciel | Squid | Nginx, HAProxy, Apache (mod_proxy) |\n\nExemple de proxy inverse : le réseau de jardineries expose un seul nom, `www.jardin-vallon.example`. Nginx reçoit les requêtes en HTTPS et les transmet à deux applications internes.\n\n```text\nserver {\n    listen 443 ssl;\n    server_name www.jardin-vallon.example;\n    ssl_certificate     /etc/ssl/jardin/fullchain.pem;\n    ssl_certificate_key /etc/ssl/jardin/privkey.pem;\n\n    location / {\n        proxy_pass http://10.50.0.11:8080;\n        proxy_set_header Host $host;\n        proxy_set_header X-Forwarded-For $remote_addr;\n    }\n\n    location /boutique/ {\n        proxy_pass http://10.50.0.12:8080/;\n    }\n}\n```\n\nAvantages : un seul certificat à gérer, les serveurs d'application ne sont pas exposés directement, on peut en ajouter d'autres derrière. `X-Forwarded-For` transmet l'adresse du visiteur d'origine : sans lui, l'application ne verrait que l'adresse du proxy.\n\nDans une école, le proxy **direct** servirait à autoriser ou bloquer des sites pour les élèves et à garder une trace des accès.",
+      "notions": [
+        "Proxy inverse",
+        "Proxy direct"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-22-t6-s03-c001",
+      "section": "libre-sisr-22-t6-s03-s01",
+      "type": "question",
+      "recto": "Quels sont les ports TCP par défaut de HTTP et de HTTPS ?",
+      "verso": "HTTP : 80. HTTPS : 443.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t6-s03-c002",
+      "section": "libre-sisr-22-t6-s03-s01",
+      "type": "qcm",
+      "question": "Un site fonctionne en local (curl http://localhost) mais pas depuis un autre poste du réseau. Quelle cause vérifier en premier ?",
+      "choix": [
+        "Le numéro de série du DNS",
+        "Le pare-feu du serveur (ports 80/443 ouverts ?)",
+        "La version d'Apache",
+        "La date du certificat TLS"
+      ],
+      "bonneReponse": 1,
+      "explication": "Si le service répond en local, il tourne. Un pare-feu qui bloque les ports 80 ou 443 est la première piste pour un accès distant impossible.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t6-s03-c003",
+      "section": "libre-sisr-22-t6-s03-s02",
+      "type": "question",
+      "recto": "Comment un serveur web fait-il la différence entre deux sites hébergés sur la même adresse IP ?",
+      "verso": "Grâce au nom de site que le navigateur réclame (en-tête Host) : il le compare à ServerName (Apache) ou server_name (Nginx) pour choisir la configuration.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t6-s03-c004",
+      "section": "libre-sisr-22-t6-s03-s02",
+      "type": "qcm",
+      "question": "Un utilisateur tape un nom qui ne correspond à aucun ServerName déclaré. Que se passe-t-il typiquement ?",
+      "choix": [
+        "Le serveur renvoie une erreur DNS",
+        "Le serveur redémarre",
+        "Il sert le site par défaut (le premier hôte virtuel)",
+        "Il bascule automatiquement en HTTPS"
+      ],
+      "bonneReponse": 2,
+      "explication": "Sans correspondance, le serveur répond avec l'hôte virtuel par défaut, ce qui peut afficher un site inattendu.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t6-s03-c005",
+      "section": "libre-sisr-22-t6-s03-s02",
+      "type": "exercice",
+      "enonce": "Écris un server block Nginx pour le site boutique.jardin-vallon.test (fichiers dans /var/www/boutique, port 80). Donne ensuite les deux commandes pour vérifier la syntaxe puis appliquer sans couper le service.",
+      "etapes": [
+        "Bloc server avec listen 80, server_name boutique.jardin-vallon.test et root /var/www/boutique.",
+        "Vérification de la syntaxe avec nginx -t.",
+        "Application avec systemctl reload nginx."
+      ],
+      "reponse": "```text\nserver {\n    listen 80;\n    server_name boutique.jardin-vallon.test;\n    root /var/www/boutique;\n}\n```\n```bash\nsudo nginx -t\nsudo systemctl reload nginx\n```",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t6-s03-c006",
+      "section": "libre-sisr-22-t6-s03-s03",
+      "type": "question",
+      "recto": "Pourquoi utilise-t-on une autorité de certification interne pour un site en intranet.lan ?",
+      "verso": "Parce qu'une autorité publique ne signe pas les noms internes (.lan, .test) : on crée sa propre AC et on installe son certificat racine sur les postes pour qu'ils lui fassent confiance.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t6-s03-c007",
+      "section": "libre-sisr-22-t6-s03-s03",
+      "type": "qcm",
+      "question": "Que permet le protocole ACME, utilisé par certbot ?",
+      "choix": [
+        "Chiffrer le DNS entre le client et le serveur",
+        "Obtenir et renouveler automatiquement des certificats auprès d'une autorité publique",
+        "Créer une autorité de certification interne",
+        "Remplacer la clé privée du serveur par un mot de passe"
+      ],
+      "bonneReponse": 1,
+      "explication": "ACME automatise la demande et le renouvellement des certificats : l'AC vérifie que tu contrôles le nom de domaine, puis signe le certificat.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t6-s03-c008",
+      "section": "libre-sisr-22-t6-s03-s04",
+      "type": "question",
+      "recto": "Quelle est la différence entre un proxy direct et un proxy inverse ?",
+      "verso": "Le proxy direct se place devant les clients et sort pour eux vers Internet (filtrage, cache). Le proxy inverse se place devant les serveurs et reçoit les requêtes des visiteurs pour les transmettre aux serveurs internes.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t6-s03-c009",
+      "section": "libre-sisr-22-t6-s03-s04",
+      "type": "qcm",
+      "question": "Un seul nom de domaine public doit donner accès à deux applications hébergées sur deux serveurs internes, avec un seul certificat. Quelle solution convient ?",
+      "choix": [
+        "Un proxy direct Squid",
+        "Un proxy inverse (Nginx) qui termine le HTTPS et transmet aux serveurs",
+        "Un second serveur DHCP",
+        "Une zone DNS inverse"
+      ],
+      "bonneReponse": 1,
+      "explication": "Le proxy inverse reçoit les requêtes pour le nom public, gère le certificat et les redirige vers les serveurs internes.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t6-s03-c010",
+      "section": "libre-sisr-22-t6-s03-s04",
+      "type": "exercice",
+      "enonce": "Un proxy inverse Nginx doit transmettre tout ce qui arrive sur www.echo-festival.example vers le serveur d'application 10.60.0.20 (port 3000). Écris le bloc location et explique pourquoi on ajoute proxy_set_header X-Forwarded-For $remote_addr.",
+      "etapes": [
+        "Bloc location / avec proxy_pass vers http://10.60.0.20:3000.",
+        "Ajout du transfert de Host et de X-Forwarded-For.",
+        "Sans cet en-tête, l'application ne voit que l'adresse du proxy dans ses journaux."
+      ],
+      "reponse": "```text\nlocation / {\n    proxy_pass http://10.60.0.20:3000;\n    proxy_set_header Host $host;\n    proxy_set_header X-Forwarded-For $remote_addr;\n}\n```\nL'en-tête X-Forwarded-For permet à l'application de connaître l'adresse réelle du visiteur, sinon toutes les requêtes semblent venir du proxy.",
+      "difficulte": 2
+    }
+  ]
+}

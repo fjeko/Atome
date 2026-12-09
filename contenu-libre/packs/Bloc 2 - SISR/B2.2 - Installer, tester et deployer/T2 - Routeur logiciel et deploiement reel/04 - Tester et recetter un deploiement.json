@@ -1,0 +1,119 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-22-t2-s04",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.2 – Installer, tester et déployer une solution d'infrastructure réseau › Thème 2 – Routeur logiciel et déploiement réel",
+  "sequence": null,
+  "seance": "Tester et recetter un déploiement",
+  "ordre": 4,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu apprends à écrire un plan de recette (connectivité, DHCP, DNS, accès Internet, isolement entre VLAN), à le dérouler, à le consigner dans un procès-verbal et à documenter le réseau.",
+  "notions": [
+    "Plan de tests",
+    "Isolement entre VLAN",
+    "Plan de recette",
+    "Procès-verbal de recette",
+    "Documentation"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-22-t2-s04-s01",
+      "titre": "Pourquoi une recette et que tester",
+      "contenu": "La **recette** est la phase où l'on prouve au client que le réseau livré fait ce qui était demandé. Sans plan de tests écrit, on oublie des cas et on ne peut pas prouver ce qui marchait à la livraison.\n\nPour le laboratoire « Analys-Ouest », on teste au minimum :\n\n| Test | Exemple de commande |\n| --- | --- |\n| Connectivité locale et passerelle | `ping 192.168.10.1` |\n| DHCP | le poste reçoit une adresse dans la plage, `ipconfig /all` |\n| DNS | `nslookup www.exemple.test` |\n| Accès Internet | `ping 203.0.113.1` puis un site |\n| Isolement entre VLAN | un poste invité ne joint pas le VLAN interne |\n\nTest d'isolement : depuis le VLAN invité, un `ping` vers un poste interne doit **échouer**. Un test réussi peut donc être un échec de ping. Chaque test doit avoir un résultat attendu. Test de DNS et test de ping d'adresse IP séparés : si `ping 203.0.113.1` marche mais pas `ping nom`, le problème vient du DNS.",
+      "notions": [
+        "Plan de tests",
+        "Isolement entre VLAN"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t2-s04-s02",
+      "titre": "Rédiger le plan de recette",
+      "contenu": "Un bon plan de recette est un tableau : numéro, objectif, procédure, résultat attendu, résultat obtenu, statut.\n\n| N° | Test | Procédure | Attendu |\n| --- | --- | --- | --- |\n| 1 | DHCP VLAN 10 | Brancher un poste, `ipconfig /all` | Adresse 192.168.10.100 à .199 |\n| 2 | Passerelle | `ping 192.168.10.1` | Réponse |\n| 3 | DNS | `nslookup www.exemple.test` | Adresse renvoyée |\n| 4 | Internet | Ouvrir un site | Page affichée |\n| 5 | Isolement | Du VLAN 30, `ping` d'un poste VLAN 10 | Pas de réponse |\n\nOn teste **depuis chaque VLAN**, et pas seulement depuis un poste. On teste aussi en Wi-Fi si un point d'accès est livré. Chaque test est réalisable par une autre personne en suivant uniquement la procédure.\n\nPiège : écrire « ça marche » comme résultat attendu. Il faut une valeur vérifiable (une adresse, une réponse, une absence de réponse).",
+      "notions": [
+        "Plan de recette"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t2-s04-s03",
+      "titre": "Procès-verbal et documentation",
+      "contenu": "Une fois les tests faits, on les consigne dans un **procès-verbal (PV) de recette** : date, lieu, personnes présentes, tableau des tests avec le résultat obtenu, réserves éventuelles, signatures du client et du prestataire. Le PV prouve que la livraison est conforme, ou liste ce qui reste à corriger (« réserves »).\n\nLa **documentation** remise au client contient :\n\n- le plan d'adressage et la liste des VLAN ;\n- le schéma du réseau ;\n- les sauvegardes des configurations (routeur, commutateurs, point d'accès) ;\n- les comptes d'administration, remis de façon sécurisée ;\n- la procédure de restauration.\n\nSans documentation, le client dépend de toi pour la moindre modification. Les sauvegardes doivent être rangées hors des équipements.",
+      "notions": [
+        "Procès-verbal de recette",
+        "Documentation"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-22-t2-s04-c001",
+      "section": "libre-sisr-22-t2-s04-s01",
+      "type": "qcm",
+      "question": "Depuis un poste du VLAN invités, `ping` vers un serveur du VLAN interne échoue, comme prévu. Le test d'isolement est…",
+      "choix": [
+        "Raté, car un ping doit toujours réussir",
+        "Réussi, car le résultat attendu est un échec",
+        "Sans intérêt",
+        "Réussi seulement si le DNS fonctionne"
+      ],
+      "bonneReponse": 1,
+      "explication": "Pour tester l'isolement, l'échec du ping est le résultat attendu : le test est réussi.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t2-s04-c002",
+      "section": "libre-sisr-22-t2-s04-s01",
+      "type": "question",
+      "recto": "Le `ping 203.0.113.1` fonctionne mais `ping www.exemple.test` échoue. Que conclus-tu ?",
+      "verso": "L'accès IP est bon, mais la résolution de noms ne l'est pas : le problème vient du DNS (option DHCP, serveur DNS ou règle).",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t2-s04-c003",
+      "section": "libre-sisr-22-t2-s04-s02",
+      "type": "exercice",
+      "enonce": "Rédige un plan de recette à 4 tests pour une entreprise ayant un VLAN 10 (interne) et un VLAN 30 (invités), avec Internet et DHCP. Donne pour chacun la procédure et le résultat attendu.",
+      "etapes": [
+        "Test DHCP : brancher un poste dans chaque VLAN ; attendu : une adresse dans la plage du VLAN.",
+        "Test passerelle/Internet : ping de la passerelle puis d'une adresse externe ; attendu : réponses.",
+        "Test DNS : `nslookup` d'un nom ; attendu : adresse renvoyée.",
+        "Test d'isolement : depuis le VLAN 30, ping d'un poste du VLAN 10 ; attendu : pas de réponse."
+      ],
+      "reponse": "Tableau de 4 tests (DHCP, passerelle/Internet, DNS, isolement), chacun avec une procédure et un résultat attendu vérifiable.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t2-s04-c004",
+      "section": "libre-sisr-22-t2-s04-s02",
+      "type": "question",
+      "recto": "Pourquoi chaque test d'un plan de recette doit-il comporter un résultat attendu précis ?",
+      "verso": "Pour pouvoir dire sans ambiguïté si le test est réussi ou non, et le faire refaire par quelqu'un d'autre.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t2-s04-c005",
+      "section": "libre-sisr-22-t2-s04-s03",
+      "type": "question",
+      "recto": "Que contient un procès-verbal de recette ?",
+      "verso": "La date, les participants, les tests avec leurs résultats, les réserves éventuelles et les signatures du client et du prestataire.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t2-s04-c006",
+      "section": "libre-sisr-22-t2-s04-s03",
+      "type": "qcm",
+      "question": "Un test d'isolement VLAN échoue : le poste invité joint un serveur interne. Que fais-tu ?",
+      "choix": [
+        "Tu le notes réussi",
+        "Tu le consignes comme échec, tu corriges la configuration (règles ou VLAN), puis tu refais le test",
+        "Tu supprimes le test du plan",
+        "Tu fais signer le PV sans le mentionner"
+      ],
+      "bonneReponse": 1,
+      "explication": "Un échec doit être consigné, corrigé, puis retesté ; on ne l'efface pas.",
+      "difficulte": 2
+    }
+  ]
+}

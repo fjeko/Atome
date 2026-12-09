@@ -1,0 +1,230 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-22-t4-s04",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.2 – Installer, tester et déployer une solution d'infrastructure réseau › Thème 4 – Administration d'un serveur Linux",
+  "sequence": null,
+  "seance": "Liens, variables d'environnement et PATH",
+  "ordre": 4,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu crées des liens symboliques et physiques, tu manipules les variables d'environnement et PATH de façon persistante, puis tu rends un script exécutable et appelable sans chemin.",
+  "notions": [
+    "Lien symbolique",
+    "Lien physique",
+    "Inode",
+    "Chemin relatif d'un lien symbolique",
+    "Variables d'environnement",
+    "export",
+    "PATH",
+    "Persistance : profil système et .bashrc",
+    "Invite PS1",
+    "Historique",
+    "Script exécutable",
+    "Appel sans chemin",
+    "Shebang"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-22-t4-s04-s01",
+      "titre": "Liens symboliques et liens physiques",
+      "contenu": "Chaque fichier est identifié sur le disque par un **inode** (un numéro). Le nom que tu vois dans un dossier est une entrée qui pointe vers cet inode. `ls -i` affiche ces numéros.\n\n```bash\nln tarifs.txt copie-dure.txt         # lien physique : un deuxième nom pour le même inode\nln -s tarifs.txt raccourci.txt       # lien symbolique : un petit fichier qui contient un chemin\nls -li\n```\n\nExemple de sortie :\n\n```text\n1048601 -rw-r--r-- 2 camille camille 14 déc.  9 10:02 copie-dure.txt\n1048601 -rw-r--r-- 2 camille camille 14 déc.  9 10:02 tarifs.txt\n1048677 lrwxrwxrwx 1 camille camille 10 déc.  9 10:03 raccourci.txt -> tarifs.txt\n```\n\n| Critère | Lien physique | Lien symbolique |\n| --- | --- | --- |\n| Inode | même inode que la cible | inode propre |\n| Si la cible est supprimée | le contenu reste accessible | le lien est **cassé** |\n| Entre deux systèmes de fichiers | impossible | possible |\n| Sur un dossier | impossible | possible |\n\nLe nombre après les droits (ici 2) est le compteur de liens : le contenu n'est effacé que lorsque ce compteur tombe à 0.",
+      "notions": [
+        "Lien symbolique",
+        "Lien physique",
+        "Inode"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t4-s04-s02",
+      "titre": "Le piège du chemin relatif dans un lien symbolique",
+      "contenu": "Dans `ln -s CIBLE LIEN`, le chemin **CIBLE est stocké tel quel** dans le lien. S'il est relatif, il sera interprété **à partir du dossier où se trouve le lien**, et non du dossier où tu as tapé la commande.\n\nExemple : le dossier `/srv/data` contient `rapport.txt`. Tu es dans `/srv` et tu tapes :\n\n```bash\ncd /srv\nmkdir liens\nln -s data/rapport.txt liens/rapport.txt     # ERREUR\n```\n\nLe lien `/srv/liens/rapport.txt` contient le texte `data/rapport.txt`. Quand on l'ouvre, Linux cherche `/srv/liens/data/rapport.txt`, qui n'existe pas : le lien est cassé dès sa création. Deux corrections :\n\n```bash\nln -s /srv/data/rapport.txt liens/rapport.txt    # chemin absolu : sûr, simple\nln -s ../data/rapport.txt liens/rapport.txt      # relatif, pensé depuis /srv/liens\n```\n\nUn lien relatif a l'avantage de rester valable si on déplace tout l'arbre `/srv` ; un lien absolu est plus simple à relire. Dans le doute : chemin absolu, puis vérification avec `ls -l` et `cat`.",
+      "notions": [
+        "Chemin relatif d'un lien symbolique"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t4-s04-s03",
+      "titre": "Variables d'environnement et PATH",
+      "contenu": "Une variable shell se définit sans espace autour du `=` et se lit avec `$` :\n\n```bash\nSALLE=\"studio-3\"\necho \"$SALLE\"            # studio-3\nbash -c 'echo $SALLE'    # affiche une ligne vide : la variable n'est pas exportée\nexport SALLE             # la rend visible des programmes lancés depuis ce shell\nbash -c 'echo $SALLE'    # studio-3\nprintenv SALLE           # affiche la valeur d'une variable exportée\nenv                      # liste les variables d'environnement\n```\n\nUne variable **non exportée** reste locale au shell ; une variable **exportée** est transmise aux processus enfants.\n\n**PATH** est une liste de dossiers, séparés par `:`, que le shell parcourt pour trouver les commandes quand tu tapes un nom sans chemin :\n\n```bash\necho $PATH     # /usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin\n```\n\n**Piège** : écraser PATH au lieu de le compléter.\n\n```bash\nexport PATH=/opt/scripts          # ERREUR : ls, cp, etc. ne sont plus trouvés dans ce shell\nexport PATH=$PATH:/opt/scripts    # CORRECT : on garde l'ancienne valeur et on ajoute un dossier\n```\n\nSi tu as écrasé PATH dans un terminal, ferme-le : le prochain démarrera avec la bonne valeur (tant que tu n'as rien écrit de faux dans un fichier de profil).",
+      "notions": [
+        "Variables d'environnement",
+        "export",
+        "PATH"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t4-s04-s04",
+      "titre": "Persistance, PS1 et historique",
+      "contenu": "Une variable définie dans un terminal disparaît avec lui. Pour la rendre **persistante** :\n\n| Fichier | Portée | Quand il est lu |\n| --- | --- | --- |\n| `~/.bashrc` | un utilisateur | chaque nouveau shell interactif |\n| `~/.profile` | un utilisateur | à l'ouverture de session |\n| `/etc/profile` et `/etc/profile.d/*.sh` | tous les utilisateurs | à l'ouverture de session |\n\nPour un seul utilisateur : ajoute `export PATH=\"$PATH:/opt/scripts-ferme\"` à la fin de `~/.bashrc`, puis `source ~/.bashrc` (ou ouvre un nouveau terminal). Pour **tous** les utilisateurs : crée `/etc/profile.d/scripts-ferme.sh` avec la même ligne ; elle s'applique aux prochaines connexions.\n\n**Invite PS1.** La variable `PS1` définit l'invite de commande :\n\n```bash\nPS1='\\u@\\h:\\w\\$ '     # utilisateur@machine:dossier$\n```\n\n`\\u` = utilisateur, `\\h` = nom de machine, `\\w` = dossier courant. Mise dans `~/.bashrc`, elle devient permanente.\n\n**Historique.** Bash mémorise les commandes dans `~/.bash_history` (écrit à la fermeture du shell).\n\n```bash\nhistory              # liste numérotée\n!!                   # relance la dernière commande\n!42                  # relance la commande n° 42\nsudo !!              # relance la dernière commande avec sudo\n```\n\n`Ctrl+R` lance une recherche incrémentale dans l'historique. La taille se règle avec `HISTSIZE` (en mémoire) et `HISTFILESIZE` (dans le fichier).",
+      "notions": [
+        "Persistance : profil système et .bashrc",
+        "Invite PS1",
+        "Historique"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t4-s04-s05",
+      "titre": "Rendre un script exécutable et l'appeler",
+      "contenu": "Un script shell est un fichier texte dont la première ligne, le **shebang**, indique l'interpréteur :\n\n```bash\n#!/bin/bash\necho \"Sauvegarde des partitions de cours en ligne\"\n```\n\nIl faut ensuite lui donner le droit d'exécution et l'appeler avec un chemin :\n\n```bash\nchmod +x sauvegarde.sh      # ajoute le droit x\n./sauvegarde.sh             # ./ = dans le dossier courant\n```\n\nPourquoi `./` ? Parce que le dossier courant n'est **pas** dans PATH : taper `sauvegarde.sh` seul donne « commande introuvable ». Pour appeler le script par son seul nom depuis n'importe où, deux solutions :\n\n```bash\nsudo cp sauvegarde.sh /usr/local/bin/sauvegarde      # copie dans un dossier déjà présent dans PATH\nsudo ln -s /opt/scripts/sauvegarde.sh /usr/local/bin/sauvegarde   # ou lien symbolique\n```\n\nou ajouter le dossier du script à PATH. Contrôle avec `which sauvegarde` qui affiche le chemin trouvé.",
+      "notions": [
+        "Script exécutable",
+        "Appel sans chemin",
+        "Shebang"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-22-t4-s04-c001",
+      "section": "libre-sisr-22-t4-s04-s01",
+      "type": "question",
+      "recto": "Que partagent deux liens physiques vers un même fichier ?",
+      "verso": "Le même inode, donc le même contenu. Supprimer un des noms n'efface pas les données tant qu'un autre nom existe.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t4-s04-c002",
+      "section": "libre-sisr-22-t4-s04-s01",
+      "type": "qcm",
+      "question": "On supprime le fichier cible. Que devient un lien symbolique qui pointait vers lui ?",
+      "choix": [
+        "il suit automatiquement le fichier",
+        "il devient un lien cassé qui pointe vers un chemin inexistant",
+        "il devient un lien physique",
+        "il copie le contenu avant la suppression"
+      ],
+      "bonneReponse": 1,
+      "explication": "Le lien symbolique ne contient que le chemin de la cible : si elle disparaît, le lien existe encore mais ne mène nulle part.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t4-s04-c003",
+      "section": "libre-sisr-22-t4-s04-s01",
+      "type": "exercice",
+      "enonce": "Dans `/tmp`, on exécute dans l'ordre :\n```bash\necho \"tarif 12 EUR\" > tarifs.txt\nln tarifs.txt copie-dure.txt\nln -s tarifs.txt raccourci.txt\nrm tarifs.txt\ncat copie-dure.txt\ncat raccourci.txt\n```\nPrévois ce que chacune des deux dernières commandes affiche.",
+      "etapes": [
+        "`ln` crée un lien physique : `copie-dure.txt` partage l'inode de `tarifs.txt`",
+        "`ln -s` crée un lien symbolique qui contient le chemin `tarifs.txt`",
+        "`rm tarifs.txt` supprime un nom : l'inode survit grâce au lien physique, mais le lien symbolique pointe vers un nom disparu"
+      ],
+      "reponse": "`cat copie-dure.txt` affiche `tarif 12 EUR` ; `cat raccourci.txt` échoue avec « Aucun fichier ou dossier de ce type » (lien cassé).",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t4-s04-c004",
+      "section": "libre-sisr-22-t4-s04-s02",
+      "type": "question",
+      "recto": "Quand un lien symbolique est créé avec un chemin relatif, par rapport à quel dossier ce chemin est-il interprété à l'ouverture ?",
+      "verso": "Par rapport au dossier qui contient le lien, pas au dossier courant du moment de la création.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t4-s04-c005",
+      "section": "libre-sisr-22-t4-s04-s02",
+      "type": "qcm",
+      "question": "Depuis `/srv`, la commande `ln -s data/rapport.txt liens/rapport.txt` crée un lien cassé. Quelle commande corrigée est valable ?",
+      "choix": [
+        "ln -s data/rapport.txt /srv/liens",
+        "ln -s /srv/data/rapport.txt liens/rapport.txt",
+        "ln data/rapport.txt -s liens/rapport.txt",
+        "ln -s liens/rapport.txt data/rapport.txt"
+      ],
+      "bonneReponse": 1,
+      "explication": "Avec un chemin absolu, la cible ne dépend plus de l'emplacement du lien. L'alternative relative serait `../data/rapport.txt`.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t4-s04-c006",
+      "section": "libre-sisr-22-t4-s04-s03",
+      "type": "question",
+      "recto": "Que fait `export MA_VAR` ?",
+      "verso": "Elle rend la variable visible des processus enfants (programmes lancés depuis ce shell). Sans export, elle reste locale au shell.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t4-s04-c007",
+      "section": "libre-sisr-22-t4-s04-s03",
+      "type": "qcm",
+      "question": "Quelle commande ajoute `/opt/outils` à PATH pour le shell courant sans perdre les dossiers déjà présents ?",
+      "choix": [
+        "export PATH=/opt/outils",
+        "export PATH=/opt/outils;$PATH",
+        "export PATH=$PATH:/opt/outils",
+        "PATH==/opt/outils"
+      ],
+      "bonneReponse": 2,
+      "explication": "`$PATH:/opt/outils` conserve l'ancienne valeur et ajoute le dossier à la fin. Écrire `PATH=/opt/outils` l'écraserait.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t4-s04-c008",
+      "section": "libre-sisr-22-t4-s04-s03",
+      "type": "question",
+      "recto": "Quel caractère sépare les dossiers dans la variable PATH ?",
+      "verso": "Le deux-points `:`.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t4-s04-c009",
+      "section": "libre-sisr-22-t4-s04-s04",
+      "type": "question",
+      "recto": "Dans quel fichier ajouterais-tu une variable pour qu'elle soit définie à chaque nouveau terminal d'un seul utilisateur ?",
+      "verso": "Dans `~/.bashrc` (ou `~/.profile` selon le type de session).",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t4-s04-c010",
+      "section": "libre-sisr-22-t4-s04-s04",
+      "type": "qcm",
+      "question": "Comment ajouter un dossier à PATH pour tous les utilisateurs de façon persistante ?",
+      "choix": [
+        "modifier ~/.bashrc de root",
+        "taper export dans chaque terminal",
+        "créer un fichier `.sh` dans `/etc/profile.d/` contenant l'export de PATH",
+        "modifier /etc/hostname"
+      ],
+      "bonneReponse": 2,
+      "explication": "Les fichiers `*.sh` de `/etc/profile.d/` sont lus par `/etc/profile` à l'ouverture de session de chaque utilisateur.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t4-s04-c011",
+      "section": "libre-sisr-22-t4-s04-s04",
+      "type": "exercice",
+      "enonce": "Un petit hébergeur associatif range ses scripts d'administration dans `/opt/scripts-asso`. Écris la procédure pour que tous les utilisateurs puissent les appeler sans chemin, sans écraser PATH, et le moyen de vérifier la prise en compte.",
+      "etapes": [
+        "Créer le fichier `/etc/profile.d/scripts-asso.sh` avec les droits root",
+        "Y mettre un export qui complète PATH avec `$PATH:` suivi du dossier",
+        "Ouvrir une nouvelle session (ou `source` le fichier) puis afficher PATH"
+      ],
+      "reponse": "```bash\necho 'export PATH=\"$PATH:/opt/scripts-asso\"' | sudo tee /etc/profile.d/scripts-asso.sh\nsource /etc/profile.d/scripts-asso.sh\necho $PATH\n```\nLe dossier doit apparaître en fin de PATH.",
+      "difficulte": 3
+    },
+    {
+      "id": "libre-sisr-22-t4-s04-c012",
+      "section": "libre-sisr-22-t4-s04-s05",
+      "type": "question",
+      "recto": "Pourquoi faut-il écrire `./script.sh` pour lancer un script du dossier courant ?",
+      "verso": "Parce que le dossier courant n'est pas dans PATH : le shell ne le cherche pas. Il faut donner un chemin explicite.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t4-s04-c013",
+      "section": "libre-sisr-22-t4-s04-s05",
+      "type": "qcm",
+      "question": "Quelle commande rend un script exécutable ?",
+      "choix": [
+        "chown +x script.sh",
+        "chmod +x script.sh",
+        "export script.sh",
+        "ln -x script.sh"
+      ],
+      "bonneReponse": 1,
+      "explication": "`chmod +x` ajoute le droit d'exécution au fichier.",
+      "difficulte": 2
+    }
+  ]
+}

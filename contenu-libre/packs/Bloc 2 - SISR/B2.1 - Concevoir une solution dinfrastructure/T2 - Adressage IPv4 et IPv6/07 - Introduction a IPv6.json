@@ -1,0 +1,217 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-21-t2-s07",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.1 – Concevoir une solution d'infrastructure réseau › Thème 2 – Adressage IPv4 et IPv6",
+  "sequence": null,
+  "seance": "Introduction à IPv6",
+  "ordre": 7,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu découvres IPv6 : pourquoi il remplace IPv4, l'adresse sur 128 bits et ses règles d'abréviation, le préfixe et l'identifiant d'interface, les types d'adresses, l'autoconfiguration, la configuration d'un routeur et la double pile.",
+  "notions": [
+    "Limites d'IPv4",
+    "Adresse IPv6 sur 128 bits",
+    "Abréviation IPv6",
+    "Double deux-points",
+    "Préfixe réseau",
+    "Identifiant d'interface",
+    "Types d'adresses IPv6",
+    "Autoconfiguration",
+    "Protocole de découverte du voisinage",
+    "Configuration statique IPv6",
+    "Double pile"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-21-t2-s07-s01",
+      "titre": "Pourquoi IPv6 et à quoi ressemble une adresse",
+      "contenu": "IPv4 offre environ 4,3 milliards d'adresses ($2^{32}$) : c'est insuffisant avec la multiplication des appareils. On a repoussé la pénurie avec le NAT et les adresses privées, mais ces rustines compliquent le réseau et cassent la communication de bout en bout.\n\n**IPv6** utilise **128 bits** : environ $3{,}4 \\times 10^{38}$ adresses ($2^{128}$), de quoi donner une adresse unique à chaque appareil. Autres apports : en-tête simplifiée, autoconfiguration, plus de diffusion (remplacée par la multidiffusion), plus d'ARP (remplacé par un protocole de découverte du voisinage).\n\nUne adresse IPv6 s'écrit en **hexadécimal**, en **8 groupes de 16 bits** (4 chiffres hexadécimaux) séparés par des deux-points :\n\n```text\n2001:0db8:acad:0001:0000:0000:0000:0001\n```\n\nChiffres hexadécimaux : 0 à 9 puis a à f (insensible à la casse). Un groupe = 16 bits = 4 chiffres. Le préfixe `2001:0db8::/32` est réservé à la **documentation** : on l'utilise pour les exemples, comme 203.0.113.0/24 en IPv4.",
+      "notions": [
+        "Limites d'IPv4",
+        "Adresse IPv6 sur 128 bits"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t2-s07-s02",
+      "titre": "Règles d'abréviation d'une adresse IPv6",
+      "contenu": "Deux règles permettent de raccourcir une adresse, sans en changer la valeur :\n\n1. **Supprimer les zéros initiaux** de chaque groupe : `0db8` devient `db8`, `0001` devient `1`, `0000` devient `0`.\n2. **Remplacer une suite de groupes à zéro consécutifs par `::`**, **une seule fois** dans l'adresse.\n\nPrécisions et pièges :\n\n- On ne supprime que les zéros **initiaux** (de gauche). `0100` devient `100`, pas `1` : `2001:db8:100::` n'est pas `2001:db8:1::`. Un groupe `1000` ne change pas.\n- Le `::` ne peut apparaître **qu'une fois**, sinon on ne saurait plus combien de zéros chaque `::` représente.\n- Si deux suites de zéros existent, on abrège **la plus longue** (en cas d'égalité, la première).\n- On n'utilise pas `::` pour un seul groupe à zéro isolé (écrire `0`).\n\nExemples :\n\n```text\n2001:0db8:0000:0000:0000:0000:0000:0001   ->  2001:db8::1\n2001:0db8:00a0:0000:0000:0042:0000:0001   ->  2001:db8:a0::42:0:1\nfd00:0000:0000:0001:0000:0000:0000:0005   ->  fd00:0:0:1::5\n```\n\nDans le deuxième exemple, la suite de deux groupes à zéro est la plus longue, elle est remplacée par `::`, le dernier groupe à zéro seul devient `0`.\n\nPour **développer** `2001:db8:10::5` : on compte les groupes écrits (4 : 2001, db8, 10, 5), il en manque 8 - 4 = 4, que `::` remplace par `0000`, et on complète les zéros initiaux :\n`2001:0db8:0010:0000:0000:0000:0000:0005`.",
+      "notions": [
+        "Abréviation IPv6",
+        "Double deux-points"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t2-s07-s03",
+      "titre": "Préfixe, identifiant d'interface et types d'adresses",
+      "contenu": "Une adresse IPv6 comporte un **préfixe** (partie réseau) et un **identifiant d'interface** (partie hôte). Elle se note comme en CIDR : `2001:db8:acad:1::/64`. En pratique, un réseau local est presque toujours un **/64** : les 64 premiers bits (4 premiers groupes) identifient le sous-réseau, les 64 derniers l'interface.\n\nUn site reçoit souvent un **/48** : il reste 64 - 48 = 16 bits pour numéroter les sous-réseaux, soit $2^{16} = 65\\,536$ réseaux /64. Exemple : `2001:db8:acad::/48` donne `2001:db8:acad:1::/64`, `2001:db8:acad:2::/64`, etc. En IPv6, on ne s'occupe plus de calculer des masques en binaire : on incrémente un groupe.\n\nTypes d'adresses :\n\n| Type | Préfixe | Rôle |\n| --- | --- | --- |\n| Globale unicast | 2000::/3 (commence par 2 ou 3) | routable sur Internet |\n| Lien local | fe80::/10 | communication sur le lien seulement, jamais routée |\n| Locale unique | fc00::/7 (en pratique fd00::/8) | équivalent des adresses privées |\n| Multidiffusion | ff00::/8 | un vers plusieurs (ex. ff02::1 = tous les nœuds du lien) |\n| Boucle locale | ::1/128 | la machine elle-même |\n| Non spécifiée | ::/128 | adresse « inconnue » (au démarrage) |\n\nChaque interface IPv6 possède **toujours** une adresse **lien local** (`fe80::...`), même si elle a aussi une globale. Elle sert au voisinage et aux protocoles de routage ; la passerelle par défaut est d'ailleurs souvent l'adresse lien local du routeur.",
+      "notions": [
+        "Préfixe réseau",
+        "Identifiant d'interface",
+        "Types d'adresses IPv6"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t2-s07-s04",
+      "titre": "Autoconfiguration IPv6 et protocole de voisinage",
+      "contenu": "IPv6 sait **s'autoconfigurer**. Une machine peut former seule une adresse :\n\n1. Elle crée d'abord son adresse **lien local** (`fe80::` + identifiant d'interface).\n2. Elle envoie un message de **sollicitation de routeur** (multidiffusion `ff02::2`, « tous les routeurs »).\n3. Le routeur répond par une **annonce de routeur** qui contient le préfixe du réseau (par exemple `2001:db8:acad:1::/64`).\n4. La machine construit son adresse globale : préfixe + identifiant d'interface. C'est la **SLAAC** (autoconfiguration d'adresse sans état). L'identifiant est dérivé de l'adresse MAC (EUI-64) ou tiré au hasard pour la vie privée.\n\nOn peut aussi utiliser **DHCPv6** pour distribuer adresse et options (par exemple le DNS), ou configurer à la main (adresses statiques pour serveurs et routeurs).\n\nIPv6 n'utilise plus ARP : c'est le protocole de **découverte du voisinage** (NDP, ICMPv6) qui retrouve la MAC d'un voisin, avec des messages de sollicitation et d'annonce de voisin envoyés en multidiffusion. La diffusion n'existe plus en IPv6.\n\nCôté diagnostic : `ping -6` sous Windows, `ping -6` ou `ping6` sous Linux ; `ip -6 addr` pour lister les adresses IPv6.",
+      "notions": [
+        "Autoconfiguration",
+        "Protocole de découverte du voisinage"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t2-s07-s05",
+      "titre": "Configurer un routeur en IPv6 et la double pile",
+      "contenu": "Sur un routeur Cisco, la configuration statique d'une interface se fait ainsi (activation du routage IPv6 incluse) :\n\n```text\nRouter(config)# ipv6 unicast-routing\nRouter(config)# interface GigabitEthernet0/0\nRouter(config-if)# ipv6 address 2001:db8:acad:1::1/64\nRouter(config-if)# ipv6 address fe80::1 link-local\nRouter(config-if)# no shutdown\n```\n\n- `ipv6 unicast-routing` : indispensable pour que le routeur **transmette** les paquets IPv6 (et envoie les annonces de routeur).\n- `ipv6 address ...::1/64` : adresse globale avec son préfixe.\n- `fe80::1 link-local` : fixe une adresse lien local facile à mémoriser (facultatif : sinon elle est générée).\n\nVérification :\n\n```text\nRouter# show ipv6 interface brief\n```\n\nPendant la transition, on utilise la **double pile** (dual stack) : chaque interface porte **à la fois** une adresse IPv4 et une adresse IPv6. L'hôte choisit la version selon ce qui est disponible. Les deux piles sont indépendantes : un routeur en double pile a une table de routage IPv4 et une table IPv6, et chaque version doit être configurée et testée séparément (`ping` puis `ping -6`).\n\nIl existe d'autres techniques de coexistence (tunnels, traduction), mais la double pile reste la plus simple et la plus répandue.",
+      "notions": [
+        "Configuration statique IPv6",
+        "Double pile"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-21-t2-s07-c001",
+      "section": "libre-sisr-21-t2-s07-s01",
+      "type": "question",
+      "recto": "Combien de bits comporte une adresse IPv6 et sous quelle forme s'écrit-elle ?",
+      "verso": "128 bits, écrits en 8 groupes de 4 chiffres hexadécimaux (16 bits chacun), séparés par des deux-points.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t2-s07-c002",
+      "section": "libre-sisr-21-t2-s07-s01",
+      "type": "qcm",
+      "question": "Pourquoi IPv6 remplace-t-il progressivement IPv4 ?",
+      "choix": [
+        "Parce qu'il utilise des adresses MAC plus longues",
+        "Parce que l'espace d'adressage IPv4 (32 bits) est trop petit",
+        "Parce qu'il supprime la notion de réseau",
+        "Parce qu'il n'utilise plus de routeurs"
+      ],
+      "bonneReponse": 1,
+      "explication": "IPv4 propose environ 4,3 milliards d'adresses seulement ; IPv6 en offre $2^{128}$.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t2-s07-c003",
+      "section": "libre-sisr-21-t2-s07-s02",
+      "type": "exercice",
+      "enonce": "Abrège au maximum : 2001:0db8:00a0:0000:0000:0042:0000:0001, puis développe complètement : 2001:db8:10::5.",
+      "etapes": [
+        "Zéros initiaux supprimés : 2001:db8:a0:0:0:42:0:1.",
+        "Suites de zéros : deux groupes consécutifs (positions 4 et 5) et un seul groupe (position 7). On remplace la plus longue par ::, soit 2001:db8:a0::42:0:1.",
+        "Développement : 2001:db8:10::5 contient 4 groupes écrits (2001, db8, 10, 5), donc :: représente 8 - 4 = 4 groupes à zéro.",
+        "On complète chaque groupe à 4 chiffres : 2001:0db8:0010:0000:0000:0000:0000:0005."
+      ],
+      "reponse": "Abrégée : 2001:db8:a0::42:0:1. Développée : 2001:0db8:0010:0000:0000:0000:0000:0005.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t2-s07-c004",
+      "section": "libre-sisr-21-t2-s07-s02",
+      "type": "qcm",
+      "question": "Laquelle de ces écritures est une abréviation valide de 2001:0db8:0100:0000:0000:0000:0000:0001 ?",
+      "choix": [
+        "2001:db8:1::1",
+        "2001:db8::100::1",
+        "2001:db8:100::1",
+        "2001:db8:100:0:0:1"
+      ],
+      "bonneReponse": 2,
+      "explication": "On supprime les zéros initiaux (0100 devient 100, pas 1) et la suite de quatre groupes à zéro devient ::. Le :: ne peut apparaître qu'une fois, et la dernière réponse n'a que 6 groupes.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t2-s07-c005",
+      "section": "libre-sisr-21-t2-s07-s03",
+      "type": "qcm",
+      "question": "Quel est le type de l'adresse fe80::2a:5eff:fe10:1 ?",
+      "choix": [
+        "Globale unicast",
+        "Locale unique",
+        "Lien local",
+        "Multidiffusion"
+      ],
+      "bonneReponse": 2,
+      "explication": "Le préfixe fe80::/10 désigne une adresse lien local, valable uniquement sur le segment réseau, non routée.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t2-s07-c006",
+      "section": "libre-sisr-21-t2-s07-s03",
+      "type": "exercice",
+      "enonce": "Dans le plan du centre de loisirs fictif, le site reçoit 2001:db8:acad::/48. Combien de sous-réseaux /64 peut-on créer ? Donne les trois premiers sous-réseaux numérotés à partir de 1 et indique de quelle partie de l'adresse vient l'identifiant d'interface.",
+      "etapes": [
+        "64 - 48 = 16 bits disponibles pour les sous-réseaux, donc 2^16 = 65 536 sous-réseaux /64.",
+        "On incrémente le 4e groupe : 2001:db8:acad:1::/64, 2001:db8:acad:2::/64 et 2001:db8:acad:3::/64.",
+        "Les 64 premiers bits (les 4 groupes) forment le préfixe ; l'identifiant d'interface correspond aux 64 derniers bits (les 4 groupes de droite)."
+      ],
+      "reponse": "65 536 sous-réseaux /64 ; les trois premiers : 2001:db8:acad:1::/64, :2::/64 et :3::/64. L'identifiant d'interface occupe les 64 derniers bits.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t2-s07-c007",
+      "section": "libre-sisr-21-t2-s07-s03",
+      "type": "question",
+      "recto": "Quels sont les préfixes d'une adresse lien local, d'une adresse locale unique et de la multidiffusion IPv6 ?",
+      "verso": "Lien local : fe80::/10. Locale unique : fc00::/7 (en pratique fd00::/8). Multidiffusion : ff00::/8.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t2-s07-c008",
+      "section": "libre-sisr-21-t2-s07-s04",
+      "type": "qcm",
+      "question": "Par quel mécanisme IPv6 remplace-t-il le rôle d'ARP d'IPv4 ?",
+      "choix": [
+        "Le DNS",
+        "La diffusion broadcast",
+        "La découverte du voisinage (NDP), basée sur ICMPv6",
+        "Le DHCP"
+      ],
+      "bonneReponse": 2,
+      "explication": "IPv6 n'a plus d'ARP ni de diffusion : NDP (ICMPv6) associe adresses IPv6 et adresses MAC, en multidiffusion.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t2-s07-c009",
+      "section": "libre-sisr-21-t2-s07-s04",
+      "type": "question",
+      "recto": "Décris en une phrase comment une machine obtient son adresse globale par SLAAC.",
+      "verso": "Elle forme son adresse lien local, reçoit du routeur une annonce contenant le préfixe, puis combine ce préfixe avec son identifiant d'interface (64 bits).",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t2-s07-c010",
+      "section": "libre-sisr-21-t2-s07-s05",
+      "type": "exercice",
+      "enonce": "Écris les commandes Cisco IOS pour configurer l'interface GigabitEthernet0/1 d'un routeur avec l'adresse 2001:db8:acad:2::1/64, activer le routage IPv6 sur le routeur, puis donne la commande qui vérifie le résultat.",
+      "etapes": [
+        "Activer le routage IPv6 en mode configuration globale : ipv6 unicast-routing.",
+        "Entrer dans l'interface : interface GigabitEthernet0/1.",
+        "Configurer l'adresse : ipv6 address 2001:db8:acad:2::1/64, puis no shutdown pour activer l'interface.",
+        "Vérifier avec show ipv6 interface brief.\n```text\nRouter(config)# ipv6 unicast-routing\nRouter(config)# interface GigabitEthernet0/1\nRouter(config-if)# ipv6 address 2001:db8:acad:2::1/64\nRouter(config-if)# no shutdown\nRouter# show ipv6 interface brief\n```"
+      ],
+      "reponse": "ipv6 unicast-routing, puis interface GigabitEthernet0/1 avec ipv6 address 2001:db8:acad:2::1/64 et no shutdown ; vérification par show ipv6 interface brief.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t2-s07-c011",
+      "section": "libre-sisr-21-t2-s07-s05",
+      "type": "qcm",
+      "question": "Que signifie « double pile » (dual stack) ?",
+      "choix": [
+        "Utiliser deux routeurs en parallèle",
+        "Traduire automatiquement IPv4 en IPv6",
+        "Faire fonctionner IPv4 et IPv6 en même temps sur les mêmes interfaces",
+        "Utiliser deux adresses MAC par carte"
+      ],
+      "bonneReponse": 2,
+      "explication": "En double pile, chaque interface a une adresse IPv4 et une adresse IPv6 simultanément, avec une configuration indépendante pour chaque version.",
+      "difficulte": 1
+    }
+  ]
+}

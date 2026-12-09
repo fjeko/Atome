@@ -1,0 +1,215 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-21-t3-s04",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.1 – Concevoir une solution d'infrastructure réseau › Thème 3 – DHCP et DNS",
+  "sequence": null,
+  "seance": "DNS : zones et enregistrements",
+  "ordre": 4,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu apprends à lire et à écrire une zone DNS : zones directe et inverse, SOA, NS, A, AAAA, CNAME, MX, PTR, SRV, TXT, puis à interroger un serveur avec nslookup et dig.",
+  "notions": [
+    "Zone directe",
+    "Zone inverse",
+    "Serveur faisant autorité",
+    "Primaire et secondaire",
+    "SOA",
+    "NS",
+    "A",
+    "AAAA",
+    "CNAME",
+    "MX",
+    "PTR",
+    "SRV",
+    "TXT",
+    "Fichier de zone",
+    "Point final",
+    "Numéro de série",
+    "nslookup",
+    "dig",
+    "Interprétation d'une réponse"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-21-t3-s04-s01",
+      "titre": "Zones, serveurs primaire et secondaire",
+      "contenu": "Une **zone** est la partie de l'arbre DNS dont un serveur est responsable. Elle contient les **enregistrements** (des lignes) de ce domaine.\n\nIl y a deux types de zones :\n\n| Zone | Rôle | Exemple |\n| --- | --- | --- |\n| **Directe** | nom vers adresse | `www.vaurelle.lan` vers `192.168.10.4` |\n| **Inverse** | adresse vers nom | `192.168.10.4` vers `www.vaurelle.lan` |\n\nLa **zone inverse** s'écrit avec les octets de l'adresse **à l'envers**, suivis de `in-addr.arpa`. Pour le réseau 192.168.10.0/24 : `10.168.192.in-addr.arpa`. On s'en sert pour savoir quelle machine se cache derrière une adresse (journaux, diagnostic).\n\nUn serveur qui héberge une zone est **faisant autorité** pour elle. On en prévoit **plusieurs** pour la disponibilité :\n\n- le serveur **primaire** (ou maître) détient la zone modifiable ;\n- le ou les serveurs **secondaires** (ou esclaves) en gardent une **copie en lecture seule**, qu'ils récupèrent par **transfert de zone**.\n\nC'est le **numéro de série** (dans l'enregistrement SOA) qui indique au secondaire si la zone a changé : s'il est plus grand que le sien, il met sa copie à jour.\n\nLe piège : modifier la zone sans augmenter le numéro de série. Le secondaire ne voit aucun changement et continue de répondre l'ancienne information.",
+      "notions": [
+        "Zone directe",
+        "Zone inverse",
+        "Serveur faisant autorité",
+        "Primaire et secondaire"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t3-s04-s02",
+      "titre": "Les enregistrements essentiels",
+      "contenu": "Chaque ligne de zone est un **enregistrement** (*resource record*). Les types à connaître :\n\n| Type | Rôle | Exemple |\n| --- | --- | --- |\n| **SOA** | début de zone : serveur principal, contact, **numéro de série**, durées | voir plus bas |\n| **NS** | désigne un serveur de noms de la zone | `IN NS ns1.vaurelle.lan.` |\n| **A** | nom vers adresse **IPv4** | `www IN A 192.168.10.4` |\n| **AAAA** | nom vers adresse **IPv6** | `www IN AAAA fd00:10::4` |\n| **CNAME** | **alias** : un nom pointe vers un autre **nom** | `intranet IN CNAME www` |\n| **MX** | serveur de **messagerie**, avec une **priorité** (le plus petit est essayé d'abord) | `IN MX 10 mail.vaurelle.lan.` |\n| **PTR** | adresse vers nom (zone inverse) | `4 IN PTR www.vaurelle.lan.` |\n| **SRV** | localise un **service** (nom du service, port, serveur) | annuaire, téléphonie |\n| **TXT** | texte libre (par exemple pour la sécurité du courrier) | `IN TXT \"v=spf1 mx -all\"` |\n\n**Règles à connaître**\n\n- Un **CNAME** pointe vers un **nom**, jamais vers une adresse IP.\n- Un **MX** pointe vers un nom qui a un enregistrement **A**, jamais vers un alias (CNAME).\n- Un nom qui a un CNAME ne peut pas avoir d'autre enregistrement.\n\nL'enregistrement **SOA** donne ses paramètres : **numéro de série** (à incrémenter à chaque modification), **refresh** (fréquence de vérification par le secondaire), **retry** (nouvel essai après échec), **expire** (le secondaire cesse de répondre si le primaire reste injoignable), et la durée de **cache négatif**.\n\nLe piège : un MX vers un CNAME, ou un CNAME vers une IP : le serveur refuse la zone ou le courrier se perd.",
+      "notions": [
+        "SOA",
+        "NS",
+        "A",
+        "AAAA",
+        "CNAME",
+        "MX",
+        "PTR",
+        "SRV",
+        "TXT"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t3-s04-s03",
+      "titre": "Écrire un fichier de zone",
+      "contenu": "Voici un extrait de fichier de zone (format BIND) pour le domaine fictif `vaurelle.lan`, utilisé par la Cave des Coteaux de Vaurelle :\n\n```text\n$TTL 3600\n@   IN  SOA ns1.vaurelle.lan. admin.vaurelle.lan. (\n            2026120901  ; numéro de série\n            3600        ; refresh\n            900         ; retry\n            604800      ; expire\n            3600 )      ; cache négatif\n\n    IN  NS   ns1.vaurelle.lan.\n    IN  MX   10 mail.vaurelle.lan.\n\nns1       IN  A      192.168.10.2\nmail      IN  A      192.168.10.3\nsrv-web   IN  A      192.168.10.4\nwww       IN  CNAME  srv-web\n```\n\nPoints à repérer :\n\n- `@` désigne le nom de la zone (`vaurelle.lan.`) ;\n- `ns1.vaurelle.lan.` est écrit **avec point final** (nom absolu) : sans lui, le serveur ajouterait la zone et obtiendrait `ns1.vaurelle.lan.vaurelle.lan.` ;\n- `ns1` (sans point) est **relatif** : il devient `ns1.vaurelle.lan.` ;\n- l'adresse mail du responsable s'écrit avec un point à la place de l'arobase : `admin.vaurelle.lan.` signifie `admin@vaurelle.lan` ;\n- le numéro de série suit souvent la forme **AAAAMMJJNN** (année, mois, jour, numéro du jour). On l'**augmente à chaque modification**.\n\nPour la zone inverse `10.168.192.in-addr.arpa`, on écrit :\n\n```text\n2   IN  PTR  ns1.vaurelle.lan.\n3   IN  PTR  mail.vaurelle.lan.\n4   IN  PTR  srv-web.vaurelle.lan.\n```",
+      "notions": [
+        "Fichier de zone",
+        "Point final",
+        "Numéro de série"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t3-s04-s04",
+      "titre": "Interroger le DNS : nslookup et dig",
+      "contenu": "Deux outils pour tester le DNS.\n\n**nslookup** (Windows et Linux) :\n\n```text\n> nslookup www.vaurelle.lan 192.168.10.2\nServeur :   ns1.vaurelle.lan\nAddress:    192.168.10.2\n\nNom :       srv-web.vaurelle.lan\nAddress:    192.168.10.4\nAliases:    www.vaurelle.lan\n```\n\nOn lit : le serveur DNS qui répond (`ns1`), le nom canonique (`srv-web`), l'adresse (`192.168.10.4`) et l'alias demandé (`www`). On peut préciser un type d'enregistrement : `nslookup -type=MX vaurelle.lan`.\n\n**dig** (Linux) donne un résultat plus détaillé :\n\n```text\n$ dig www.vaurelle.lan @192.168.10.2\n\n;; ANSWER SECTION:\nwww.vaurelle.lan.   3600  IN  CNAME  srv-web.vaurelle.lan.\nsrv-web.vaurelle.lan. 3600 IN A      192.168.10.4\n\n;; SERVER: 192.168.10.2#53(192.168.10.2)\n```\n\nDans la section **ANSWER**, on voit le nom, le **TTL** (3600), la classe (IN), le **type** (CNAME puis A) et la valeur. Les options utiles : `dig MX vaurelle.lan`, `dig -x 192.168.10.4` (résolution inverse).\n\n**Méthode de test après modification**\n\n1. Vider le cache du poste (`ipconfig /flushdns`).\n2. Interroger directement le serveur qui fait autorité (`nslookup nom serveur`).\n3. Comparer avec la réponse du serveur habituel du poste.\n\nLe piège : tester depuis un poste qui a encore l'ancienne réponse en cache et conclure que la modification n'a pas fonctionné.",
+      "notions": [
+        "nslookup",
+        "dig",
+        "Interprétation d'une réponse"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-21-t3-s04-c001",
+      "section": "libre-sisr-21-t3-s04-s01",
+      "type": "question",
+      "recto": "Quelle est la différence entre une zone directe et une zone inverse ?",
+      "verso": "La zone directe fait correspondre des noms à des adresses ; la zone inverse fait l'inverse (adresse vers nom) et utilise le suffixe in-addr.arpa.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t3-s04-c002",
+      "section": "libre-sisr-21-t3-s04-s01",
+      "type": "qcm",
+      "question": "Comment s'appelle la zone inverse correspondant au réseau 192.168.10.0/24 ?",
+      "choix": [
+        "192.168.10.in-addr.arpa",
+        "10.168.192.in-addr.arpa",
+        "10.168.192.arpa-in",
+        "0.10.168.192.in-addr"
+      ],
+      "bonneReponse": 1,
+      "explication": "Les octets du réseau sont écrits à l'envers, suivis de in-addr.arpa : 10.168.192.in-addr.arpa.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t3-s04-c003",
+      "section": "libre-sisr-21-t3-s04-s01",
+      "type": "question",
+      "recto": "Que fait un serveur secondaire pour savoir s'il doit mettre à jour sa copie d'une zone ?",
+      "verso": "Il compare le numéro de série du SOA de la zone du primaire avec le sien. Si le primaire a un numéro plus élevé, il réalise un transfert de zone.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t3-s04-c004",
+      "section": "libre-sisr-21-t3-s04-s02",
+      "type": "qcm",
+      "question": "Quel type d'enregistrement permet de définir un alias de nom ?",
+      "choix": [
+        "A",
+        "MX",
+        "CNAME",
+        "PTR"
+      ],
+      "bonneReponse": 2,
+      "explication": "Le CNAME fait pointer un nom vers un autre nom (par exemple intranet vers www).",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t3-s04-c005",
+      "section": "libre-sisr-21-t3-s04-s02",
+      "type": "question",
+      "recto": "Que signifie le nombre dans un enregistrement MX (par exemple MX 10) ?",
+      "verso": "C'est la priorité : le serveur de messagerie avec le nombre le plus petit est essayé en premier. Les autres servent de secours.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t3-s04-c006",
+      "section": "libre-sisr-21-t3-s04-s02",
+      "type": "question",
+      "recto": "Dans un fichier de zone, quelles deux erreurs sont fréquentes avec CNAME et MX ?",
+      "verso": "Un CNAME qui pointe vers une adresse IP au lieu d'un nom ; un MX qui pointe vers un alias (CNAME) au lieu d'un nom qui a un enregistrement A.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t3-s04-c007",
+      "section": "libre-sisr-21-t3-s04-s03",
+      "type": "exercice",
+      "enonce": "Pour le domaine `geo-tessier.test`, écris un extrait de zone qui contient : un serveur de noms ns1 en 10.20.0.2, un serveur de messagerie mail en 10.20.0.3 (MX priorité 10), et un alias `www` qui pointe vers un serveur `srv-web` en 10.20.0.4.",
+      "etapes": [
+        "NS : `IN NS ns1.geo-tessier.test.` (avec point final).",
+        "Adresse de ns1 : `ns1 IN A 10.20.0.2`.",
+        "MX : `IN MX 10 mail.geo-tessier.test.` et `mail IN A 10.20.0.3`.",
+        "Serveur web : `srv-web IN A 10.20.0.4`, puis l'alias `www IN CNAME srv-web`.",
+        "Penser au SOA avec un numéro de série incrémenté à chaque modification."
+      ],
+      "reponse": "Les enregistrements NS, MX, A et CNAME ci-dessus : l'alias www pointe sur le nom srv-web, pas sur l'adresse.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t3-s04-c008",
+      "section": "libre-sisr-21-t3-s04-s03",
+      "type": "qcm",
+      "question": "Dans la zone `vaurelle.lan`, on écrit `mail.vaurelle.lan` (sans point final) dans un enregistrement. Que comprend le serveur ?",
+      "choix": [
+        "mail.vaurelle.lan.",
+        "mail.vaurelle.lan.vaurelle.lan.",
+        "mail.",
+        "vaurelle.lan."
+      ],
+      "bonneReponse": 1,
+      "explication": "Sans point final, le nom est relatif : le serveur ajoute le nom de la zone, d'où le doublon.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t3-s04-c009",
+      "section": "libre-sisr-21-t3-s04-s04",
+      "type": "qcm",
+      "question": "Quelle commande Linux permet de réaliser une résolution inverse de l'adresse 192.168.10.4 ?",
+      "choix": [
+        "dig -x 192.168.10.4",
+        "dig A 192.168.10.4",
+        "ipconfig /displaydns",
+        "dig MX 192.168.10.4"
+      ],
+      "bonneReponse": 0,
+      "explication": "L'option -x de dig fait une requête inverse (PTR).",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t3-s04-c010",
+      "section": "libre-sisr-21-t3-s04-s04",
+      "type": "question",
+      "recto": "Dans une réponse de dig, que représente la valeur 3600 devant IN A ?",
+      "verso": "Le TTL : la durée en secondes pendant laquelle la réponse peut être gardée en cache.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t3-s04-c011",
+      "section": "libre-sisr-21-t3-s04-s04",
+      "type": "exercice",
+      "enonce": "Un administrateur change l'adresse de `intranet.vaurelle.lan` sur le serveur DNS faisant autorité, mais un poste affiche toujours l'ancienne adresse avec nslookup. Propose une démarche de diagnostic.",
+      "etapes": [
+        "Vérifier la zone : l'enregistrement est-il bon, et le numéro de série incrémenté ?",
+        "Vider le cache du poste : `ipconfig /flushdns`, puis retester.",
+        "Interroger directement le serveur faisant autorité : `nslookup intranet.vaurelle.lan 192.168.10.2`.",
+        "Si ce serveur donne la bonne réponse, le problème vient d'un cache intermédiaire (serveur du poste) : attendre la fin du TTL."
+      ],
+      "reponse": "Cache du poste ou d'un serveur intermédiaire : flushdns puis interroger directement le serveur qui fait autorité.",
+      "difficulte": 3
+    }
+  ]
+}

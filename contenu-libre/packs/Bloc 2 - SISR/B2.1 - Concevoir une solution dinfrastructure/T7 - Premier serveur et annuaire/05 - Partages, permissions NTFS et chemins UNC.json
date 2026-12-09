@@ -1,0 +1,171 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-21-t7-s05",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.1 – Concevoir une solution d'infrastructure réseau › Thème 7 – Premier serveur et annuaire",
+  "sequence": null,
+  "seance": "Partages, permissions NTFS et chemins UNC",
+  "ordre": 5,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu apprends à partager un dossier, à combiner permissions de partage et NTFS (la plus restrictive l'emporte), à gérer héritage et refus, puis à utiliser chemins UNC, lecteurs réseau et partages d'imprimante.",
+  "notions": [
+    "Partage",
+    "Chemin UNC",
+    "Lecteur réseau",
+    "Partage d'imprimante",
+    "Permissions de partage",
+    "Permissions NTFS",
+    "Combinaison",
+    "Droits effectifs",
+    "Héritage",
+    "Blocage de l'héritage",
+    "Refus explicite"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-21-t7-s05-s01",
+      "titre": "Partage, chemin UNC et lecteur réseau",
+      "contenu": "Un **partage** rend un dossier du serveur accessible par le réseau (protocole SMB). On l'atteint par un **chemin UNC** (*Universal Naming Convention*) :\n\n```text\n\\\\SRV-FICHIERS\\Graphismes\n\\\\192.168.50.20\\Compta\n```\n\nForme : `\\\\serveur\\nom_du_partage`. On peut ajouter des sous-dossiers : `\\\\SRV-FICHIERS\\Graphismes\\Textures`.\n\nUn **lecteur réseau** associe une lettre à ce chemin (`G:`), pour y accéder comme à un disque local. En PowerShell :\n\n```powershell\n# Créer le partage sur le serveur\nNew-SmbShare -Name \"Graphismes\" -Path \"D:\\Partages\\Graphismes\" -FullAccess \"DL_Graphismes_Modif\"\n# Mapper un lecteur réseau sur un poste\nNew-PSDrive -Name \"G\" -PSProvider FileSystem -Root \"\\\\SRV-FICHIERS\\Graphismes\" -Persist\n```\n\nOn peut aussi publier un **partage d'imprimante** : l'imprimante est installée sur le serveur, partagée, et les postes s'y connectent via `\\\\SRV-IMPRIM\\Imprimante-Atelier`. Avantage : un seul pilote à gérer et des droits d'impression par groupe.\n\nLe nom du partage n'est pas forcément celui du dossier. Un partage suffixé par `$` (par exemple `Compta$`) est **masqué** de l'exploration réseau.",
+      "notions": [
+        "Partage",
+        "Chemin UNC",
+        "Lecteur réseau",
+        "Partage d'imprimante"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t7-s05-s02",
+      "titre": "Permissions de partage et NTFS : la plus restrictive l'emporte",
+      "contenu": "Un dossier partagé est protégé par **deux couches** de permissions.\n\n- **Permissions de partage** : appliquées **uniquement** quand on passe par le réseau. Trois niveaux : Lecture, Modifier, Contrôle total.\n- **Permissions NTFS** : appliquées dans tous les cas (réseau et accès local), plus fines (Lecture, Modification, Contrôle total, Écriture...).\n\nQuand on accède par le réseau, Windows évalue les deux et applique la **plus restrictive** des deux pour chaque droit. Règle de calcul :\n\n1. Calculer les droits NTFS cumulés de l'utilisateur (toutes ses appartenances de groupe s'additionnent).\n2. Calculer les droits de partage cumulés.\n3. Retenir le **minimum** des deux.\n\nExemples :\n\n| Partage | NTFS | Droits effectifs |\n| --- | --- | --- |\n| Contrôle total | Lecture | Lecture |\n| Lecture | Modification | Lecture |\n| Modifier | Modification | Modification |\n\nUn **refus explicite** l'emporte sur toute autorisation du même niveau : si un groupe de l'utilisateur est refusé, il perd le droit même si un autre groupe l'accorde.\n\n**Bonne pratique** courante : régler le partage sur « Contrôle total » pour le groupe **Utilisateurs authentifiés** ou le groupe concerné, et gérer toute la finesse dans **NTFS**. Un seul endroit à auditer.",
+      "notions": [
+        "Permissions de partage",
+        "Permissions NTFS",
+        "Combinaison",
+        "Droits effectifs"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t7-s05-s03",
+      "titre": "Héritage et refus explicite",
+      "contenu": "Par défaut, les permissions NTFS d'un dossier sont **héritées** par ses sous-dossiers et fichiers. On définit les droits une fois en haut de l'arborescence et ils se propagent.\n\nParfois, un sous-dossier doit avoir des droits différents (par exemple `Salaires` dans `RH`). On peut alors **bloquer l'héritage**, en choisissant de convertir les permissions héritées en permissions explicites (pour repartir de l'existant) ou de les supprimer, puis on règle les permissions propres au sous-dossier.\n\nLe **refus explicite** est plus puissant que l'autorisation : si un utilisateur appartient à un groupe qui a un « Refuser », il est refusé même si un autre groupe l'autorise. À réserver aux **cas particuliers** : il complique le dépannage.\n\nExemple : le groupe `GG_Stagiaires` est autorisé en lecture sur `Projets`. Pour exclure un dossier `Confidentiel`, deux méthodes :\n\n- Bloquer l'héritage sur `Confidentiel` et ne donner de droits qu'aux bons groupes (**préféré**, car lisible) ;\n- Ajouter un refus sur `Confidentiel` pour `GG_Stagiaires` (efficace, mais attention aux effets de bord si une personne est aussi dans un groupe autorisé).\n\nPour afficher les droits d'un dossier : `icacls D:\\Partages\\Projets`.",
+      "notions": [
+        "Héritage",
+        "Blocage de l'héritage",
+        "Refus explicite"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-21-t7-s05-c001",
+      "section": "libre-sisr-21-t7-s05-s01",
+      "type": "question",
+      "recto": "Quelle est la forme d'un chemin UNC ?",
+      "verso": "`\\\\serveur\\nom_du_partage`, éventuellement suivi de sous-dossiers.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t7-s05-c002",
+      "section": "libre-sisr-21-t7-s05-s01",
+      "type": "qcm",
+      "question": "Qu'est-ce qu'un lecteur réseau ?",
+      "choix": [
+        "Un disque dur physique dans le serveur",
+        "Une lettre (par exemple G:) associée à un chemin UNC pour y accéder comme à un disque local",
+        "Un groupe de domaine local",
+        "Un type de VPN"
+      ],
+      "bonneReponse": 1,
+      "explication": "Le lecteur réseau mappe un partage sur une lettre de lecteur.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t7-s05-c003",
+      "section": "libre-sisr-21-t7-s05-s02",
+      "type": "question",
+      "recto": "Un utilisateur accède par le réseau à un dossier : partage en Lecture, NTFS en Modification. Quels sont ses droits effectifs ?",
+      "verso": "Lecture : on applique la plus restrictive des deux permissions.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t7-s05-c004",
+      "section": "libre-sisr-21-t7-s05-s02",
+      "type": "qcm",
+      "question": "Sur un dossier partagé, les permissions NTFS d'un utilisateur sont « Contrôle total » et celles du partage « Lecture ». Quel droit a-t-il à travers le réseau ?",
+      "choix": [
+        "Lecture",
+        "Contrôle total",
+        "Modification",
+        "Aucun droit"
+      ],
+      "bonneReponse": 0,
+      "explication": "La plus restrictive l'emporte : Lecture (partage).",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t7-s05-c005",
+      "section": "libre-sisr-21-t7-s05-s02",
+      "type": "exercice",
+      "enonce": "Dans une imprimerie, Sara appartient aux groupes GG_Maquette et GG_Stagiaires. Sur le partage `\\\\SRV1\\Maquettes` : partage = « Modifier » pour GG_Maquette et « Lecture » pour GG_Stagiaires. NTFS : GG_Maquette = Modification, GG_Stagiaires = Lecture. Quels sont les droits effectifs de Sara par le réseau ?",
+      "etapes": [
+        "Partage cumulé de Sara : Modifier (Modifier + Lecture = Modifier).",
+        "NTFS cumulé de Sara : Modification (Modification + Lecture = Modification).",
+        "Droits effectifs : le plus restrictif des deux."
+      ],
+      "reponse": "Modification : le partage (Modifier) et le NTFS (Modification) donnent le même niveau.",
+      "difficulte": 3
+    },
+    {
+      "id": "libre-sisr-21-t7-s05-c006",
+      "section": "libre-sisr-21-t7-s05-s02",
+      "type": "exercice",
+      "enonce": "Théo (groupe GG_Prod) accède à `\\\\SRV1\\Archives`. Partage : Modifier pour GG_Prod. NTFS : Lecture pour GG_Prod et Modification pour GG_Direction, dont Théo ne fait pas partie. Peut-il modifier un fichier ? Justifie.",
+      "etapes": [
+        "Droits de partage : Modifier.",
+        "Droits NTFS : seulement Lecture, car Théo n'appartient pas à GG_Direction.",
+        "Le plus restrictif des deux s'applique."
+      ],
+      "reponse": "Non : il a seulement la Lecture, car le NTFS (Lecture) est plus restrictif que le partage (Modifier).",
+      "difficulte": 3
+    },
+    {
+      "id": "libre-sisr-21-t7-s05-c007",
+      "section": "libre-sisr-21-t7-s05-s03",
+      "type": "question",
+      "recto": "Pourquoi vaut-il mieux bloquer l'héritage que multiplier les refus explicites ?",
+      "verso": "Le blocage rend les droits d'un dossier lisibles (seuls les bons groupes y ont accès) ; les refus l'emportent sur tout et compliquent le dépannage.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t7-s05-c008",
+      "section": "libre-sisr-21-t7-s05-s03",
+      "type": "qcm",
+      "question": "Un utilisateur est dans un groupe autorisé en Modification et dans un groupe en refus explicite d'écriture sur le même dossier. Que se passe-t-il ?",
+      "choix": [
+        "Il peut écrire, car l'autorisation s'applique en premier",
+        "Il peut écrire seulement par le réseau",
+        "Il ne peut pas écrire, le refus explicite l'emporte",
+        "Le refus est ignoré s'il est hérité"
+      ],
+      "bonneReponse": 2,
+      "explication": "Le refus explicite l'emporte sur l'autorisation pour ce droit.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t7-s05-c009",
+      "section": "libre-sisr-21-t7-s05-s03",
+      "type": "exercice",
+      "enonce": "Une association d'aide à domicile veut un dossier `Dossiers-Patients` lisible par GG_Aides et modifiable par GG_Coordinateurs. Les groupes de domaine local sont DL_Patients_Lecture et DL_Patients_Modif. Écris la matrice des permissions (partage et NTFS) et les imbrications, en suivant AGDLP et la bonne pratique « partage large, NTFS fin ».",
+      "etapes": [
+        "Imbrication : GG_Aides dans DL_Patients_Lecture ; GG_Coordinateurs dans DL_Patients_Modif.",
+        "Partage : un seul accès large (Modifier) pour les deux groupes locaux, sans finesse.",
+        "NTFS : DL_Patients_Lecture = Lecture ; DL_Patients_Modif = Modification."
+      ],
+      "reponse": "Partage : Modifier pour les deux groupes de domaine local. NTFS : Lecture pour DL_Patients_Lecture, Modification pour DL_Patients_Modif. Droits effectifs : les aides lisent, les coordinateurs modifient.",
+      "difficulte": 3
+    }
+  ]
+}

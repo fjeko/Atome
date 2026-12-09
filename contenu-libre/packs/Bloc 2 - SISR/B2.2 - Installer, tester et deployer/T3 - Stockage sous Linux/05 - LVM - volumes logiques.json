@@ -1,0 +1,207 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-22-t3-s05",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.2 – Installer, tester et déployer une solution d'infrastructure réseau › Thème 3 – Stockage sous Linux",
+  "sequence": null,
+  "seance": "LVM : volumes logiques",
+  "ordre": 5,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu découvres comment LVM permet d'agrandir un volume sans repartitionner : volumes physiques, groupe de volumes, volumes logiques, extension du volume puis du système de fichiers, et empilement RAID puis LVM.",
+  "notions": [
+    "Agrandir sans repartitionner",
+    "Volumes physiques, groupe de volumes, volumes logiques",
+    "pvcreate",
+    "vgcreate",
+    "lvcreate",
+    "pvs vgs lvs",
+    "Espace libre du groupe",
+    "lvextend",
+    "Agrandir le système de fichiers",
+    "resize2fs",
+    "xfs_growfs",
+    "RAID puis LVM",
+    "Complémentarité des deux couches"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-22-t3-s05-s01",
+      "titre": "Le problème que LVM résout",
+      "contenu": "Le Rugby Club des Tilleuls stocke les vidéos de ses matchs sur une partition de 500 Gio. Elle est pleine à la mi-saison. Avec une partition classique, agrandir est pénible : il faut un disque plus gros, copier, ou déplacer des partitions voisines. **LVM** (Logical Volume Manager) ajoute une couche de souplesse placée sous les systèmes de fichiers, au-dessus des disques.\n\nTrois niveaux à bien distinguer :\n\n| Élément | Abréviation | Rôle |\n| --- | --- | --- |\n| Volume physique | **PV** | Un disque ou une partition initialisé pour LVM |\n| Groupe de volumes | **VG** | Réserve d'espace formée de un ou plusieurs PV |\n| Volume logique | **LV** | Tranche découpée dans le VG, qu'on formate et qu'on monte |\n\nOn peut se représenter ainsi : les PV sont des **citernes**, le VG est le **réservoir commun** qui les rassemble, et les LV sont des **bidons** remplis depuis ce réservoir. Un LV peut être plus grand qu'un seul disque, puisqu'il puise dans l'ensemble du VG. Agrandir un LV, c'est lui donner de l'espace libre du VG ; si le VG est plein, on ajoute un disque (un nouveau PV) au VG.\n\nLe système de fichiers se crée **sur le volume logique** (`/dev/<vg>/<lv>`), pas sur les disques.\n\n**Piège** : un LV n'est pas une sauvegarde ni une redondance : LVM seul ne protège d'aucune panne de disque. C'est pourquoi on l'empile souvent sur un RAID (voir plus loin).",
+      "notions": [
+        "Agrandir sans repartitionner",
+        "Volumes physiques, groupe de volumes, volumes logiques"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t3-s05-s02",
+      "titre": "Créer un volume logique",
+      "contenu": "Le club dispose de deux disques vides de 500 Gio, `/dev/sdb` et `/dev/sdc`. Les commandes à suivre (installation éventuelle : `apt install lvm2`).\n\n```bash\npvcreate /dev/sdb /dev/sdc\nvgcreate vg_club /dev/sdb /dev/sdc\nlvcreate -L 600G -n lv_videos vg_club\nmkfs.ext4 -L videos /dev/vg_club/lv_videos\nmkdir -p /srv/videos\nmount /dev/vg_club/lv_videos /srv/videos\n```\n\n- `pvcreate` initialise les disques comme volumes physiques.\n- `vgcreate <nom_vg> <pv…>` crée le groupe ; ici environ 1000 Gio disponibles.\n- `lvcreate -L 600G -n lv_videos vg_club` crée un volume de 600 Gio nommé `lv_videos` dans `vg_club`. L'option `-l 100%FREE` prend tout l'espace libre à la place d'une taille fixe.\n- Le chemin du volume est `/dev/vg_club/lv_videos` (aussi visible sous `/dev/mapper/vg_club-lv_videos`).\n- Ensuite, on formate et on monte comme une partition ordinaire.\n\nPour le montage permanent, la ligne fstab se fait avec l'UUID relevé via `blkid /dev/vg_club/lv_videos`, ou avec le chemin `/dev/mapper/vg_club-lv_videos` qui est stable (le nom du LV ne change pas).\n\n**Pièges** : confondre l'ordre des arguments de `vgcreate` (le nom du groupe vient en premier) ; lancer `pvcreate` sur un disque qui contient des données utiles (il écrase les métadonnées).",
+      "notions": [
+        "pvcreate",
+        "vgcreate",
+        "lvcreate"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t3-s05-s03",
+      "titre": "Afficher l'état de LVM",
+      "contenu": "Pour savoir où en est le stockage, trois commandes courtes, une par niveau.\n\n```bash\npvs\nvgs\nlvs\n```\n\n```text\n  PV         VG      Fmt  Attr PSize    PFree\n  /dev/sdb   vg_club lvm2 a--  <500.00g      0\n  /dev/sdc   vg_club lvm2 a--  <500.00g <400.00g\n\n  VG      #PV #LV #SN Attr   VSize    VFree\n  vg_club   2   1   0 wz--n- <999.99g <399.99g\n\n  LV        VG      Attr       LSize\n  lv_videos vg_club -wi-ao---- 600.00g\n```\n\nOn lit : le groupe `vg_club` a 2 PV et 1 LV, une taille totale d'environ 1000 Gio (`VSize`), dont environ **400 Gio libres** (`VFree`), prêts à être donnés à un LV. Les versions détaillées sont `pvdisplay`, `vgdisplay` et `lvdisplay`.\n\n**Le réflexe** : avant d'agrandir un LV, regarde `vgs` pour connaître le `VFree`. S'il est insuffisant, il faudra ajouter un disque au groupe. Et pour le système de fichiers, `df -h` reste la référence sur le remplissage réel : `lvs` donne la taille du volume, pas ce qui est utilisé dedans.",
+      "notions": [
+        "pvs vgs lvs",
+        "Espace libre du groupe"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t3-s05-s04",
+      "titre": "Agrandir un volume logique et son système de fichiers",
+      "contenu": "La partition `/srv/videos` du club est pleine à 98 %. Le groupe a encore 400 Gio de libre. Il faut **deux** agrandissements, dans cet ordre :\n\n1. agrandir le **volume logique** ;\n2. agrandir le **système de fichiers** qu'il contient, sinon il garde son ancienne taille.\n\n### La méthode en une commande\n```bash\nlvextend -L +150G -r /dev/vg_club/lv_videos\n```\n\n`-L +150G` ajoute 150 Gio (sans le `+`, on indiquerait la taille finale) ; `-r` (`--resizefs`) agrandit **aussi** le système de fichiers. Pour tout l'espace libre : `lvextend -l +100%FREE -r /dev/vg_club/lv_videos`. Le montage reste en place, sans arrêt du service.\n\n### La méthode en deux temps\n```bash\nlvextend -L +150G /dev/vg_club/lv_videos\nresize2fs /dev/vg_club/lv_videos\n```\n\nPour **ext4**, `resize2fs` agrandit le système de fichiers, y compris monté. Pour **xfs**, on utilise `xfs_growfs /srv/videos` (avec le **point de montage**), et l'on ne peut pas réduire un xfs.\n\n### Si le groupe est plein : ajouter un disque\n```bash\npvcreate /dev/sdd\nvgextend vg_club /dev/sdd\n```\n\nOn vérifie avec `vgs`, puis on agrandit le LV comme ci-dessus.\n\n**Piège numéro un** : après `lvextend` seul, `lvs` annonce 750 Gio, mais `df -h` affiche encore 600 Gio. Le volume est grand, pas son contenu : il manque `-r` ou `resize2fs`.",
+      "notions": [
+        "lvextend",
+        "Agrandir le système de fichiers",
+        "resize2fs",
+        "xfs_growfs"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t3-s05-s05",
+      "titre": "Empiler RAID et LVM",
+      "contenu": "Le RAID protège contre la panne de disque ; LVM apporte la souplesse. Les deux se combinent : on construit **d'abord le RAID**, puis on place LVM **dessus**.\n\n```text\nDisques physiques  ->  RAID (mdadm)  ->  PV  ->  VG  ->  LV  ->  système de fichiers\n  /dev/sdb, sdc         /dev/md0                 vg_club   lv_videos  ext4\n```\n\nLes commandes, à partir d'un RAID 1 `/dev/md0` déjà créé et déclaré :\n\n```bash\npvcreate /dev/md0\nvgcreate vg_club /dev/md0\nlvcreate -l 100%FREE -n lv_videos vg_club\nmkfs.ext4 /dev/vg_club/lv_videos\n```\n\nLe PV n'est plus un disque brut : c'est le périphérique RAID. Si un disque physique tombe, mdadm continue à fournir `/dev/md0` ; LVM n'en sait rien et continue de fonctionner.\n\nPour grandir plus tard, on peut créer un second RAID `/dev/md1` et l'ajouter au groupe : `pvcreate /dev/md1` puis `vgextend vg_club /dev/md1`.\n\n**Pièges** : faire l'empilement dans le mauvais sens (RAID sur des volumes logiques) ; oublier de sauvegarder malgré les deux protections. La pile RAID + LVM protège du disque défaillant, pas de l'erreur humaine.",
+      "notions": [
+        "RAID puis LVM",
+        "Complémentarité des deux couches"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-22-t3-s05-c001",
+      "section": "libre-sisr-22-t3-s05-s01",
+      "type": "qcm",
+      "question": "Dans LVM, comment s'appelle la réserve d'espace formée de plusieurs disques et dans laquelle on découpe les volumes logiques ?",
+      "choix": [
+        "Le volume physique (PV)",
+        "Le groupe de volumes (VG)",
+        "Le volume logique (LV)",
+        "Le point de montage"
+      ],
+      "bonneReponse": 1,
+      "explication": "Le VG regroupe les PV ; les LV sont découpés dans ce groupe.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t3-s05-c002",
+      "section": "libre-sisr-22-t3-s05-s01",
+      "type": "question",
+      "recto": "Quel avantage principal LVM apporte-t-il par rapport à une partition classique quand elle devient pleine ?",
+      "verso": "On peut agrandir le volume logique avec l'espace libre du groupe (ou en ajoutant un disque au groupe) sans repartitionner ni déplacer les données.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t3-s05-c003",
+      "section": "libre-sisr-22-t3-s05-s02",
+      "type": "exercice",
+      "enonce": "Écris les commandes pour créer, à partir des disques vides /dev/sdb et /dev/sdc, un groupe vg_club, un volume logique lv_videos de 600 Gio, le formater en ext4 et le monter dans /srv/videos.",
+      "etapes": [
+        "Initialiser les deux disques : pvcreate.",
+        "Créer le groupe avec vgcreate en nommant le groupe puis les PV.",
+        "Créer le LV avec lvcreate -L 600G -n lv_videos vg_club.",
+        "Formater /dev/vg_club/lv_videos puis monter."
+      ],
+      "reponse": "```bash\npvcreate /dev/sdb /dev/sdc\nvgcreate vg_club /dev/sdb /dev/sdc\nlvcreate -L 600G -n lv_videos vg_club\nmkfs.ext4 /dev/vg_club/lv_videos\nmkdir -p /srv/videos\nmount /dev/vg_club/lv_videos /srv/videos\n```",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t3-s05-c004",
+      "section": "libre-sisr-22-t3-s05-s02",
+      "type": "qcm",
+      "question": "Quelle est la bonne commande pour créer un volume logique de 200 Gio nommé lv_docs dans le groupe vg_club ?",
+      "choix": [
+        "lvcreate -n 200G -L lv_docs vg_club",
+        "lvcreate -L 200G -n lv_docs vg_club",
+        "vgcreate -L 200G lv_docs vg_club",
+        "pvcreate -L 200G -n lv_docs vg_club"
+      ],
+      "bonneReponse": 1,
+      "explication": "lvcreate -L donne la taille, -n le nom, puis on indique le groupe de volumes.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t3-s05-c005",
+      "section": "libre-sisr-22-t3-s05-s03",
+      "type": "qcm",
+      "question": "Quelle commande affiche l'espace libre restant dans un groupe de volumes ?",
+      "choix": [
+        "lvs",
+        "pvs",
+        "vgs",
+        "df -h"
+      ],
+      "bonneReponse": 2,
+      "explication": "vgs liste les groupes et la colonne VFree donne l'espace libre ; lvs montre les volumes logiques, df le remplissage des systèmes de fichiers.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t3-s05-c006",
+      "section": "libre-sisr-22-t3-s05-s03",
+      "type": "question",
+      "recto": "Le groupe vg_club affiche VSize 1000 Gio et VFree 400 Gio, avec un volume logique. Quelle est la taille de ce volume logique ?",
+      "verso": "600 Gio (1000 - 400), car ce qui n'est pas libre est alloué aux volumes logiques.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t3-s05-c007",
+      "section": "libre-sisr-22-t3-s05-s04",
+      "type": "exercice",
+      "enonce": "Le volume lv_videos du groupe vg_club (ext4, monté dans /srv/videos) fait 600 Gio ; le groupe dispose de 400 Gio libres. Écris la commande qui ajoute 150 Gio au volume et à son système de fichiers en une fois, puis donne la nouvelle taille du volume et l'espace encore libre dans le groupe.",
+      "etapes": [
+        "lvextend avec -L +150G et l'option -r pour agrandir aussi le système de fichiers.",
+        "Nouvelle taille du volume : 600 + 150 = 750 Gio.",
+        "Espace libre restant dans le groupe : 400 - 150 = 250 Gio."
+      ],
+      "reponse": "```bash\nlvextend -L +150G -r /dev/vg_club/lv_videos\n```\nLe volume passe à 750 Gio ; il reste 250 Gio libres dans vg_club.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t3-s05-c008",
+      "section": "libre-sisr-22-t3-s05-s04",
+      "type": "qcm",
+      "question": "Après lvextend -L +150G /dev/vg_club/lv_videos (sans -r), df -h affiche toujours l'ancienne taille. Que faut-il faire ?",
+      "choix": [
+        "Redémarrer le serveur",
+        "Recréer le volume avec lvcreate",
+        "Agrandir le système de fichiers avec resize2fs (ext4) ou xfs_growfs (xfs)",
+        "Démonter et refaire un pvcreate"
+      ],
+      "bonneReponse": 2,
+      "explication": "Le volume logique est agrandi mais pas le système de fichiers ; resize2fs (ext4) ou xfs_growfs (xfs) règle le problème.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t3-s05-c009",
+      "section": "libre-sisr-22-t3-s05-s05",
+      "type": "qcm",
+      "question": "Dans un montage RAID 1 puis LVM, quel périphérique passe-t-on à pvcreate ?",
+      "choix": [
+        "/dev/sdb seulement",
+        "/dev/vg_club/lv_videos",
+        "/dev/md0, le périphérique RAID",
+        "/srv/videos"
+      ],
+      "bonneReponse": 2,
+      "explication": "Le RAID est construit d'abord ; le volume physique LVM est le périphérique RAID /dev/md0.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t3-s05-c010",
+      "section": "libre-sisr-22-t3-s05-s05",
+      "type": "question",
+      "recto": "Pourquoi empile-t-on souvent RAID puis LVM plutôt que LVM seul ?",
+      "verso": "Le RAID apporte la tolérance aux pannes de disque, LVM apporte la souplesse (volumes redimensionnables) : les deux se complètent.",
+      "difficulte": 2
+    }
+  ]
+}

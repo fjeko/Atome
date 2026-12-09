@@ -1,0 +1,140 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-21-t4-s02",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.1 – Concevoir une solution d'infrastructure réseau › Thème 4 – Commutation et VLAN",
+  "sequence": null,
+  "seance": "Prise en main d'un simulateur et de la ligne de commande",
+  "ordre": 2,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu apprends à t'orienter dans le système d'exploitation en ligne de commande d'un commutateur Cisco : les modes, l'aide, la complétion, et le mode simulation d'un simulateur pour suivre les paquets.",
+  "notions": [
+    "Simulateur de réseau",
+    "Mode utilisateur",
+    "Mode privilégié",
+    "Configuration globale",
+    "Configuration d'interface",
+    "Aide contextuelle",
+    "Complétion",
+    "Mode simulation"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-21-t4-s02-s01",
+      "titre": "Pourquoi un simulateur ?",
+      "contenu": "Un **simulateur de réseau** (par exemple Cisco Packet Tracer) permet de construire un réseau virtuel : commutateurs, routeurs, postes, serveurs, câbles. Il exécute un vrai système en ligne de commande (CLI) proche du matériel réel. C'est idéal pour s'entraîner sans acheter de matériel et sans risque de casser quoi que ce soit.\n\nLe **FabLab des Quatre Vents**, un atelier associatif, veut monter un petit réseau : un commutateur, 4 postes, une imprimante réseau. Avant de toucher au vrai matériel, un bénévole reproduit la maquette dans le simulateur : il place les équipements, les relie avec des câbles droits, ouvre la CLI du commutateur et teste ses commandes.\n\nLimites à garder en tête :\n- le simulateur ne gère pas toutes les commandes ni tous les comportements du matériel réel ;\n- un réseau qui marche en simulation doit toujours être revérifié en réel ;\n- la configuration doit être **enregistrée** dans le simulateur aussi, sinon elle est perdue à la fermeture.\n\nUn simulateur ne remplace pas la compréhension : il sert à tester une hypothèse (« si je mets ce port dans ce VLAN, est-ce que le ping passe ? »).",
+      "notions": [
+        "Simulateur de réseau"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t4-s02-s02",
+      "titre": "Les modes de la ligne de commande",
+      "contenu": "La CLI Cisco IOS est organisée en **modes**. Le texte d'invite (« prompt ») indique dans quel mode tu te trouves.\n\n| Mode | Invite | Pour quoi faire | Commande d'entrée |\n| --- | --- | --- | --- |\n| Utilisateur | `Switch>` | Consulter quelques informations | (mode de départ) |\n| Privilégié | `Switch#` | Toutes les commandes `show`, enregistrer, redémarrer | `enable` |\n| Configuration globale | `Switch(config)#` | Configurer l'équipement entier | `configure terminal` |\n| Configuration d'interface | `Switch(config-if)#` | Configurer un port | `interface fastEthernet 0/1` |\n| Configuration de ligne | `Switch(config-line)#` | Configurer console ou lignes virtuelles | `line console 0` |\n\n```text\nSwitch> enable\nSwitch# configure terminal\nSwitch(config)# interface fastEthernet 0/1\nSwitch(config-if)# exit\nSwitch(config)# end\nSwitch#\n```\n\n- `exit` fait reculer d'**un** cran ; `end` (ou Ctrl+Z) renvoie directement au mode privilégié.\n- `disable` quitte le mode privilégié pour revenir au mode utilisateur.\n\nPiège : une commande de configuration tapée dans le mauvais mode donne une erreur `Invalid input detected`. Regarde toujours l'invite avant de taper.",
+      "notions": [
+        "Mode utilisateur",
+        "Mode privilégié",
+        "Configuration globale",
+        "Configuration d'interface"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t4-s02-s03",
+      "titre": "Aide contextuelle et complétion",
+      "contenu": "La CLI t'aide à ne rien apprendre par cœur.\n\n- **`?`** seul affiche toutes les commandes disponibles dans le mode courant.\n- **`mot ?`** (sans espace avant le `?`) liste les commandes qui commencent par `mot`, par exemple `sh?`.\n- **`commande ?`** (avec un espace) liste les arguments possibles après la commande.\n- **Tabulation** complète un mot commencé, s'il n'y a qu'une possibilité.\n- **Abréviations** : on peut raccourcir tant que c'est sans ambiguïté. `en` pour `enable`, `conf t` pour `configure terminal`, `sh run` pour `show running-config`.\n- **Flèche haut** (ou Ctrl+P) rappelle les commandes précédentes.\n\n```text\nSwitch# show ?\nSwitch# show mac ?\nSwitch# show mac address-table\n```\n\nLes messages d'erreur sont utiles :\n- `% Incomplete command.` : il manque un argument (tape `?` pour le voir) ;\n- `% Invalid input detected at '^' marker.` : faute de frappe ou mauvais mode ;\n- `% Ambiguous command` : l'abréviation correspond à plusieurs commandes.",
+      "notions": [
+        "Aide contextuelle",
+        "Complétion"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t4-s02-s04",
+      "titre": "Le mode simulation : suivre les paquets",
+      "contenu": "Un simulateur propose en général deux modes de travail : le mode **temps réel** (le réseau fonctionne en continu) et le mode **simulation** (le temps avance pas à pas). Dans ce dernier, tu vois chaque **paquet** (ou trame) se déplacer d'équipement en équipement, et tu peux consulter les informations de chaque PDU à chaque étape : couche OSI traitée, adresses MAC et IP source et destination.\n\nUtilisation type avec le fablab : un poste envoie un ping vers l'imprimante. En mode simulation, tu observes :\n1. une requête ARP en diffusion qui part du poste, inondée par le commutateur sur tous les ports ;\n2. la réponse ARP unicast de l'imprimante, envoyée seulement vers le poste ;\n3. l'ICMP « echo request », puis l'« echo reply ».\n\nOn peut filtrer les protocoles affichés (ARP, ICMP, etc.) pour ne pas être noyé. C'est un excellent moyen de **vérifier ta compréhension** de la table MAC : tu constates qu'au premier échange la trame est inondée, puis qu'elle ne sort plus que par un port.",
+      "notions": [
+        "Mode simulation"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-21-t4-s02-c001",
+      "section": "libre-sisr-21-t4-s02-s01",
+      "type": "question",
+      "recto": "Cite deux avantages d'un simulateur de réseau pour apprendre à configurer des commutateurs.",
+      "verso": "On s'entraîne sans matériel ni risque pour un vrai réseau, et on peut recommencer ou observer le trajet des paquets. Ses limites : tout n'est pas identique au matériel réel, il faut revérifier ensuite.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t4-s02-c002",
+      "section": "libre-sisr-21-t4-s02-s02",
+      "type": "qcm",
+      "question": "Quelle invite indique le mode de configuration d'interface ?",
+      "choix": [
+        "Switch#",
+        "Switch(config)#",
+        "Switch(config-if)#",
+        "Switch>"
+      ],
+      "bonneReponse": 2,
+      "explication": "Switch(config-if)# est le mode de configuration d'interface ; Switch# est le privilégié, Switch(config)# la configuration globale, Switch> le mode utilisateur.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t4-s02-c003",
+      "section": "libre-sisr-21-t4-s02-s02",
+      "type": "question",
+      "recto": "Quelle commande te fait passer du mode utilisateur (Switch>) au mode privilégié (Switch#) ?",
+      "verso": "La commande enable.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t4-s02-c004",
+      "section": "libre-sisr-21-t4-s02-s02",
+      "type": "exercice",
+      "enonce": "Tu es à l'invite Switch> sur un commutateur. Écris la suite de commandes pour entrer dans la configuration de l'interface FastEthernet 0/5, puis revenir directement au mode privilégié.",
+      "etapes": [
+        "enable : passage en mode privilégié (invite Switch#)",
+        "configure terminal : passage en configuration globale",
+        "interface fastEthernet 0/5 : passage en configuration d'interface",
+        "end : retour direct au mode privilégié"
+      ],
+      "reponse": "```text\nSwitch> enable\nSwitch# configure terminal\nSwitch(config)# interface fastEthernet 0/5\nSwitch(config-if)# end\nSwitch#\n```",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t4-s02-c005",
+      "section": "libre-sisr-21-t4-s02-s03",
+      "type": "qcm",
+      "question": "Que fait la commande « show ? » (avec un espace avant le point d'interrogation) ?",
+      "choix": [
+        "Elle affiche les commandes commençant par « show »",
+        "Elle liste les arguments possibles après « show »",
+        "Elle affiche la configuration courante",
+        "Elle quitte le mode courant"
+      ],
+      "bonneReponse": 1,
+      "explication": "Avec un espace, « ? » liste les arguments possibles de la commande ; sans espace (« sh? »), il liste les commandes qui commencent par ces lettres.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t4-s02-c006",
+      "section": "libre-sisr-21-t4-s02-s03",
+      "type": "question",
+      "recto": "Que signifie le message « % Incomplete command. » ?",
+      "verso": "La commande est valide mais il manque un argument. Tape la commande suivie d'un espace et d'un « ? » pour découvrir ce qui est attendu.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t4-s02-c007",
+      "section": "libre-sisr-21-t4-s02-s04",
+      "type": "question",
+      "recto": "À quoi sert le mode simulation d'un simulateur de réseau, par opposition au mode temps réel ?",
+      "verso": "À faire avancer le temps pas à pas pour suivre chaque paquet d'un équipement à l'autre et examiner ses informations (adresses, couches), donc comprendre le trajet et diagnostiquer.",
+      "difficulte": 2
+    }
+  ]
+}

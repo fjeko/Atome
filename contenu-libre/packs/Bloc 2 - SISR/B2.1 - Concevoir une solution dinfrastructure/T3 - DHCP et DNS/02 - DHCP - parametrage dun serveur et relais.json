@@ -1,0 +1,168 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-21-t3-s02",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.1 – Concevoir une solution d'infrastructure réseau › Thème 3 – DHCP et DNS",
+  "sequence": null,
+  "seance": "DHCP : paramétrage d'un serveur et relais",
+  "ordre": 2,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu apprends à configurer un serveur DHCP (étendue, exclusions, réservations, options, bail) puis à le faire fonctionner sur plusieurs sous-réseaux grâce à l'agent relais.",
+  "notions": [
+    "Étendue",
+    "Exclusions",
+    "Réservation par adresse MAC",
+    "Options DHCP",
+    "Passerelle",
+    "DNS",
+    "Nom de domaine",
+    "Durée de bail",
+    "Agent relais",
+    "ip helper-address",
+    "Une étendue par sous-réseau"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-21-t3-s02-s01",
+      "titre": "Étendue, exclusions et réservations",
+      "contenu": "Dans un serveur DHCP, l'**étendue** (*scope*) est la **plage d'adresses** qu'il a le droit de distribuer sur un sous-réseau.\n\n**Exemple.** Le cabinet de géomètres Tessier & Associés utilise le réseau `192.168.10.0/24` avec ce plan d'adressage :\n\n| Adresses | Usage |\n| --- | --- |\n| 192.168.10.1 | routeur (passerelle) |\n| 192.168.10.2 à .10 | serveurs (adresses fixes) |\n| 192.168.10.11 à .20 | imprimantes, traceur (fixes) |\n| 192.168.10.21 à .200 | postes et portables (DHCP) |\n| 192.168.10.201 à .254 | réserve |\n\nOn peut déclarer l'étendue de **.21 à .200** directement. Mais souvent on déclare une plage large (par exemple .1 à .254) et on **exclut** ce qui ne doit pas être distribué : ce sont les **exclusions**. Piège : **oublier d'exclure** les adresses fixes déjà utilisées (le serveur les donnerait à un poste : conflit d'adresses).\n\nLa **réservation** associe **une adresse MAC** à **une adresse IP** : le serveur donne toujours la même adresse à ce matériel. Utile pour une imprimante que l'on veut gérer de manière centralisée sans l'avoir configurée à la main.\n\n```text\nRéservation : imprimante du pôle cartographie\n  MAC : 00-15-5D-01-02-03   ->   192.168.10.15\n```\n\nUne réservation doit se trouver **dans l'étendue** (ou dans une plage exclue selon le produit), mais ne doit pas entrer en conflit avec d'autres.",
+      "notions": [
+        "Étendue",
+        "Exclusions",
+        "Réservation par adresse MAC"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t3-s02-s02",
+      "titre": "Options et durée de bail",
+      "contenu": "Le serveur DHCP ne distribue pas que l'adresse : il envoie des **options**. Les trois à connaître :\n\n| Option | Rôle |\n| --- | --- |\n| **Routeur** (passerelle) | adresse de la passerelle par défaut |\n| **Serveurs DNS** | adresses des serveurs de noms |\n| **Nom de domaine** | suffixe DNS du réseau (par exemple `tessier.lan`) |\n\nLes options se définissent **à l'étendue** (pour un sous-réseau précis) ou **au serveur** (pour toutes les étendues). La passerelle est propre à chaque sous-réseau : elle se règle donc par étendue.\n\n**Durée de bail.** On la choisit selon l'usage :\n\n- réseau stable (postes fixes de bureau) : bail long (plusieurs jours) ;\n- réseau où les appareils vont et viennent (Wi-Fi invité de la médiathèque) : bail court (quelques heures), pour récupérer vite les adresses.\n\nVoici la mise en place sous **Windows Server** en PowerShell :\n\n```powershell\nAdd-DhcpServerv4Scope -Name \"LAN-bureaux\" -StartRange 192.168.10.21 -EndRange 192.168.10.200 -SubnetMask 255.255.255.0 -LeaseDuration 8.00:00:00\nAdd-DhcpServerv4Reservation -ScopeId 192.168.10.0 -IPAddress 192.168.10.15 -ClientId \"00-15-5D-01-02-03\" -Name \"imprimante-carto\"\nSet-DhcpServerv4OptionValue -ScopeId 192.168.10.0 -Router 192.168.10.1 -DnsServer 192.168.10.2 -DnsDomain tessier.lan\n```\n\nEt sous **Debian** avec isc-dhcp-server (fichier `/etc/dhcp/dhcpd.conf`) :\n\n```text\nsubnet 192.168.10.0 netmask 255.255.255.0 {\n  range 192.168.10.21 192.168.10.200;\n  option routers 192.168.10.1;\n  option domain-name-servers 192.168.10.2;\n  option domain-name \"tessier.lan\";\n  default-lease-time 28800;\n  max-lease-time 86400;\n}\n\nhost imprimante-carto {\n  hardware ethernet 00:15:5d:01:02:03;\n  fixed-address 192.168.10.15;\n}\n```",
+      "notions": [
+        "Options DHCP",
+        "Passerelle",
+        "DNS",
+        "Nom de domaine",
+        "Durée de bail"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t3-s02-s03",
+      "titre": "Relais DHCP et une étendue par sous-réseau",
+      "contenu": "La demande DHCP est une **diffusion** (broadcast). Or un **routeur ne laisse pas passer les diffusions** : un Discover émis dans le sous-réseau A n'atteindra jamais un serveur placé dans le sous-réseau B.\n\nDeux solutions :\n\n- placer un serveur DHCP dans chaque sous-réseau (lourd) ;\n- utiliser un **agent relais** (*relay agent*) sur le routeur : il **reçoit la diffusion** du client, la **retransmet en unicast** au serveur DHCP (en précisant le sous-réseau d'origine), puis rend la réponse au client.\n\nSur un équipement Cisco de niveau 3 (routeur ou commutateur), on active le relais sur l'interface qui fait face aux clients :\n\n```text\ninterface GigabitEthernet0/1\n description LAN postes\n ip address 192.168.20.1 255.255.255.0\n ip helper-address 192.168.10.2\n```\n\nIci `192.168.10.2` est l'adresse du serveur DHCP. D'autres équipements ont un équivalent (par exemple « DHCP relay »).\n\n**Une étendue par sous-réseau.** Quand le serveur reçoit une demande relayée, il regarde l'adresse du relais (l'interface 192.168.20.1) pour savoir **quelle étendue utiliser**. Il faut donc créer sur le serveur **une étendue pour 192.168.20.0/24**, avec comme passerelle 192.168.20.1. Sans cette étendue, le serveur ne sait pas quoi distribuer.\n\nLe piège : installer le serveur dans un sous-réseau et oublier le relais pour les autres : les postes de ces sous-réseaux se retrouvent en 169.254.x.x.",
+      "notions": [
+        "Agent relais",
+        "ip helper-address",
+        "Une étendue par sous-réseau"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-21-t3-s02-c001",
+      "section": "libre-sisr-21-t3-s02-s01",
+      "type": "question",
+      "recto": "Quelle est la différence entre une exclusion et une réservation DHCP ?",
+      "verso": "Une exclusion retire des adresses de l'étendue : le serveur ne les distribue jamais (adresses fixes). Une réservation réserve une adresse précise à une adresse MAC donnée.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t3-s02-c002",
+      "section": "libre-sisr-21-t3-s02-s01",
+      "type": "qcm",
+      "question": "Une imprimante en adresse fixe 192.168.10.15 est dans l'étendue DHCP 192.168.10.11 à .200, sans exclusion. Quel risque ?",
+      "choix": [
+        "Le serveur DHCP refuse de démarrer",
+        "Le serveur peut donner .15 à un autre poste : conflit d'adresses",
+        "L'imprimante perd son nom DNS",
+        "Les postes ne reçoivent plus de passerelle"
+      ],
+      "bonneReponse": 1,
+      "explication": "Sans exclusion, le serveur peut distribuer l'adresse déjà utilisée par l'imprimante, ce qui crée un conflit.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t3-s02-c003",
+      "section": "libre-sisr-21-t3-s02-s01",
+      "type": "exercice",
+      "enonce": "Le plan d'un réseau 192.168.50.0/24 est : routeur .1 ; serveurs .2 à .9 (fixes) ; imprimantes .10 à .15 (fixes) ; postes DHCP .20 à .220. Définis l'étendue, les exclusions éventuelles, et une réservation pour une imprimante de MAC 00-15-5D-0A-0B-0C que l'on veut en .12.",
+      "etapes": [
+        "Les postes DHCP vont de .20 à .220 : étendue .20 à .220.",
+        "Les adresses .1 à .15 (routeur, serveurs, imprimantes) sont hors de cette plage : pas d'exclusion nécessaire.",
+        "Si l'on avait déclaré une étendue .1 à .254, il aurait fallu exclure .1 à .15.",
+        "Réservation : MAC 00-15-5D-0A-0B-0C vers 192.168.50.12. Comme .12 est hors de l'étendue .20 à .220, on adapte : on étend l'étendue à .10 - .220 et on exclut .1 à .9 et .13 à .15 (ou on garde l'adresse fixe en configuration manuelle)."
+      ],
+      "reponse": "Étendue .20 à .220 ; réservation .12 possible en élargissant l'étendue et en excluant les autres adresses fixes.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t3-s02-c004",
+      "section": "libre-sisr-21-t3-s02-s02",
+      "type": "question",
+      "recto": "Cite les trois options DHCP les plus courantes qu'un serveur envoie aux clients.",
+      "verso": "Le routeur (passerelle par défaut), les serveurs DNS et le nom de domaine.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t3-s02-c005",
+      "section": "libre-sisr-21-t3-s02-s02",
+      "type": "qcm",
+      "question": "Pour un Wi-Fi invité très fréquenté, où les appareils partent et reviennent vite, quelle durée de bail est préférable ?",
+      "choix": [
+        "Un bail très long (plusieurs mois)",
+        "Un bail court (quelques heures)",
+        "Aucun bail",
+        "Un bail infini"
+      ],
+      "bonneReponse": 1,
+      "explication": "Un bail court libère rapidement les adresses des appareils partis et évite d'épuiser l'étendue.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t3-s02-c006",
+      "section": "libre-sisr-21-t3-s02-s02",
+      "type": "question",
+      "recto": "Pourquoi règle-t-on l'option « passerelle » à l'étendue plutôt qu'au serveur quand il gère plusieurs sous-réseaux ?",
+      "verso": "Chaque sous-réseau a sa propre passerelle (adresse dans son propre réseau). Une option au niveau du serveur donnerait la même passerelle à tous, ce qui serait faux.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t3-s02-c007",
+      "section": "libre-sisr-21-t3-s02-s03",
+      "type": "qcm",
+      "question": "Pourquoi faut-il un agent relais quand le serveur DHCP est dans un autre sous-réseau que les clients ?",
+      "choix": [
+        "Parce que DHCP utilise TCP",
+        "Parce que la diffusion du client ne traverse pas le routeur",
+        "Parce que le serveur n'a pas d'adresse IP",
+        "Parce que les clients n'ont pas de MAC"
+      ],
+      "bonneReponse": 1,
+      "explication": "Le Discover est une diffusion, qui reste dans le sous-réseau. Le relais la retransmet en unicast au serveur.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t3-s02-c008",
+      "section": "libre-sisr-21-t3-s02-s03",
+      "type": "exercice",
+      "enonce": "Un serveur DHCP en 10.0.1.2 gère le sous-réseau 10.0.1.0/24. Les postes du sous-réseau 10.0.2.0/24 reçoivent des adresses en 169.254.x.x. Le routeur a l'interface 10.0.2.1 face à eux. Propose la correction complète.",
+      "etapes": [
+        "Le Discover des postes de 10.0.2.0/24 est une diffusion : il ne traverse pas le routeur.",
+        "Sur l'interface 10.0.2.1 du routeur, on active le relais : `ip helper-address 10.0.1.2`.",
+        "Sur le serveur, on crée une étendue pour 10.0.2.0/24 (par exemple 10.0.2.20 à 10.0.2.200) avec la passerelle 10.0.2.1.",
+        "On vérifie ensuite avec `ipconfig /renew` sur un poste."
+      ],
+      "reponse": "Relais `ip helper-address 10.0.1.2` sur 10.0.2.1 et nouvelle étendue 10.0.2.0/24 sur le serveur.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t3-s02-c009",
+      "section": "libre-sisr-21-t3-s02-s03",
+      "type": "question",
+      "recto": "Pourquoi faut-il créer sur le serveur DHCP une étendue pour chaque sous-réseau relayé ?",
+      "verso": "Le serveur choisit l'étendue d'après l'adresse de l'interface du relais ; sans étendue correspondante, il ne sait pas quelles adresses et quelles options distribuer.",
+      "difficulte": 2
+    }
+  ]
+}

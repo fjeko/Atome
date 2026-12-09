@@ -1,0 +1,215 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-21-t6-s03",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.1 – Concevoir une solution d'infrastructure réseau › Thème 6 – Sécuriser les accès et le périmètre",
+  "sequence": null,
+  "seance": "Pare-feu, ACL et DMZ",
+  "ordre": 3,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu apprends le rôle d'un pare-feu, la différence entre filtrage sans état et avec état, la politique de refus par défaut, l'ordre des règles, les ACL Cisco et la zone démilitarisée.",
+  "notions": [
+    "Pare-feu",
+    "Filtrage sans état",
+    "Filtrage avec état",
+    "Refus par défaut",
+    "Moindre privilège",
+    "Ordre des règles",
+    "Première correspondance",
+    "ACL standard",
+    "ACL étendue",
+    "Placement des ACL",
+    "Masque générique",
+    "DMZ",
+    "Pare-feu dédié",
+    "Pare-feu local Linux"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-21-t6-s03-s01",
+      "titre": "Rôle du pare-feu et filtrage avec ou sans état",
+      "contenu": "Un **pare-feu** (*firewall*) contrôle les flux qui traversent une frontière entre deux réseaux, en autorisant ou refusant chaque paquet selon des règles : adresses source et destination, protocole, ports.\n\nIl existe deux grandes familles.\n\n**Sans état** (*stateless*) : chaque paquet est jugé **isolé**, sans mémoire. Pour autoriser une navigation web, il faut une règle pour la requête (vers le port 443) **et** une règle pour le **flux de retour** (depuis le port 443, vers un port élevé). Si tu oublies le retour, les réponses sont bloquées.\n\n**Avec état** (*stateful*) : le pare-feu garde une **table des connexions**. Quand un poste du LAN ouvre une connexion, la réponse correspondante est **automatiquement autorisée**. Il distingue une connexion établie d'une tentative d'ouverture non sollicitée.\n\n| | Sans état | Avec état |\n| --- | --- | --- |\n| Mémoire des connexions | Non | Oui |\n| Flux de retour | À écrire à la main | Automatique |\n| Exemple | ACL Cisco classique | iptables/nftables avec suivi, pare-feu dédiés |\n\n**Piège** : avec un filtrage sans état, oublier les flux de retour fait croire que « le réseau est en panne ».",
+      "notions": [
+        "Pare-feu",
+        "Filtrage sans état",
+        "Filtrage avec état"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t6-s03-s02",
+      "titre": "Refus par défaut, moindre privilège et ordre des règles",
+      "contenu": "Deux principes guident toute politique de filtrage.\n\n- **Refus par défaut** : est interdit tout ce qui n'a pas été explicitement autorisé. On ouvre seulement ce qui est utile, plutôt que de fermer ce qui est dangereux.\n- **Moindre privilège** : on n'accorde que les accès strictement nécessaires (la bonne source, le bon port, la bonne destination).\n\nLes règles sont parcourues **du haut vers le bas** et la **première qui correspond** s'applique ; les suivantes sont ignorées. L'ordre compte donc énormément.\n\nExemple d'erreur classique :\n\n```text\n1. Autoriser tout le trafic\n2. Refuser Telnet vers le serveur\n```\n\nLa règle 2 ne sera jamais atteinte, car la règle 1 correspond déjà à tout. Il faut placer les règles **précises en premier** et la règle large (ou le refus final) **en dernier**.\n\nBon ordre :\n\n```text\n1. Autoriser HTTPS du LAN vers le serveur\n2. Refuser tout le reste (refus par défaut)\n```\n\nUne matrice de flux (qui parle à qui, sur quel port) se traduit ligne par ligne en règles ordonnées.",
+      "notions": [
+        "Refus par défaut",
+        "Moindre privilège",
+        "Ordre des règles",
+        "Première correspondance"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t6-s03-s03",
+      "titre": "Listes de contrôle d'accès Cisco : standard et étendue",
+      "contenu": "Une **ACL** (*Access Control List*) est un ensemble ordonné de règles posé sur une interface. Elle filtre dans un sens : `in` (entrée) ou `out` (sortie).\n\n| | ACL standard | ACL étendue |\n| --- | --- | --- |\n| Numéros | 1 à 99 | 100 à 199 |\n| Critère | Adresse **source** uniquement | Source, destination, protocole, ports |\n| Placement conseillé | **Près de la destination** | **Près de la source** |\n\nRaison du placement : une ACL standard ne regarde que la source ; si elle est placée près de la source, elle bloquerait cette source vers *toutes* les destinations. Une ACL étendue est précise, donc on bloque tôt pour ne pas faire circuler du trafic inutile.\n\nLes ACL utilisent un **masque générique** (l'inverse du masque) : `0.0.0.255` désigne un /24.\n\n```text\nR1(config)# access-list 110 permit tcp 192.168.10.0 0.0.0.255 host 192.168.20.5 eq 443\nR1(config)# access-list 110 permit tcp host 192.168.10.9 host 192.168.20.5 eq 22\nR1(config)# access-list 110 deny ip any any\nR1(config)# interface gigabitEthernet 0/0\nR1(config-if)# ip access-group 110 in\n```\n\nToute ACL se termine par un **refus implicite** (`deny any` invisible). Le `deny ip any any` explicite ci-dessus permet en plus de le voir dans les compteurs (`show access-lists`).\n\n**Piège** : sans état, cette ACL ne laisse pas passer les réponses du serveur si elle est aussi appliquée dans l'autre sens ; pense au retour.",
+      "notions": [
+        "ACL standard",
+        "ACL étendue",
+        "Placement des ACL",
+        "Masque générique"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t6-s03-s04",
+      "titre": "La DMZ et les pare-feu open source",
+      "contenu": "Une **DMZ** (zone démilitarisée) est un réseau intermédiaire entre Internet et le LAN. On y place les serveurs qui doivent être **joignables depuis Internet** : web public, messagerie, relais.\n\nSchéma décrit en texte :\n\n```text\nInternet --- [Pare-feu] --- LAN (postes, serveur de fichiers)\n                 |\n                DMZ (serveur web public)\n```\n\nRègles typiques :\n\n- Internet vers DMZ : uniquement les ports des services publiés (par exemple TCP 443).\n- LAN vers DMZ : autorisé selon les besoins (administration, mises à jour).\n- **DMZ vers LAN : refusé** (ou très restreint). Si le serveur web est compromis, l'attaquant n'accède pas au LAN.\n- Internet vers LAN : refusé.\n\n**Piège** : placer un serveur exposé à Internet dans le LAN. S'il est piraté, l'attaquant est déjà à l'intérieur.\n\nCôté outils, des **pare-feu dédiés open source** existent sous forme de distributions (comme pfSense ou OPNsense). Sur un serveur Linux, un **pare-feu local** avec nftables ou ufw filtre les flux qui arrivent sur la machine :\n\n```bash\n# ufw : refus par défaut, SSH seulement depuis l'admin, HTTPS pour tous\nsudo ufw default deny incoming\nsudo ufw allow from 192.168.10.9 to any port 22 proto tcp\nsudo ufw allow 443/tcp\nsudo ufw enable\n```",
+      "notions": [
+        "DMZ",
+        "Pare-feu dédié",
+        "Pare-feu local Linux"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-21-t6-s03-c001",
+      "section": "libre-sisr-21-t6-s03-s01",
+      "type": "question",
+      "recto": "Quelle est la différence entre un pare-feu avec état et sans état ?",
+      "verso": "Le pare-feu avec état mémorise les connexions et autorise automatiquement les réponses ; le sans état juge chaque paquet isolément et exige des règles pour les flux de retour.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t6-s03-c002",
+      "section": "libre-sisr-21-t6-s03-s01",
+      "type": "qcm",
+      "question": "Avec un filtrage sans état, un LAN peut envoyer des requêtes HTTPS mais ne reçoit aucune réponse. Quelle est la cause la plus probable ?",
+      "choix": [
+        "Le NAT est désactivé",
+        "Le port 443 est ouvert en trop",
+        "Le flux de retour n'a pas été autorisé",
+        "La clé SSH est trop courte"
+      ],
+      "bonneReponse": 2,
+      "explication": "Sans état, il faut autoriser explicitement le trafic de retour ; sans cela les réponses sont bloquées.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t6-s03-c003",
+      "section": "libre-sisr-21-t6-s03-s02",
+      "type": "question",
+      "recto": "Que signifie « refus par défaut » dans une politique de filtrage ?",
+      "verso": "Un flux est bloqué sauf si une règle l'autorise nommément.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t6-s03-c004",
+      "section": "libre-sisr-21-t6-s03-s02",
+      "type": "qcm",
+      "question": "Un pare-feu a pour règle 1 « autoriser tout » et pour règle 2 « refuser Telnet ». Que se passe-t-il ?",
+      "choix": [
+        "Telnet est bloqué, car la règle 2 est plus précise",
+        "Telnet est autorisé, car la règle 1 correspond en premier",
+        "Le pare-feu signale une erreur et refuse tout",
+        "Telnet est bloqué seulement pour les connexions entrantes"
+      ],
+      "bonneReponse": 1,
+      "explication": "La première correspondance s'applique : « autoriser tout » est atteinte avant la règle 2.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t6-s03-c005",
+      "section": "libre-sisr-21-t6-s03-s02",
+      "type": "exercice",
+      "enonce": "Voici une matrice de flux pour un pare-feu entre le LAN (192.168.10.0/24) et un serveur web interne (192.168.20.5) :\n- Le LAN peut consulter le site en HTTPS (TCP 443) sur le serveur.\n- Le poste d'administration 192.168.10.9 peut administrer le serveur en SSH (TCP 22).\n- Tout le reste est interdit.\nTraduis ces besoins en règles ordonnées (filtrage avec état, syntaxe libre : action, source, destination, port).",
+      "etapes": [
+        "Règle la plus précise d'abord : le SSH de l'administrateur seul.",
+        "Puis la règle HTTPS pour tout le LAN.",
+        "Enfin le refus par défaut de tout le reste."
+      ],
+      "reponse": "1. Autoriser 192.168.10.9 vers 192.168.20.5, TCP 22.\n2. Autoriser 192.168.10.0/24 vers 192.168.20.5, TCP 443.\n3. Refuser tout le reste.",
+      "difficulte": 3
+    },
+    {
+      "id": "libre-sisr-21-t6-s03-c006",
+      "section": "libre-sisr-21-t6-s03-s03",
+      "type": "question",
+      "recto": "Où place-t-on une ACL standard et où place-t-on une ACL étendue ?",
+      "verso": "La standard près de la destination (elle ne filtre que sur la source) ; l'étendue près de la source (elle est précise et évite de faire circuler du trafic inutile).",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t6-s03-c007",
+      "section": "libre-sisr-21-t6-s03-s03",
+      "type": "qcm",
+      "question": "Quel masque générique désigne le réseau 192.168.10.0/24 dans une ACL ?",
+      "choix": [
+        "255.255.255.0",
+        "0.0.255.255",
+        "0.0.0.255",
+        "255.255.255.255"
+      ],
+      "bonneReponse": 2,
+      "explication": "Le masque générique est l'inverse du masque : 0.0.0.255 pour un /24.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t6-s03-c008",
+      "section": "libre-sisr-21-t6-s03-s03",
+      "type": "exercice",
+      "enonce": "Écris l'ACL étendue numérotée 120 qui n'autorise que le DNS (UDP 53) du réseau 10.0.5.0/24 vers le serveur 10.0.9.2, bloque tout le reste, puis applique-la en entrée sur `gigabitEthernet 0/1`.",
+      "etapes": [
+        "Autoriser UDP depuis 10.0.5.0 0.0.0.255 vers host 10.0.9.2 port 53.",
+        "Refuser tout le reste.",
+        "Appliquer avec `ip access-group 120 in` sur l'interface."
+      ],
+      "reponse": "```text\naccess-list 120 permit udp 10.0.5.0 0.0.0.255 host 10.0.9.2 eq 53\naccess-list 120 deny ip any any\ninterface gigabitEthernet 0/1\n ip access-group 120 in\n```",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t6-s03-c009",
+      "section": "libre-sisr-21-t6-s03-s04",
+      "type": "question",
+      "recto": "Qu'est-ce qu'une DMZ et que doit-on y placer ?",
+      "verso": "Un réseau intermédiaire entre Internet et le LAN, où l'on place les serveurs accessibles depuis Internet (web, messagerie, relais).",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t6-s03-c010",
+      "section": "libre-sisr-21-t6-s03-s04",
+      "type": "qcm",
+      "question": "Une société héberge un site web public et un serveur de fichiers interne. Où les placer ?",
+      "choix": [
+        "Les deux dans la DMZ",
+        "Les deux dans le LAN",
+        "Site web en DMZ, serveur de fichiers dans le LAN",
+        "Site web dans le LAN, serveur de fichiers en DMZ"
+      ],
+      "bonneReponse": 2,
+      "explication": "Le serveur exposé à Internet va en DMZ ; les données internes restent dans le LAN, protégées.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t6-s03-c011",
+      "section": "libre-sisr-21-t6-s03-s04",
+      "type": "exercice",
+      "enonce": "Une imprimerie a trois machines : un site vitrine (accessible au public), un serveur de fichiers (équipes internes) et un serveur de messagerie qui échange avec Internet. Pour chacune, dis si elle va dans le LAN ou la DMZ, et justifie en une phrase.",
+      "etapes": [
+        "Site vitrine : joignable depuis Internet, donc exposé.",
+        "Serveur de fichiers : usage interne seulement.",
+        "Messagerie : reçoit des connexions d'Internet, donc exposée."
+      ],
+      "reponse": "Site vitrine : DMZ (exposé). Serveur de fichiers : LAN (aucun accès Internet nécessaire). Messagerie : DMZ (échanges avec Internet).",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t6-s03-c012",
+      "section": "libre-sisr-21-t6-s03-s04",
+      "type": "question",
+      "recto": "Pourquoi interdit-on (ou limite-t-on fortement) les flux de la DMZ vers le LAN ?",
+      "verso": "Même si un serveur de la DMZ est piraté, l'attaquant ne doit pas pouvoir rebondir vers le LAN.",
+      "difficulte": 2
+    }
+  ]
+}

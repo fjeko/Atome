@@ -1,0 +1,155 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-22-t5-s01",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.2 – Installer, tester et déployer une solution d'infrastructure réseau › Thème 5 – Accès distant sécurisé et cryptographie",
+  "sequence": null,
+  "seance": "Objectifs de sécurité, mots de passe et empreintes",
+  "ordre": 1,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu apprends les quatre objectifs de sécurité, ce qu'est un bon mot de passe, et comment le hachage produit des empreintes qui servent à vérifier l'intégrité d'un fichier.",
+  "notions": [
+    "Confidentialité",
+    "Intégrité",
+    "Authentification",
+    "Non-répudiation",
+    "Mots de passe robustes et erreurs à éviter",
+    "Empreinte",
+    "Propriétés du hachage",
+    "Vérification d'un téléchargement"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-22-t5-s01-s01",
+      "titre": "Les objectifs de sécurité",
+      "contenu": "Quand on parle de sécurité de l'information, on vise quatre objectifs :\n\n| Objectif | Question à se poser | Exemple |\n| --- | --- | --- |\n| Confidentialité | Qui peut lire ? | Seul le destinataire lit le message |\n| Intégrité | Est-ce que ça a été modifié ? | Le fichier reçu est identique à l'original |\n| Authentification | Qui es-tu vraiment ? | Le serveur prouve son identité |\n| Non-répudiation | Peut-il nier l'avoir fait ? | L'auteur d'une signature ne peut pas la renier |\n\nLe laboratoire « Bio-Nord » envoie des résultats d'analyses à ses médecins. Si un tiers pouvait lire les résultats, la confidentialité serait atteinte. Si un chiffre était modifié en route, c'est l'intégrité. Si quelqu'un se faisait passer pour un médecin, c'est l'authentification. Et si un médecin niait avoir validé un protocole alors qu'il l'a signé, la non-répudiation protège le laboratoire.\n\nPiège : ces objectifs sont indépendants. Un message chiffré (confidentiel) peut très bien avoir été modifié, ou envoyé par un imposteur.",
+      "notions": [
+        "Confidentialité",
+        "Intégrité",
+        "Authentification",
+        "Non-répudiation"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t5-s01-s02",
+      "titre": "Mots de passe robustes",
+      "contenu": "Un mot de passe est la première barrière. Sa force dépend surtout de sa **longueur** et de son caractère **imprévisible**. Une longue phrase de passe (quatre ou cinq mots sans rapport entre eux) est plus solide et plus facile à retenir que `P@ssw0rd1`.\n\nÀ faire :\n\n- au moins 12 à 14 caractères, mieux une phrase de passe ;\n- un mot de passe **différent par service** ;\n- un **gestionnaire de mots de passe** afin de les stocker ;\n- l'authentification à deux facteurs quand elle existe.\n\nÀ éviter :\n\n- prénom, date de naissance, nom de l'entreprise ;\n- substitutions prévisibles (`a` devient `@`) : les attaquants les connaissent ;\n- réutiliser le même mot de passe partout : une fuite sur un site compromet tout ;\n- noter le mot de passe sur un post-it ou l'envoyer par courriel.\n\nLes attaques courantes sont la **force brute** (essayer toutes les combinaisons) et le **dictionnaire** (essayer des mots courants). Plus le mot de passe est long, plus l'attaque est coûteuse.",
+      "notions": [
+        "Mots de passe robustes et erreurs à éviter"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t5-s01-s03",
+      "titre": "Le hachage et ses propriétés",
+      "contenu": "Une **fonction de hachage** transforme n'importe quelles données en une **empreinte** (hash) de taille fixe. Exemples : SHA-256 (256 bits, soit 64 caractères hexadécimaux). MD5 et SHA-1 ne sont plus jugés sûrs (des collisions ont été fabriquées).\n\nPropriétés :\n\n- **taille fixe** : un mot ou un film de 4 Go donne une empreinte de même longueur ;\n- **irréversible** : on ne peut pas retrouver les données à partir de l'empreinte ;\n- **effet avalanche** : changer un seul caractère modifie complètement l'empreinte ;\n- **résistance aux collisions** : il est quasi impossible de trouver deux contenus différents ayant la même empreinte.\n\n```bash\necho -n \"Bonjour\" | sha256sum\necho -n \"bonjour\" | sha256sum   # une majuscule en moins : tout change\n```\n\nLe hachage garantit l'**intégrité**, pas la confidentialité. Piège majeur : **hacher n'est pas chiffrer**. Un chiffrement est réversible avec la clé, un hachage ne l'est pas du tout. C'est aussi pourquoi on stocke les mots de passe sous forme d'empreintes (avec un sel) plutôt qu'en clair.",
+      "notions": [
+        "Empreinte",
+        "Propriétés du hachage"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t5-s01-s04",
+      "titre": "Calculer et comparer des empreintes",
+      "contenu": "Pour vérifier un téléchargement, on calcule l'empreinte du fichier reçu et on la compare à celle publiée par l'éditeur.\n\n```bash\nsha256sum debian-12-amd64-netinst.iso\necho \"<empreinte_publiee>  debian-12-amd64-netinst.iso\" | sha256sum -c -\n```\n\nLa seconde commande répond `debian-12-amd64-netinst.iso: OK` si l'empreinte correspond, `FAILED` sinon. Sous Windows :\n\n```text\nGet-FileHash .\\debian-12-amd64-netinst.iso -Algorithm SHA256\n```\n\nUn seul caractère différent signifie un fichier différent (effet avalanche). Les empreintes doivent provenir d'un canal de confiance, de préférence signées : si le pirate remplace à la fois le fichier et l'empreinte sur un site piraté, la comparaison ne prouve rien.",
+      "notions": [
+        "Vérification d'un téléchargement"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-22-t5-s01-c001",
+      "section": "libre-sisr-22-t5-s01-s01",
+      "type": "qcm",
+      "question": "Un fichier de résultats est modifié par un inconnu pendant son transfert, sans que personne ne le lise. Quel objectif est atteint ?",
+      "choix": [
+        "La confidentialité",
+        "L'intégrité",
+        "La non-répudiation",
+        "La disponibilité du réseau"
+      ],
+      "bonneReponse": 1,
+      "explication": "Une modification non autorisée du contenu est une atteinte à l'intégrité.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t5-s01-c002",
+      "section": "libre-sisr-22-t5-s01-s01",
+      "type": "question",
+      "recto": "Quelle est la différence entre authentification et non-répudiation ?",
+      "verso": "L'authentification vérifie l'identité au moment de l'échange ; la non-répudiation empêche l'auteur de nier ensuite son action (preuve durable, par exemple une signature).",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t5-s01-c003",
+      "section": "libre-sisr-22-t5-s01-s02",
+      "type": "qcm",
+      "question": "Parmi ces mots de passe, lequel offre la meilleure robustesse ?",
+      "choix": [
+        "`Bionord2024`",
+        "`P@ssw0rd!`",
+        "`cheval-lampe-nuage-brique`",
+        "`azerty123456`"
+      ],
+      "bonneReponse": 2,
+      "explication": "Une phrase de passe longue et imprévisible résiste mieux qu'un mot courant modifié.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t5-s01-c004",
+      "section": "libre-sisr-22-t5-s01-s02",
+      "type": "question",
+      "recto": "Pourquoi ne faut-il pas réutiliser le même mot de passe sur plusieurs services ?",
+      "verso": "Si un service est compromis, l'attaquant essaie ce mot de passe sur les autres : un seul vol donne accès à tout.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t5-s01-c005",
+      "section": "libre-sisr-22-t5-s01-s03",
+      "type": "question",
+      "recto": "Quelles sont les quatre propriétés principales d'une fonction de hachage ?",
+      "verso": "Taille d'empreinte fixe, irréversibilité, effet avalanche et résistance aux collisions.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t5-s01-c006",
+      "section": "libre-sisr-22-t5-s01-s03",
+      "type": "qcm",
+      "question": "Quelle phrase distingue correctement hachage et chiffrement ?",
+      "choix": [
+        "Les deux sont réversibles avec la bonne clé",
+        "Le chiffrement est réversible avec la clé, le hachage ne l'est pas",
+        "Le hachage est réversible, le chiffrement non",
+        "Aucune différence, ce sont deux noms du même mécanisme"
+      ],
+      "bonneReponse": 1,
+      "explication": "Chiffrer permet de retrouver les données avec la clé ; une empreinte ne permet jamais de revenir aux données.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t5-s01-c007",
+      "section": "libre-sisr-22-t5-s01-s04",
+      "type": "exercice",
+      "enonce": "Tu as téléchargé `outil.tar.gz` et le site indique l'empreinte SHA-256 `a1b2...ff`. Donne la commande pour calculer l'empreinte, la commande qui compare automatiquement, et explique comment interpréter les deux résultats possibles.",
+      "etapes": [
+        "Calcul : `sha256sum outil.tar.gz`, puis on compare à l'œil avec l'empreinte du site.",
+        "Comparaison automatique : `echo \"a1b2...ff  outil.tar.gz\" | sha256sum -c -`",
+        "Résultat `OK` : le fichier est conforme.",
+        "Résultat `FAILED` : fichier corrompu ou modifié, à supprimer et retélécharger."
+      ],
+      "reponse": "`sha256sum outil.tar.gz` puis `sha256sum -c` : OK = intègre, FAILED = à ne pas utiliser.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t5-s01-c008",
+      "section": "libre-sisr-22-t5-s01-s04",
+      "type": "question",
+      "recto": "Pourquoi la comparaison d'empreintes ne suffit-elle pas si l'empreinte est publiée sur le même site piraté que le fichier ?",
+      "verso": "Le pirate peut remplacer les deux : l'empreinte doit venir d'un canal de confiance, idéalement signée.",
+      "difficulte": 1
+    }
+  ]
+}

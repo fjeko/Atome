@@ -1,0 +1,204 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-21-t4-s03",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.1 – Concevoir une solution d'infrastructure réseau › Thème 4 – Commutation et VLAN",
+  "sequence": null,
+  "seance": "Configuration de base et sécurisation d'un commutateur",
+  "ordre": 3,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu configures un commutateur Cisco de zéro : nom, bannière, mots de passe, interface VLAN d'administration, sauvegarde, commandes d'affichage et adresse MAC statique.",
+  "notions": [
+    "Nom",
+    "Bannière",
+    "Mot de passe du mode privilégié",
+    "Mot de passe console",
+    "Lignes virtuelles",
+    "Chiffrement des mots de passe",
+    "Interface VLAN d'administration",
+    "Passerelle par défaut",
+    "Configuration courante et de démarrage",
+    "Commandes d'affichage",
+    "Adresse MAC statique"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-21-t4-s03-s01",
+      "titre": "Identité du commutateur : nom et bannière",
+      "contenu": "Un commutateur neuf s'appelle `Switch`. Dans une société de transport frigorifique comme **FrigoTrans Ouest**, avec des dizaines d'équipements, on donne un nom clair qui indique le site et la fonction, par exemple `SW-ENTREPOT-1`.\n\n```text\nSwitch> enable\nSwitch# configure terminal\nSwitch(config)# hostname SW-ENTREPOT-1\nSW-ENTREPOT-1(config)# banner motd #Acces reserve au personnel autorise#\nSW-ENTREPOT-1(config)# end\n```\n\n- `hostname` change le nom (visible dans l'invite).\n- `banner motd` affiche un message avant la connexion. Le caractère `#` sert de délimiteur : il encadre le texte, qui ne doit pas en contenir. La bannière a une valeur d'avertissement légal : n'y écris jamais « Bienvenue » (cela peut gêner d'éventuelles poursuites), mais un avis d'accès réservé.\n- Un nom d'hôte ne contient ni espace ni caractères spéciaux (lettres, chiffres, tirets).\n\nOn vérifie dans la configuration courante : `show running-config`.",
+      "notions": [
+        "Nom",
+        "Bannière"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t4-s03-s02",
+      "titre": "Sécuriser l'accès : mots de passe",
+      "contenu": "Un commutateur non protégé permet à n'importe qui de le reconfigurer. On sécurise trois accès.\n\n```text\nSW-ENTREPOT-1(config)# enable secret Priv#2026\nSW-ENTREPOT-1(config)# line console 0\nSW-ENTREPOT-1(config-line)# password Cons0le!\nSW-ENTREPOT-1(config-line)# login\nSW-ENTREPOT-1(config-line)# exit\nSW-ENTREPOT-1(config)# line vty 0 15\nSW-ENTREPOT-1(config-line)# password Vty!2026\nSW-ENTREPOT-1(config-line)# login\nSW-ENTREPOT-1(config-line)# exit\nSW-ENTREPOT-1(config)# service password-encryption\n```\n\n- `enable secret` protège le mode privilégié et le stocke **haché** (fort). L'ancienne commande `enable password` stocke en clair : à éviter.\n- `line console 0` : accès par le câble console. `login` exige le mot de passe ; sans `login`, le mot de passe n'est jamais demandé.\n- `line vty 0 15` : les 16 lignes **virtuelles** (accès distant Telnet/SSH).\n- `service password-encryption` chiffre (faiblement, chiffrement réversible) les mots de passe de la console et des vty qui apparaîtraient en clair dans la configuration.\n\nCes mots de passe sont des exemples fictifs. Un vrai mot de passe est long et unique. En production, on préfère SSH (avec comptes utilisateurs) à Telnet, car Telnet transmet tout en clair.",
+      "notions": [
+        "Mot de passe du mode privilégié",
+        "Mot de passe console",
+        "Lignes virtuelles",
+        "Chiffrement des mots de passe"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t4-s03-s03",
+      "titre": "Interface d'administration et passerelle",
+      "contenu": "Un commutateur de niveau 2 n'a pas d'adresse IP sur ses ports physiques : ils ne sont pas routés. Pour l'administrer à distance (SSH, ping), on lui donne une adresse IP sur une **interface VLAN** (SVI, « Switch Virtual Interface »), généralement celle du VLAN d'administration.\n\nFrigoTrans Ouest utilise le réseau `192.168.10.0/24` pour l'administration des équipements. `SW-ENTREPOT-1` prend l'adresse `192.168.10.11` et la passerelle est le routeur en `192.168.10.1`.\n\n```text\nSW-ENTREPOT-1(config)# interface vlan 1\nSW-ENTREPOT-1(config-if)# ip address 192.168.10.11 255.255.255.0\nSW-ENTREPOT-1(config-if)# no shutdown\nSW-ENTREPOT-1(config-if)# exit\nSW-ENTREPOT-1(config)# ip default-gateway 192.168.10.1\n```\n\n- `no shutdown` active l'interface : une interface VLAN est **éteinte** par défaut.\n- `ip default-gateway` est nécessaire pour qu'un administrateur situé dans **un autre réseau** puisse joindre le commutateur : la réponse doit repartir vers la passerelle. Sans elle, l'administration depuis un autre sous-réseau échoue, alors que depuis le même réseau tout marche.\n- L'interface VLAN 1 n'est pas conseillée en production (on utilise un VLAN d'administration dédié, voir la séance suivante), mais convient pour un premier réseau.\n\nPiège : taper `ip address` sur `interface fastEthernet 0/1` d'un commutateur de niveau 2 est refusé ou sans effet : l'adresse va sur l'interface VLAN.",
+      "notions": [
+        "Interface VLAN d'administration",
+        "Passerelle par défaut"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t4-s03-s04",
+      "titre": "Enregistrer et vérifier la configuration",
+      "contenu": "Deux configurations coexistent :\n- la **configuration courante** (`running-config`), en mémoire vive (RAM), appliquée en direct ;\n- la **configuration de démarrage** (`startup-config`), en mémoire non volatile (NVRAM), relue au redémarrage.\n\nQuand tu tapes une commande, elle modifie la running-config seulement. Si tu ne l'enregistres pas, **tout est perdu au redémarrage**.\n\n```text\nSW-ENTREPOT-1# copy running-config startup-config\nDestination filename [startup-config]?\nBuilding configuration...\n[OK]\n```\n\n(`write memory` ou `wr` donne le même résultat.)\n\nCommandes d'affichage à connaître, depuis le mode privilégié :\n\n```text\nSW-ENTREPOT-1# show running-config\nSW-ENTREPOT-1# show startup-config\nSW-ENTREPOT-1# show interfaces status\nSW-ENTREPOT-1# show ip interface brief\nSW-ENTREPOT-1# show mac address-table\n```\n\nUne **adresse MAC statique** est une entrée fixée à la main, qui ne vieillit pas. Utile pour verrouiller l'imprimante du quai sur son port :\n\n```text\nSW-ENTREPOT-1(config)# mac address-table static 00aa.bb00.0042 vlan 1 interface fastEthernet 0/7\nSW-ENTREPOT-1# show mac address-table static\n```",
+      "notions": [
+        "Configuration courante et de démarrage",
+        "Commandes d'affichage",
+        "Adresse MAC statique"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-21-t4-s03-c001",
+      "section": "libre-sisr-21-t4-s03-s01",
+      "type": "question",
+      "recto": "Quelle commande de configuration globale renomme le commutateur en SW-ENTREPOT-1 ?",
+      "verso": "hostname SW-ENTREPOT-1",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t4-s03-c002",
+      "section": "libre-sisr-21-t4-s03-s01",
+      "type": "question",
+      "recto": "À quoi sert la bannière (banner motd) et quel est le rôle du caractère # dans la commande ?",
+      "verso": "Elle affiche un message d'avertissement avant la connexion (accès réservé, etc.). Le # est un délimiteur qui marque le début et la fin du texte ; il ne doit pas apparaître dans le texte.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t4-s03-c003",
+      "section": "libre-sisr-21-t4-s03-s02",
+      "type": "qcm",
+      "question": "Pourquoi préfère-t-on « enable secret » à « enable password » ?",
+      "choix": [
+        "enable secret est plus rapide à saisir",
+        "enable secret stocke le mot de passe haché, pas en clair",
+        "enable password ne fonctionne pas sur la console",
+        "enable secret protège la ligne console"
+      ],
+      "bonneReponse": 1,
+      "explication": "enable secret enregistre un haché dans la configuration ; enable password laisse le mot de passe en clair (sauf service password-encryption, plus faible).",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t4-s03-c004",
+      "section": "libre-sisr-21-t4-s03-s02",
+      "type": "question",
+      "recto": "Dans line vty 0 15, que se passe-t-il si tu oublies la commande « login » ?",
+      "verso": "Le mot de passe n'est jamais demandé : la ligne est ouverte (ou refusée selon la version) alors que tu pensais la protéger. « login » déclenche la demande du mot de passe configuré.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t4-s03-c005",
+      "section": "libre-sisr-21-t4-s03-s02",
+      "type": "exercice",
+      "enonce": "Écris les commandes pour : protéger le mode privilégié avec le secret « Sec2026! », protéger la console avec le mot de passe « Cs2026! » (demandé à la connexion), puis chiffrer, dans la configuration, les mots de passe encore en clair.",
+      "etapes": [
+        "enable secret Sec2026! en configuration globale",
+        "line console 0 pour entrer dans la ligne console",
+        "password Cs2026! puis login pour activer la demande",
+        "Retour en configuration globale avec exit, puis service password-encryption"
+      ],
+      "reponse": "```text\nenable secret Sec2026!\nline console 0\n password Cs2026!\n login\n exit\nservice password-encryption\n```",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t4-s03-c006",
+      "section": "libre-sisr-21-t4-s03-s03",
+      "type": "question",
+      "recto": "Sur quelle interface place-t-on l'adresse IP d'administration d'un commutateur de niveau 2 ?",
+      "verso": "Sur une interface VLAN (SVI), par exemple interface vlan 1 ou le VLAN d'administration, pas sur un port physique.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t4-s03-c007",
+      "section": "libre-sisr-21-t4-s03-s03",
+      "type": "qcm",
+      "question": "L'administrateur peut joindre le commutateur depuis le même réseau, mais plus depuis un autre réseau. Quel oubli est probable ?",
+      "choix": [
+        "no shutdown sur le port physique",
+        "service password-encryption",
+        "ip default-gateway",
+        "hostname"
+      ],
+      "bonneReponse": 2,
+      "explication": "Sans passerelle par défaut, le commutateur ne sait pas où renvoyer ses réponses vers un autre réseau : l'administration à distance depuis un autre sous-réseau échoue.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t4-s03-c008",
+      "section": "libre-sisr-21-t4-s03-s03",
+      "type": "exercice",
+      "enonce": "Le commutateur SW-ATELIER doit être joignable à 172.16.20.5/24 par l'interface VLAN 1, passerelle 172.16.20.1. Écris les commandes depuis la configuration globale.",
+      "etapes": [
+        "interface vlan 1 : entrer dans l'interface VLAN",
+        "ip address 172.16.20.5 255.255.255.0 : adresse et masque (/24)",
+        "no shutdown : activer l'interface",
+        "exit, puis ip default-gateway 172.16.20.1"
+      ],
+      "reponse": "```text\ninterface vlan 1\n ip address 172.16.20.5 255.255.255.0\n no shutdown\n exit\nip default-gateway 172.16.20.1\n```",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t4-s03-c009",
+      "section": "libre-sisr-21-t4-s03-s04",
+      "type": "qcm",
+      "question": "Après avoir tapé des commandes de configuration, quelle commande les conserve au redémarrage ?",
+      "choix": [
+        "show running-config",
+        "reload",
+        "copy running-config startup-config",
+        "erase startup-config"
+      ],
+      "bonneReponse": 2,
+      "explication": "copy running-config startup-config (ou write memory) copie la configuration courante en NVRAM ; sans cela, tout est perdu au redémarrage.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t4-s03-c010",
+      "section": "libre-sisr-21-t4-s03-s04",
+      "type": "question",
+      "recto": "Quelle différence y a-t-il entre running-config et startup-config ?",
+      "verso": "La running-config est en RAM et s'applique tout de suite ; la startup-config est en NVRAM et sert au démarrage. Une modification n'est durable que si on copie la première vers la seconde.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t4-s03-c011",
+      "section": "libre-sisr-21-t4-s03-s04",
+      "type": "question",
+      "recto": "Quelle commande affiche la table d'adresses MAC du commutateur ?",
+      "verso": "show mac address-table",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t4-s03-c012",
+      "section": "libre-sisr-21-t4-s03-s04",
+      "type": "exercice",
+      "enonce": "Le commutateur SW-ENTREPOT-1 a pour imprimante 00aa.bb00.0042 sur FastEthernet 0/7, dans le VLAN 1. Écris la commande qui crée une entrée statique, celle qui la vérifie, puis celle qui rend le tout permanent.",
+      "etapes": [
+        "Entrée statique en configuration globale avec mac address-table static",
+        "Vérification : show mac address-table static",
+        "Sauvegarde : copy running-config startup-config"
+      ],
+      "reponse": "```text\nmac address-table static 00aa.bb00.0042 vlan 1 interface fastEthernet 0/7\nshow mac address-table static\ncopy running-config startup-config\n```",
+      "difficulte": 2
+    }
+  ]
+}

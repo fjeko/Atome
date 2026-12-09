@@ -1,0 +1,162 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-21-t7-s04",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.1 – Concevoir une solution d'infrastructure réseau › Thème 7 – Premier serveur et annuaire",
+  "sequence": null,
+  "seance": "Comptes, groupes et méthode d'imbrication",
+  "ordre": 4,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu apprends à gérer comptes et groupes (types et étendues), à appliquer la méthode d'imbrication AGDLP, et à traiter arrivée, départ et mutation dans l'annuaire.",
+  "notions": [
+    "Compte nominatif",
+    "Groupe de sécurité",
+    "Groupe de distribution",
+    "Étendue",
+    "AGDLP",
+    "Imbrication comptes groupes",
+    "Permissions aux groupes",
+    "Arrivée",
+    "Départ",
+    "Mutation",
+    "Désactivation",
+    "Date d'expiration",
+    "Protection contre la suppression accidentelle"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-21-t7-s04-s01",
+      "titre": "Comptes nominatifs, groupes et étendues",
+      "contenu": "Chaque personne a un **compte nominatif** : jamais de compte partagé, pour tracer les actions et révoquer l'accès d'une seule personne.\n\nIl existe deux **types** de groupes :\n\n- **Sécurité** : servent à attribuer des **permissions** (et peuvent aussi servir de liste de diffusion).\n- **Distribution** : servent seulement à envoyer des messages, **sans permission**.\n\nLes **étendues** précisent où le groupe est visible et ce qu'il peut contenir :\n\n| Étendue | Peut contenir | Utilisable pour les permissions dans... |\n| --- | --- | --- |\n| Domaine local | Comptes, groupes globaux, universels de tout domaine | Son propre domaine |\n| Globale | Comptes et groupes globaux du **même** domaine | Tout le domaine et ceux en confiance |\n| Universelle | Comptes et groupes de n'importe quel domaine de la forêt | Toute la forêt |\n\nDans un petit domaine à un seul DC, retiens les rôles types : le groupe **global** regroupe des **personnes** (par fonction), le groupe de **domaine local** représente une **permission** sur une ressource.",
+      "notions": [
+        "Compte nominatif",
+        "Groupe de sécurité",
+        "Groupe de distribution",
+        "Étendue"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t7-s04-s02",
+      "titre": "La méthode d'imbrication AGDLP",
+      "contenu": "Donner des permissions **directement aux utilisateurs** est un piège : au bout de quelques mois, plus personne ne sait qui a accès à quoi, et chaque arrivée ou départ demande de modifier toutes les ressources.\n\nLa méthode **AGDLP** (*Accounts, Global, Domain Local, Permissions*) impose un chemin :\n\n**A**ccounts (comptes) → **G**lobal (groupes globaux par fonction) → **DL** (groupes de domaine local par ressource et niveau d'accès) → **P**ermissions (sur la ressource).\n\nExemple pour un studio de jeux vidéo, dossier `Graphismes` :\n\n```text\nComptes : Lea, Karim, Nora\n   |\nGroupe global      GG_Graphistes   (contient Lea, Karim, Nora)\n   |\nGroupe domaine local  DL_Graphismes_Modif  (contient GG_Graphistes)\n   |\nPermission NTFS : Modification sur \\\\SRV1\\Graphismes\n```\n\nAvantages : une arrivée = ajouter le compte à **un seul groupe global** ; une mutation = changer de groupe global ; la permission sur la ressource n'est **jamais touchée**. On nomme les groupes de façon lisible : `GG_` pour global, `DL_` pour domaine local, avec le niveau (`_Lecture`, `_Modif`).",
+      "notions": [
+        "AGDLP",
+        "Imbrication comptes groupes",
+        "Permissions aux groupes"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t7-s04-s03",
+      "titre": "Cycle de vie des comptes",
+      "contenu": "Un compte vit au rythme des mouvements du personnel.\n\n**Arrivée** : on **copie un compte modèle** (par fonction) pour hériter de son appartenance aux groupes, de son profil et de ses horaires, puis on renomme (nom, identifiant, mot de passe temporaire à changer à la première connexion). On place le compte dans la bonne UO.\n\n**Départ** : on **désactive** le compte, on ne le supprime pas tout de suite. Pourquoi ? Les fichiers, boîtes aux lettres et journaux liés au compte restent exploitables ; on peut le réactiver en cas d'erreur ; et la suppression d'un compte est **irréversible** (même nom recréé, nouveau SID : les anciennes permissions ne reviennent pas). Après la période de conservation, on supprime.\n\n**Date d'expiration** : pour un stagiaire ou un prestataire, on fixe une date de fin : le compte se désactive automatiquement.\n\n**Mutation** : on change le groupe global (ancienne fonction retirée, nouvelle ajoutée), éventuellement l'UO. Les permissions aux ressources suivent automatiquement grâce à AGDLP.\n\n```powershell\nDisable-ADAccount -Identity \"e.durand\"\nSet-ADAccountExpiration -Identity \"stagiaire.leroy\" -DateTime \"2027-03-31\"\n```\n\n**Protection contre la suppression accidentelle** : option à cocher sur les UO (et objets sensibles) qui bloque la suppression par erreur. Il faut la décocher volontairement pour supprimer.",
+      "notions": [
+        "Arrivée",
+        "Départ",
+        "Mutation",
+        "Désactivation",
+        "Date d'expiration",
+        "Protection contre la suppression accidentelle"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-21-t7-s04-c001",
+      "section": "libre-sisr-21-t7-s04-s01",
+      "type": "question",
+      "recto": "En quoi un groupe de sécurité diffère-t-il d'un groupe de distribution ?",
+      "verso": "Le groupe de sécurité sert à attribuer des permissions ; le groupe de distribution sert seulement à envoyer des messages, sans permission.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t7-s04-c002",
+      "section": "libre-sisr-21-t7-s04-s01",
+      "type": "qcm",
+      "question": "Dans une approche classique, que contient un groupe global ?",
+      "choix": [
+        "Des comptes d'utilisateurs regroupés par fonction",
+        "Des permissions NTFS",
+        "Des disques physiques",
+        "Des adresses IP"
+      ],
+      "bonneReponse": 0,
+      "explication": "Le groupe global rassemble les personnes d'une même fonction (par exemple le service graphisme).",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t7-s04-c003",
+      "section": "libre-sisr-21-t7-s04-s02",
+      "type": "question",
+      "recto": "Que signifie AGDLP et dans quel ordre s'imbriquent les éléments ?",
+      "verso": "Accounts, Global, Domain Local, Permissions : les comptes vont dans des groupes globaux (par fonction), qui vont dans des groupes de domaine local (par ressource et niveau), qui reçoivent la permission.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t7-s04-c004",
+      "section": "libre-sisr-21-t7-s04-s02",
+      "type": "qcm",
+      "question": "Pourquoi évite-t-on de donner des permissions directement à des utilisateurs ?",
+      "choix": [
+        "Windows l'interdit",
+        "Chaque arrivée, départ ou mutation obligerait à modifier toutes les ressources, et l'audit devient illisible",
+        "Cela supprime l'héritage",
+        "Les utilisateurs n'ont pas de SID"
+      ],
+      "bonneReponse": 1,
+      "explication": "Les permissions aux groupes simplifient la gestion : on change l'appartenance, pas les ressources.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t7-s04-c005",
+      "section": "libre-sisr-21-t7-s04-s02",
+      "type": "exercice",
+      "enonce": "Un studio de jeux vidéo a deux fonctions : les programmeurs (Anaïs, Théo) et les testeurs (Sofiane, Inès). Le dossier `Code` doit être modifiable par les programmeurs et lisible par les testeurs. Propose les groupes (avec le préfixe GG_ ou DL_) et l'imbrication selon AGDLP.",
+      "etapes": [
+        "Un groupe global par fonction : GG_Programmeurs, GG_Testeurs.",
+        "Un groupe de domaine local par niveau d'accès sur la ressource Code : DL_Code_Modif et DL_Code_Lecture.",
+        "Imbriquer les globaux dans les locaux, puis donner la permission NTFS aux locaux."
+      ],
+      "reponse": "GG_Programmeurs (Anaïs, Théo) → DL_Code_Modif → permission NTFS Modification sur Code. GG_Testeurs (Sofiane, Inès) → DL_Code_Lecture → permission NTFS Lecture sur Code.",
+      "difficulte": 3
+    },
+    {
+      "id": "libre-sisr-21-t7-s04-c006",
+      "section": "libre-sisr-21-t7-s04-s03",
+      "type": "question",
+      "recto": "Pour quelle raison désactive-t-on plutôt que supprimer le compte d'un salarié qui part ?",
+      "verso": "Pour conserver ses fichiers et journaux, pouvoir le réactiver en cas d'erreur, et éviter une suppression irréversible (un compte recréé a un autre SID).",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t7-s04-c007",
+      "section": "libre-sisr-21-t7-s04-s03",
+      "type": "qcm",
+      "question": "Un stagiaire est présent jusqu'au 30 avril. Quelle bonne pratique anticipe son départ ?",
+      "choix": [
+        "Lui donner un compte administrateur",
+        "Fixer une date d'expiration sur son compte",
+        "Partager le compte d'un collègue",
+        "Ne rien faire et supprimer le compte plus tard"
+      ],
+      "bonneReponse": 1,
+      "explication": "Une date d'expiration désactive automatiquement le compte à la fin du stage.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t7-s04-c008",
+      "section": "libre-sisr-21-t7-s04-s03",
+      "type": "exercice",
+      "enonce": "Dans une association d'aide à domicile, les groupes globaux sont GG_Aides, GG_Planning et GG_Direction. Traite trois mouvements : (1) Camille arrive comme aide à domicile ; (2) Marc, de GG_Aides, devient planificateur ; (3) Josette, de la direction, part en retraite. Décris l'action pour chacun dans l'annuaire.",
+      "etapes": [
+        "Arrivée : copier le compte modèle des aides, renommer, mot de passe temporaire, ajouter à GG_Aides.",
+        "Mutation : retirer Marc de GG_Aides et l'ajouter à GG_Planning.",
+        "Départ : désactiver le compte de Josette, la retirer éventuellement de GG_Direction ; suppression plus tard."
+      ],
+      "reponse": "(1) Copie du modèle « Aide à domicile », compte de Camille dans GG_Aides. (2) Marc : sortie de GG_Aides, entrée dans GG_Planning. (3) Josette : compte désactivé (pas supprimé), suppression après la durée de conservation.",
+      "difficulte": 3
+    }
+  ]
+}

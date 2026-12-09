@@ -1,0 +1,166 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-21-t4-s05",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.1 – Concevoir une solution d'infrastructure réseau › Thème 4 – Commutation et VLAN",
+  "sequence": null,
+  "seance": "Trunks 802.1Q et VLAN sur plusieurs commutateurs",
+  "ordre": 5,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu relies deux commutateurs par un lien trunk 802.1Q pour étendre des VLAN, tu choisis les VLAN autorisés et le VLAN natif, puis tu diagnostiques les pannes classiques.",
+  "notions": [
+    "Trunk",
+    "Vocabulaire tagged / untagged",
+    "Étiquetage 802.1Q",
+    "Trunk 802.1Q",
+    "VLAN autorisés",
+    "VLAN natif",
+    "Diagnostic de VLAN",
+    "VLAN non autorisé sur le trunk",
+    "VLAN natif différent"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-21-t4-s05-s01",
+      "titre": "Pourquoi un trunk ?",
+      "contenu": "Quand les VLAN s'étendent sur plusieurs commutateurs, on pourrait relier chaque VLAN par un câble dédié, mais cela consomme beaucoup de ports. On utilise un **trunk** : un seul lien physique transporte **plusieurs VLAN** à la fois.\n\nLe **FabLab des Quatre Vents** possède deux commutateurs : SW-ATELIER (salle des machines) et SW-BUREAU (administration). Les VLAN 10 (ATELIER), 20 (BUREAU) et 99 (ADMIN) existent sur les deux. Un câble entre les deux ports montants transporte les trois.\n\nPour que le commutateur d'en face sache à quel VLAN appartient une trame, on l'**étiquette**.\n\nVocabulaire selon les constructeurs :\n- port **tagged** (étiqueté) = port trunk chez Cisco ;\n- port **untagged** (non étiqueté) = port d'accès : la trame circule sans étiquette ;\n- chez d'autres marques, on parle de VLAN « tagged » ou « untagged » sur un port.\n\nUn port d'accès sert à brancher une machine ; un trunk sert à relier des équipements réseau (commutateur-commutateur, commutateur-routeur, commutateur-serveur de virtualisation).",
+      "notions": [
+        "Trunk",
+        "Vocabulaire tagged / untagged"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t4-s05-s02",
+      "titre": "L'étiquetage 802.1Q",
+      "contenu": "La norme **IEEE 802.1Q** insère dans la trame Ethernet une **étiquette** (« tag ») de 4 octets, entre l'adresse MAC source et le champ type. Elle contient notamment l'identifiant du VLAN sur **12 bits** (VID).\n\nCombien de VLAN ? $2^{12} = 4096$ valeurs, dont 0 et 4095 réservés, soit 4094 utilisables (1 à 4094).\n\nTrajet d'une trame du VLAN 10 :\n1. Un poste de l'atelier envoie une trame normale (sans étiquette) sur son port d'accès du VLAN 10.\n2. SW-ATELIER l'envoie sur le trunk en y insérant l'étiquette « VLAN 10 ».\n3. SW-BUREAU reçoit la trame, lit l'étiquette, la retire, et la transmet seulement vers les ports d'accès du VLAN 10.\n\nLe poste final ne voit jamais d'étiquette. Les trames du **VLAN natif** font exception : elles circulent **sans** étiquette sur le trunk.\n\nComme l'étiquette ajoute 4 octets, la trame peut atteindre 1522 octets au lieu de 1518. Les commutateurs modernes gèrent cela.",
+      "notions": [
+        "Étiquetage 802.1Q"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t4-s05-s03",
+      "titre": "Configurer un trunk et choisir les VLAN autorisés",
+      "contenu": "Configuration du lien entre SW-ATELIER et SW-BUREAU, port Gi0/1 de chaque côté :\n\n```text\nSW-ATELIER(config)# interface gigabitEthernet 0/1\nSW-ATELIER(config-if)# switchport trunk encapsulation dot1q\nSW-ATELIER(config-if)# switchport mode trunk\nSW-ATELIER(config-if)# switchport trunk native vlan 99\nSW-ATELIER(config-if)# switchport trunk allowed vlan 10,20,99\nSW-ATELIER(config-if)# end\nSW-ATELIER# copy running-config startup-config\n```\n\n- `switchport trunk encapsulation dot1q` n'est nécessaire que sur les commutateurs qui gèrent aussi l'ancien protocole ISL ; sur d'autres modèles, la commande n'existe pas (seul 802.1Q est géré).\n- `switchport mode trunk` force le port en trunk.\n- `switchport trunk allowed vlan 10,20,99` **restreint** les VLAN transportés. Par défaut, tous les VLAN passent. Limiter réduit la diffusion inutile et la surface d'attaque.\n- `switchport trunk native vlan 99` change le VLAN natif (par défaut 1). On évite d'y laisser le VLAN 1 par prudence.\n\nPour ajouter un VLAN à la liste sans effacer les autres : `switchport trunk allowed vlan add 30`. Attention : sans `add`, la commande **remplace** la liste.\n\nLa même configuration (mode trunk, VLAN natif) doit être faite sur l'autre commutateur.",
+      "notions": [
+        "Trunk 802.1Q",
+        "VLAN autorisés",
+        "VLAN natif"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t4-s05-s04",
+      "titre": "Diagnostiquer un problème de VLAN",
+      "contenu": "Quand deux machines d'un même VLAN ne se joignent pas, procède dans l'ordre.\n\n1. **Port dans le bon VLAN ?** `show vlan brief` : la machine est-elle bien dans le VLAN attendu ? Port encore en VLAN 1 par oubli, ou en `trunk` à la place d'`access` ?\n2. **VLAN existe sur les deux commutateurs ?** Un VLAN créé sur SW-ATELIER mais pas sur SW-BUREAU : les trames arrivent mais sont jetées. Vérifie avec `show vlan brief` des deux côtés.\n3. **VLAN autorisé sur le trunk ?** `show interfaces trunk` : le VLAN apparaît-il dans « allowed » et dans « forwarding » ?\n4. **VLAN natif identique ?** Un natif 99 d'un côté et 1 de l'autre provoque un message d'erreur de type « native VLAN mismatch » dans les journaux et un mélange des VLAN.\n5. **Adressage cohérent ?** Adresse IP dans le bon sous-réseau, même masque.\n\nExemple : le poste de l'atelier (VLAN 10) ne joint pas l'imprimante du bureau (VLAN 10). `show interfaces trunk` montre `Vlans allowed on trunk : 20,99`. Le VLAN 10 n'est pas autorisé : on corrige avec `switchport trunk allowed vlan add 10`.",
+      "notions": [
+        "Diagnostic de VLAN",
+        "VLAN non autorisé sur le trunk",
+        "VLAN natif différent"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-21-t4-s05-c001",
+      "section": "libre-sisr-21-t4-s05-s01",
+      "type": "question",
+      "recto": "Qu'est-ce qu'un trunk et à quoi sert-il ?",
+      "verso": "Un lien qui transporte plusieurs VLAN sur un seul câble, pour étendre les VLAN entre commutateurs (ou vers un routeur) sans un câble par VLAN.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t4-s05-c002",
+      "section": "libre-sisr-21-t4-s05-s01",
+      "type": "question",
+      "recto": "En vocabulaire « tagged / untagged », que désignent ces deux termes pour un commutateur Cisco ?",
+      "verso": "Tagged : trames étiquetées, c'est-à-dire un port trunk. Untagged : trames sans étiquette, c'est-à-dire un port d'accès.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t4-s05-c003",
+      "section": "libre-sisr-21-t4-s05-s02",
+      "type": "qcm",
+      "question": "Combien de bits l'identifiant de VLAN d'une étiquette 802.1Q occupe-t-il, et combien de VLAN utilisables cela donne-t-il ?",
+      "choix": [
+        "8 bits, 254 VLAN",
+        "12 bits, 4094 VLAN",
+        "16 bits, 65534 VLAN",
+        "10 bits, 1022 VLAN"
+      ],
+      "bonneReponse": 1,
+      "explication": "Le VID fait 12 bits : $2^{12} = 4096$ valeurs, moins 0 et 4095 réservés, soit 4094 VLAN utilisables.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t4-s05-c004",
+      "section": "libre-sisr-21-t4-s05-s02",
+      "type": "question",
+      "recto": "Où se place l'étiquette 802.1Q dans la trame Ethernet, et qui la retire ?",
+      "verso": "Entre l'adresse MAC source et le champ type. Le commutateur qui sort la trame vers un port d'accès la retire : la machine reçoit une trame normale.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t4-s05-c005",
+      "section": "libre-sisr-21-t4-s05-s03",
+      "type": "qcm",
+      "question": "Sur un trunk qui autorise les VLAN 10, 20 et 99, tu tapes « switchport trunk allowed vlan 30 ». Que se passe-t-il ?",
+      "choix": [
+        "Le VLAN 30 s'ajoute aux trois autres",
+        "La liste est remplacée : seul le VLAN 30 est autorisé",
+        "Le trunk passe en mode access",
+        "Rien, la commande est refusée"
+      ],
+      "bonneReponse": 1,
+      "explication": "Sans le mot « add », la commande remplace la liste des VLAN autorisés ; il faut « allowed vlan add 30 » pour ajouter.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t4-s05-c006",
+      "section": "libre-sisr-21-t4-s05-s03",
+      "type": "exercice",
+      "enonce": "Configure le port Gi0/2 d'un commutateur en trunk 802.1Q, avec les VLAN 10, 20 et 30 autorisés et le VLAN natif 99. Puis donne la commande qui vérifie le résultat.",
+      "etapes": [
+        "interface gigabitEthernet 0/2 pour entrer dans le port",
+        "switchport mode trunk (et au besoin switchport trunk encapsulation dot1q avant)",
+        "switchport trunk native vlan 99",
+        "switchport trunk allowed vlan 10,20,30",
+        "Vérification avec show interfaces trunk"
+      ],
+      "reponse": "```text\ninterface gigabitEthernet 0/2\n switchport trunk encapsulation dot1q\n switchport mode trunk\n switchport trunk native vlan 99\n switchport trunk allowed vlan 10,20,30\n end\nshow interfaces trunk\n```",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t4-s05-c007",
+      "section": "libre-sisr-21-t4-s05-s03",
+      "type": "question",
+      "recto": "Quelle commande affiche les trunks, leur VLAN natif et les VLAN autorisés ?",
+      "verso": "show interfaces trunk",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t4-s05-c008",
+      "section": "libre-sisr-21-t4-s05-s04",
+      "type": "qcm",
+      "question": "Deux machines du VLAN 10 sont sur deux commutateurs reliés par un trunk, mais ne se joignent pas. « show interfaces trunk » affiche « Vlans allowed on trunk : 20,99 ». Cause probable ?",
+      "choix": [
+        "Le VLAN natif est le 99",
+        "Le VLAN 10 n'est pas autorisé sur le trunk",
+        "Le masque est trop long",
+        "Le trunk est en mode access"
+      ],
+      "bonneReponse": 1,
+      "explication": "Le VLAN 10 est absent de la liste des VLAN autorisés : ses trames ne traversent pas le trunk. On l'ajoute avec switchport trunk allowed vlan add 10.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t4-s05-c009",
+      "section": "libre-sisr-21-t4-s05-s04",
+      "type": "question",
+      "recto": "Cite deux oublis classiques qui cassent un VLAN étendu sur deux commutateurs.",
+      "verso": "VLAN créé sur un seul commutateur (absent de l'autre), VLAN natif différent aux deux bouts du trunk, VLAN non autorisé sur le trunk, ou port d'accès placé dans le mauvais VLAN.",
+      "difficulte": 2
+    }
+  ]
+}

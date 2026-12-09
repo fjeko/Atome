@@ -1,0 +1,190 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-22-t4-s03",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.2 – Installer, tester et déployer une solution d'infrastructure réseau › Thème 4 – Administration d'un serveur Linux",
+  "sequence": null,
+  "seance": "Configurer le réseau d'un serveur Linux",
+  "ordre": 3,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu affiches et modifies la configuration réseau avec la suite iproute2, tu la rends persistante avec NetworkManager ou le fichier d'interfaces, puis tu règles DNS et nom d'hôte pour une VM à deux cartes.",
+  "notions": [
+    "Suite iproute2",
+    "Commandes historiques",
+    "Afficher adresses, liens, routes, voisins ARP",
+    "Ajouter des adresses et des routes",
+    "Perte au redémarrage",
+    "NetworkManager et nmcli",
+    "Fichier d'interfaces",
+    "Résolution de noms : resolv.conf, hosts",
+    "Nom d'hôte",
+    "Deux cartes réseau pour une VM"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-22-t4-s03-s01",
+      "titre": "Observer le réseau avec iproute2",
+      "contenu": "La suite **iproute2** (commande `ip`) remplace les commandes historiques du paquet `net-tools`. Elle sert à observer et à modifier la configuration réseau.\n\n```bash\nip address                # (ou ip a) adresses de toutes les interfaces\nip -br a                  # même chose en tableau compact\nip link                   # état des liens (UP, DOWN) et adresses MAC\nip route                  # (ou ip r) table de routage\nip neigh                  # voisins ARP : correspondance IP / MAC\n```\n\nExtrait de sortie de `ip -br a` sur une VM de la plateforme de cours de musique *Accordéo* :\n\n```text\nlo      UNKNOWN  127.0.0.1/8\nenp0s3  UP       10.0.2.15/24\nenp0s8  UP       192.168.56.10/24\n```\n\nÉquivalences avec les commandes historiques (souvent absentes sur une Debian minimale, à installer avec `net-tools`) :\n\n| Historique | iproute2 |\n| --- | --- |\n| `ifconfig` | `ip address`, `ip link` |\n| `route -n` | `ip route` |\n| `arp -a` | `ip neigh` |\n| `netstat -tlnp` | `ss -tlnp` |\n\nLes noms d'interface (`enp0s3`, `enp0s8`) sont des noms **prévisibles** donnés par systemd ; ils dépendent du matériel et peuvent différer d'une machine à l'autre (`eth0` sur d'anciens systèmes).",
+      "notions": [
+        "Suite iproute2",
+        "Commandes historiques",
+        "Afficher adresses, liens, routes, voisins ARP"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t4-s03-s02",
+      "titre": "Configurer avec ip : un réglage temporaire",
+      "contenu": "La commande `ip` permet aussi de modifier la configuration, **mais seulement en mémoire** :\n\n```bash\nsudo ip address add 192.168.56.10/24 dev enp0s8    # ajoute une adresse\nsudo ip link set enp0s8 up                         # active l'interface\nsudo ip route add default via 192.168.56.1         # passerelle par défaut\nsudo ip address del 192.168.56.10/24 dev enp0s8    # retire l'adresse\n```\n\nC'est très pratique pour tester vite. Mais **tout ce qui est fait avec `ip` seul est perdu au redémarrage** (ou au redémarrage du service réseau). C'est le piège le plus fréquent : tu configures, ça marche, tu redémarres le serveur le lendemain et il n'a plus d'adresse.\n\nPour un serveur, il faut donc une configuration **persistante**, stockée dans un fichier ou un profil géré par un service réseau (NetworkManager ou le fichier `/etc/network/interfaces`). La section suivante la détaille.\n\nAutre point : `ip address add` **ajoute** une adresse sans retirer l'ancienne. Une interface peut avoir plusieurs adresses, ce qui peut créer de la confusion si tu ne vérifies pas avec `ip -br a`.",
+      "notions": [
+        "Ajouter des adresses et des routes",
+        "Perte au redémarrage"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t4-s03-s03",
+      "titre": "Rendre la configuration persistante",
+      "contenu": "**Avec NetworkManager** (présent sur les Debian avec bureau, et sur beaucoup de serveurs), on crée un **profil de connexion** avec `nmcli`. Le profil est enregistré sur disque.\n\n```bash\nnmcli con show                                   # liste les profils\nsudo nmcli con add type ethernet con-name srv-prive ifname enp0s8 \\\n  ipv4.method manual ipv4.addresses 192.168.56.10/24 \\\n  ipv4.gateway 192.168.56.1 ipv4.dns 192.168.56.2\nsudo nmcli con up srv-prive                      # active le profil\nnmcli dev status                                 # état des interfaces\n```\n\nPour modifier un profil existant : `sudo nmcli con mod srv-prive ipv4.dns \"192.168.56.2 192.168.56.3\"` puis `sudo nmcli con up srv-prive`.\n\n**Avec le fichier d'interfaces** (service `networking`, sur une Debian serveur sans NetworkManager), on édite `/etc/network/interfaces` :\n\n```text\nauto enp0s8\niface enp0s8 inet static\n    address 192.168.56.10/24\n    gateway 192.168.56.1\n    dns-nameservers 192.168.56.2\n```\n\nOn applique avec `sudo systemctl restart networking` (ou `sudo ifdown enp0s8 && sudo ifup enp0s8`). `auto` active l'interface au démarrage ; `dhcp` à la place de `static` demande l'adresse à un serveur DHCP.\n\nDans les deux cas, on vérifie ensuite avec `ip -br a` et `ip r`.",
+      "notions": [
+        "NetworkManager et nmcli",
+        "Fichier d'interfaces"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t4-s03-s04",
+      "titre": "Noms, DNS et VM à deux cartes",
+      "contenu": "**Résolution de noms.**\n\n```text\n/etc/hosts        correspondances locales nom -> IP, lues en premier\n/etc/resolv.conf  serveurs DNS à interroger\n```\n\nExemple de `/etc/resolv.conf` :\n\n```text\nnameserver 192.168.56.2\nsearch bocage.test\n```\n\n`nameserver` désigne le serveur DNS ; `search` ajoute un suffixe : `ping base` essaie alors `base.bocage.test`. Avec NetworkManager ou DHCP, ce fichier est souvent réécrit automatiquement : ne le modifie pas à la main, règle le DNS dans le profil (`ipv4.dns`) ou dans `interfaces`.\n\n**Nom d'hôte.** Il se lit avec `hostname` et se change durablement avec :\n\n```bash\nsudo hostnamectl set-hostname srv-cours01\n```\n\nLe nom est stocké dans `/etc/hostname`. Pense à ajuster aussi la ligne correspondante dans `/etc/hosts` (`127.0.1.1 srv-cours01`).\n\n**VM à deux cartes.** Dans un hyperviseur, on donne souvent deux cartes à une VM de TP :\n\n| Carte | Mode | Rôle | Adresse type |\n| --- | --- | --- | --- |\n| enp0s3 | NAT | accès à Internet (mises à jour) | 10.0.2.15/24 par DHCP |\n| enp0s8 | Réseau privé hôte | administration depuis ton PC | 192.168.56.10/24 statique |\n\nSeule la carte NAT porte la passerelle par défaut vers Internet. Deux passerelles par défaut sur deux cartes créent des conflits de route.",
+      "notions": [
+        "Résolution de noms : resolv.conf, hosts",
+        "Nom d'hôte",
+        "Deux cartes réseau pour une VM"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-22-t4-s03-c001",
+      "section": "libre-sisr-22-t4-s03-s01",
+      "type": "question",
+      "recto": "Quelle commande iproute2 remplace `route -n` ?",
+      "verso": "`ip route` (ou `ip r`).",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t4-s03-c002",
+      "section": "libre-sisr-22-t4-s03-s01",
+      "type": "qcm",
+      "question": "Quelle commande affiche les voisins ARP (correspondances IP / MAC) ?",
+      "choix": [
+        "ip route",
+        "ip neigh",
+        "ip link set",
+        "ip address add"
+      ],
+      "bonneReponse": 1,
+      "explication": "`ip neigh` affiche la table des voisins, équivalent moderne de `arp -a`.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t4-s03-c003",
+      "section": "libre-sisr-22-t4-s03-s01",
+      "type": "question",
+      "recto": "Quelle commande affiche rapidement chaque interface avec son état et ses adresses sur une ligne ?",
+      "verso": "`ip -br a` (forme brève de `ip address`).",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t4-s03-c004",
+      "section": "libre-sisr-22-t4-s03-s02",
+      "type": "question",
+      "recto": "Pourquoi une adresse IP ajoutée uniquement avec `ip address add` disparaît-elle après un redémarrage ?",
+      "verso": "Parce que `ip` modifie la configuration en mémoire seulement ; rien n'est écrit dans un fichier ou un profil persistant.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t4-s03-c005",
+      "section": "libre-sisr-22-t4-s03-s02",
+      "type": "qcm",
+      "question": "Quelle commande ajoute une passerelle par défaut (temporaire) 192.168.56.1 ?",
+      "choix": [
+        "ip address add default 192.168.56.1",
+        "ip route add default via 192.168.56.1",
+        "ip link set default 192.168.56.1",
+        "ip neigh add default 192.168.56.1"
+      ],
+      "bonneReponse": 1,
+      "explication": "La passerelle est une route : `ip route add default via <adresse>`.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t4-s03-c006",
+      "section": "libre-sisr-22-t4-s03-s03",
+      "type": "question",
+      "recto": "Quel outil en ligne de commande gère les profils de connexion de NetworkManager ?",
+      "verso": "`nmcli`.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t4-s03-c007",
+      "section": "libre-sisr-22-t4-s03-s03",
+      "type": "qcm",
+      "question": "Dans `/etc/network/interfaces`, que fait la ligne `auto enp0s8` ?",
+      "choix": [
+        "elle attribue une adresse IP automatique par DHCP",
+        "elle active l'interface enp0s8 au démarrage",
+        "elle définit la passerelle par défaut",
+        "elle renomme l'interface"
+      ],
+      "bonneReponse": 1,
+      "explication": "`auto` demande l'activation de l'interface au démarrage ; la méthode d'adressage (`static` ou `dhcp`) est indiquée par la ligne `iface`.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t4-s03-c008",
+      "section": "libre-sisr-22-t4-s03-s03",
+      "type": "exercice",
+      "enonce": "La ferme maraîchère *Les Jardins du Vallon* veut configurer l'interface `enp0s8` de son serveur : adresse 192.168.56.10/24, passerelle 192.168.56.1, DNS 192.168.56.2, de façon persistante, avec NetworkManager. Écris les commandes, puis celles qui permettent de vérifier le résultat.",
+      "etapes": [
+        "Créer un profil nommé `srv-prive` de type ethernet sur `enp0s8` avec `nmcli con add`",
+        "Passer la méthode IPv4 en manuel et renseigner adresse, passerelle et DNS",
+        "Activer le profil avec `nmcli con up`",
+        "Vérifier les adresses et la route par défaut avec `ip`"
+      ],
+      "reponse": "```bash\nsudo nmcli con add type ethernet con-name srv-prive ifname enp0s8 ipv4.method manual ipv4.addresses 192.168.56.10/24 ipv4.gateway 192.168.56.1 ipv4.dns 192.168.56.2\nsudo nmcli con up srv-prive\nip -br a show enp0s8\nip r\n```",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t4-s03-c009",
+      "section": "libre-sisr-22-t4-s03-s04",
+      "type": "question",
+      "recto": "À quoi sert la directive `search` dans `/etc/resolv.conf` ?",
+      "verso": "Elle ajoute un suffixe de domaine aux noms courts : avec `search bocage.test`, `ping base` interroge aussi `base.bocage.test`.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t4-s03-c010",
+      "section": "libre-sisr-22-t4-s03-s04",
+      "type": "qcm",
+      "question": "Quelle commande change durablement le nom d'hôte d'un serveur Debian ?",
+      "choix": [
+        "hostname -x",
+        "hostnamectl set-hostname",
+        "ip link set name",
+        "nmcli con mod hostname"
+      ],
+      "bonneReponse": 1,
+      "explication": "`hostnamectl set-hostname` écrit le nom dans `/etc/hostname` ; il persiste après redémarrage.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t4-s03-c011",
+      "section": "libre-sisr-22-t4-s03-s04",
+      "type": "question",
+      "recto": "Dans une VM à deux cartes (NAT + réseau privé hôte), laquelle sert à accéder à Internet et laquelle à administrer la VM depuis le PC ?",
+      "verso": "La carte NAT donne accès à Internet (mises à jour) ; la carte réseau privé hôte permet d'administrer la VM depuis le PC hôte.",
+      "difficulte": 2
+    }
+  ]
+}

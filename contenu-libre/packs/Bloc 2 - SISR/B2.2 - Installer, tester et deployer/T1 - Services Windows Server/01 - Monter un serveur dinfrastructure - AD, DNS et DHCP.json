@@ -1,0 +1,161 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-22-t1-s01",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.2 – Installer, tester et déployer une solution d'infrastructure réseau › Thème 1 – Services Windows Server",
+  "sequence": null,
+  "seance": "Monter un serveur d'infrastructure : AD, DNS et DHCP",
+  "ordre": 1,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu apprends à monter un serveur Windows qui porte l'annuaire, le DNS et le DHCP, dans le bon ordre, puis à vérifier que tout fonctionne depuis un poste client.",
+  "notions": [
+    "Rôles d'un serveur d'infrastructure",
+    "Consoles d'administration",
+    "Adresse fixe",
+    "Ordre d'installation",
+    "Services de domaine",
+    "Installation des rôles en PowerShell",
+    "Test du serveur AD + DNS + DHCP"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-22-t1-s01-s01",
+      "titre": "Trois rôles qui travaillent ensemble",
+      "contenu": "Imagine un petit bureau d'études en acoustique, **Sonalys**, avec 25 postes. Il lui faut un seul serveur, `SRV-INFRA`, qui rend trois services complémentaires :\n\n| Rôle | Ce qu'il fait | Console |\n| --- | --- | --- |\n| **AD DS** (services de domaine Active Directory) | Annuaire : comptes, groupes, ordinateurs, authentification | Utilisateurs et ordinateurs Active Directory |\n| **DNS** | Traduit les noms en adresses ; **localise les contrôleurs de domaine** | Gestionnaire DNS |\n| **DHCP** | Distribue adresses IP et options aux postes | DHCP |\n\nLes trois sont liés. Un poste qui démarre reçoit son adresse **et l'adresse du DNS** par le DHCP. Il interroge ce DNS pour trouver le contrôleur de domaine (enregistrements SRV), puis s'authentifie auprès de l'annuaire. Si le DNS est faux, l'annuaire est « introuvable » même s'il fonctionne très bien.\n\nToutes les consoles sont regroupées dans le **Gestionnaire de serveur** (menu Outils). Les mêmes actions existent en PowerShell, ce qui permet d'automatiser et de refaire une installation à l'identique.\n\n**Piège** : sur un domaine, le DNS des clients doit pointer vers le serveur DNS **du domaine**, jamais directement vers un DNS public.",
+      "notions": [
+        "Rôles d'un serveur d'infrastructure",
+        "Consoles d'administration"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t1-s01-s02",
+      "titre": "Préparer le serveur avant les rôles",
+      "contenu": "Avant d'installer quoi que ce soit, on prépare la machine. L'ordre compte, car chaque étape sert de socle à la suivante :\n\n1. **Nommer** le serveur (`SRV-INFRA`) : le renommage après promotion est pénible.\n2. **Fixer l'adresse IP** : un serveur DHCP, DNS ou contrôleur de domaine ne doit jamais dépendre d'un bail.\n3. **Régler son DNS** : le futur contrôleur de domaine s'interroge lui-même (sa propre adresse ou `127.0.0.1`).\n4. Installer le rôle **AD DS**, puis **promouvoir** le serveur (créer la forêt et le domaine) ; le DNS s'installe à ce moment.\n5. Installer le rôle **DHCP**, l'**autoriser** dans l'annuaire, créer les étendues.\n\nPlan d'adressage de Sonalys : réseau `192.168.10.0/24`, passerelle `192.168.10.1`, serveur `192.168.10.10`, domaine `sonalys.lan`.\n\n```powershell\n# Nom et adresse fixe (interface nommée \"Ethernet\")\nRename-Computer -NewName \"SRV-INFRA\" -Restart\nNew-NetIPAddress -InterfaceAlias \"Ethernet\" -IPAddress 192.168.10.10 `\n    -PrefixLength 24 -DefaultGateway 192.168.10.1\nSet-DnsClientServerAddress -InterfaceAlias \"Ethernet\" -ServerAddresses 192.168.10.10\n```\n\nDans le Gestionnaire de serveur, ces actions correspondent à « Modifier les propriétés de la carte réseau » puis aux propriétés IPv4. Le résultat est identique.",
+      "notions": [
+        "Adresse fixe",
+        "Ordre d'installation"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t1-s01-s03",
+      "titre": "Installer et promouvoir",
+      "contenu": "Les rôles s'ajoutent avec l'assistant « Ajouter des rôles et fonctionnalités » ou avec `Install-WindowsFeature`. L'option `-IncludeManagementTools` ajoute les consoles correspondantes.\n\n```powershell\n# 1. Installer le rôle AD DS et ses outils d'administration\nInstall-WindowsFeature AD-Domain-Services -IncludeManagementTools\n\n# 2. Promouvoir : créer une nouvelle forêt et le domaine sonalys.lan (DNS inclus)\nInstall-ADDSForest -DomainName \"sonalys.lan\" -DomainNetbiosName \"SONALYS\" `\n    -InstallDns:$true -SafeModeAdministratorPassword (Read-Host -AsSecureString \"Mot de passe DSRM\")\n# Le serveur redémarre à la fin.\n```\n\nL'assistant graphique propose les mêmes choix : « Ajouter une nouvelle forêt », nom du domaine racine, mot de passe du mode de restauration des services d'annuaire (DSRM), chemins de la base et de **SYSVOL**. Après le redémarrage, tu te connectes avec `SONALYS\\Administrateur`.\n\nPuis le DHCP :\n\n```powershell\nInstall-WindowsFeature DHCP -IncludeManagementTools\n```\n\nLe rôle DHCP est installé mais **pas encore opérationnel** : il faut l'autoriser dans l'annuaire (séance suivante).\n\n**Piège** : installer le rôle AD DS ne crée pas le domaine. Tant que tu n'as pas **promu** le serveur, il reste un simple serveur membre ou autonome.",
+      "notions": [
+        "Services de domaine",
+        "Installation des rôles en PowerShell"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t1-s01-s04",
+      "titre": "Tester l'ensemble",
+      "contenu": "Un serveur « monté » n'est pas un serveur « validé ». On teste de l'intérieur, puis depuis un client.\n\n**Sur le serveur :**\n\n```powershell\nGet-ADDomain                     # le domaine existe-t-il ?\ndcdiag /q                        # diagnostic du contrôleur : silence = tout va bien\nnslookup sonalys.lan             # le DNS répond-il pour le domaine ?\nnslookup -type=SRV _ldap._tcp.dc._msdcs.sonalys.lan   # le DC est-il localisable ?\n```\n\n**Sur un poste client** (Windows, DHCP actif) :\n\n```powershell\nipconfig /all                    # adresse reçue, serveur DNS = 192.168.10.10 ?\nnslookup sonalys.lan\nAdd-Computer -DomainName \"sonalys.lan\" -Credential SONALYS\\Administrateur -Restart\n```\n\nAu redémarrage, l'écran de connexion propose `SONALYS\\utilisateur`. Si la jonction échoue avec « domaine introuvable », regarde d'abord `ipconfig /all` : le serveur DNS reçu est-il celui du domaine ?\n\n**Démarche de diagnostic :** adresse reçue ? (DHCP) → le nom du domaine se résout ? (DNS) → le contrôleur répond ? (AD). On remonte toujours du plus bas niveau vers le plus haut.",
+      "notions": [
+        "Test du serveur AD + DNS + DHCP"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-22-t1-s01-c001",
+      "section": "libre-sisr-22-t1-s01-s01",
+      "type": "question",
+      "recto": "Pourquoi un client de domaine doit-il utiliser le DNS interne du domaine plutôt qu'un DNS public ?",
+      "verso": "Parce que seul le DNS du domaine contient les enregistrements SRV qui permettent de localiser les contrôleurs de domaine. Un DNS public ne les connaît pas.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t1-s01-c002",
+      "section": "libre-sisr-22-t1-s01-s01",
+      "type": "qcm",
+      "question": "Quel rôle Windows Server fournit l'annuaire (comptes, groupes, authentification) ?",
+      "choix": [
+        "DHCP",
+        "DNS",
+        "AD DS",
+        "FSRM"
+      ],
+      "bonneReponse": 2,
+      "explication": "AD DS (services de domaine Active Directory) est le rôle qui porte l'annuaire. DNS et DHCP l'accompagnent mais ne stockent pas les comptes.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t1-s01-c003",
+      "section": "libre-sisr-22-t1-s01-s02",
+      "type": "question",
+      "recto": "Pourquoi faut-il une adresse IP fixe sur un contrôleur de domaine ?",
+      "verso": "Les clients et le DNS le retrouvent par son adresse ; si elle changeait avec un bail DHCP, l'annuaire deviendrait injoignable pour tout le domaine.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t1-s01-c004",
+      "section": "libre-sisr-22-t1-s01-s02",
+      "type": "qcm",
+      "question": "Sur le futur contrôleur de domaine `192.168.10.10` qui hébergera aussi le DNS, quel DNS préféré configurer sur sa carte réseau ?",
+      "choix": [
+        "192.168.10.1 (la passerelle)",
+        "Un DNS public",
+        "Sa propre adresse, 192.168.10.10 (ou 127.0.0.1)",
+        "Aucun, le DHCP le fournira"
+      ],
+      "bonneReponse": 2,
+      "explication": "Un contrôleur de domaine qui héberge le DNS s'interroge lui-même : sa propre adresse. Le DHCP n'est pas encore installé et ne doit pas servir à un serveur.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t1-s01-c005",
+      "section": "libre-sisr-22-t1-s01-s03",
+      "type": "qcm",
+      "question": "Tu as exécuté `Install-WindowsFeature AD-Domain-Services`. Que reste-t-il à faire pour obtenir un domaine ?",
+      "choix": [
+        "Rien, le domaine est créé",
+        "Promouvoir le serveur (par exemple avec Install-ADDSForest)",
+        "Installer d'abord le DHCP",
+        "Créer le domaine dans la console DHCP"
+      ],
+      "bonneReponse": 1,
+      "explication": "L'installation du rôle ne dépose que les binaires. C'est la promotion (Install-ADDSForest ou l'assistant) qui crée la forêt, le domaine et l'annuaire.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t1-s01-c006",
+      "section": "libre-sisr-22-t1-s01-s03",
+      "type": "exercice",
+      "enonce": "Tu dois monter le serveur d'infrastructure d'une PME. Voici les actions en vrac : (a) installer et autoriser le DHCP, (b) tester depuis un poste client, (c) installer AD DS et promouvoir, (d) donner un nom et une adresse IP fixe, (e) créer l'étendue DHCP. Donne l'ordre correct.",
+      "etapes": [
+        "Le nom et l'IP fixe d'abord : tout le reste s'appuie dessus (d).",
+        "Ensuite l'annuaire et son DNS : installation AD DS puis promotion (c).",
+        "Le DHCP vient après, car son autorisation passe par l'annuaire (a).",
+        "L'étendue se crée une fois le rôle installé et autorisé (e).",
+        "Le test client se fait en dernier, quand tout existe (b)."
+      ],
+      "reponse": "Ordre : d, c, a, e, b.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t1-s01-c007",
+      "section": "libre-sisr-22-t1-s01-s04",
+      "type": "question",
+      "recto": "Quelle commande permet de vérifier que le DNS expose bien l'enregistrement qui localise les contrôleurs de domaine de sonalys.lan ?",
+      "verso": "`nslookup -type=SRV _ldap._tcp.dc._msdcs.sonalys.lan` : elle doit renvoyer le nom et le port du contrôleur de domaine.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t1-s01-c008",
+      "section": "libre-sisr-22-t1-s01-s04",
+      "type": "qcm",
+      "question": "Un poste ne trouve pas le domaine `sonalys.lan` à la jonction. Que contrôles-tu en premier avec `ipconfig /all` ?",
+      "choix": [
+        "La durée du bail",
+        "Le nom du poste",
+        "Que le serveur DNS reçu est bien celui du domaine",
+        "L'adresse MAC de la carte"
+      ],
+      "bonneReponse": 2,
+      "explication": "Sans le DNS du domaine, le poste ne peut pas localiser le contrôleur : c'est la première cause d'échec d'une jonction.",
+      "difficulte": 2
+    }
+  ]
+}

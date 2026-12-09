@@ -1,0 +1,207 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-21-t2-s01",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.1 – Concevoir une solution d'infrastructure réseau › Thème 2 – Adressage IPv4 et IPv6",
+  "sequence": null,
+  "seance": "Rappels IPv4 : adresse, classes, privées et publiques, paquet",
+  "ordre": 1,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu revois ce qu'est une adresse IPv4 (32 bits, notation pointée), les classes historiques, les adresses privées, publiques et particulières, le rôle du TTL et l'intérêt de segmenter un réseau en domaines de diffusion.",
+  "notions": [
+    "Adresse IPv4 sur 32 bits",
+    "Notation décimale pointée",
+    "Rôle de la couche réseau",
+    "Classes d'adresses",
+    "Masque par défaut",
+    "Adresses privées RFC 1918",
+    "Adresses publiques",
+    "Boucle locale",
+    "Diffusion",
+    "APIPA",
+    "En-tête IPv4",
+    "Durée de vie TTL",
+    "Domaine de diffusion",
+    "Segmentation"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-21-t2-s01-s01",
+      "titre": "Une adresse IPv4 : 32 bits écrits en quatre octets",
+      "contenu": "La **couche réseau** (couche 3 du modèle OSI, couche Internet de TCP/IP) a un rôle précis : acheminer un paquet d'une machine source jusqu'à une machine destination, même si elles sont sur des réseaux différents. Pour cela, chaque interface reçoit une adresse **logique** : l'adresse IP. Contrairement à l'adresse MAC (gravée dans la carte), l'adresse IP se configure et peut changer.\n\nUne adresse **IPv4** tient sur **32 bits**. Pour qu'elle reste lisible, on la découpe en **4 octets** de 8 bits, chacun écrit en décimal (de 0 à 255) et séparé par un point : c'est la **notation décimale pointée**.\n\nExemple pour la boulangerie fictive « Fournil des Quatre Vents » : un poste de caisse a l'adresse `172.16.5.130`. En binaire, chaque octet se lit avec les poids 128, 64, 32, 16, 8, 4, 2, 1 :\n\n```text\n172    = 128+32+8+4      = 10101100\n16     = 16              = 00010000\n5      = 4+1             = 00000101\n130    = 128+2           = 10000010\n```\n\nSoit `10101100.00010000.00000101.10000010`. Un octet ne peut jamais dépasser 255 (8 bits à 1 = 255) : une adresse comme `192.168.300.1` est donc invalide.\n\nUne adresse IP se découpe en deux parties : la partie **réseau** (identifie le réseau) et la partie **hôte** (identifie la machine dans ce réseau). Où passe la frontière ? C'est le **masque** qui le dit (voir la séance suivante).",
+      "notions": [
+        "Adresse IPv4 sur 32 bits",
+        "Notation décimale pointée",
+        "Rôle de la couche réseau"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t2-s01-s02",
+      "titre": "Les classes historiques et leurs masques par défaut",
+      "contenu": "Avant l'arrivée du CIDR, on découpait l'espace IPv4 en **classes**, reconnaissables au premier octet. Chaque classe impose un masque par défaut.\n\n| Classe | 1er octet | Masque par défaut | Hôtes par réseau | Usage |\n| --- | --- | --- | --- | --- |\n| A | 1 à 126 | 255.0.0.0 (/8) | 16 777 214 | très grands réseaux |\n| B | 128 à 191 | 255.255.0.0 (/16) | 65 534 | réseaux moyens |\n| C | 192 à 223 | 255.255.255.0 (/24) | 254 | petits réseaux |\n| D | 224 à 239 | aucun | aucun | multidiffusion (multicast) |\n| E | 240 à 255 | aucun | aucun | réservée, expérimental |\n\nLe premier octet `127` est mis à part (boucle locale) et `0` est réservé.\n\nPour trouver la classe, on regarde seulement le **premier octet** : `10.4.7.2` est de classe A, `172.20.5.9` de classe B, `192.168.1.10` de classe C.\n\nAttention : aujourd'hui, la notion de classe n'est plus utilisée pour router. On travaille en **CIDR** (masques de longueur quelconque). Mais ces classes restent à connaître : elles expliquent les masques « par défaut » et les plages privées.",
+      "notions": [
+        "Classes d'adresses",
+        "Masque par défaut"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t2-s01-s03",
+      "titre": "Adresses privées, publiques et particulières",
+      "contenu": "Les adresses **publiques** sont uniques sur Internet et attribuées par des organismes officiels (via les fournisseurs d'accès). Les adresses **privées** (RFC 1918) sont libres d'usage à l'intérieur d'un réseau local, mais **non routées sur Internet** : plusieurs entreprises peuvent donc utiliser les mêmes. Une passerelle fait alors de la traduction d'adresses (NAT) pour sortir.\n\n| Plage privée | Notation CIDR | Ancienne classe |\n| --- | --- | --- |\n| 10.0.0.0 à 10.255.255.255 | 10.0.0.0/8 | A |\n| 172.16.0.0 à 172.31.255.255 | 172.16.0.0/12 | B (16 réseaux) |\n| 192.168.0.0 à 192.168.255.255 | 192.168.0.0/16 | C (256 réseaux) |\n\nPiège classique : `172.15.0.1` et `172.32.0.1` sont **publiques** ; seule la plage 172.16 à 172.31 est privée.\n\nAdresses particulières à reconnaître :\n\n- **Boucle locale (loopback)** : `127.0.0.0/8`, en pratique `127.0.0.1`. Elle désigne la machine elle-même ; un `ping 127.0.0.1` teste la pile TCP/IP locale.\n- **Adresse de réseau** : tous les bits hôte à 0 (ex. `192.168.1.0/24`). Elle désigne le réseau, pas une machine.\n- **Adresse de diffusion (broadcast)** : tous les bits hôte à 1 (ex. `192.168.1.255/24`). Un paquet envoyé là est reçu par toutes les machines du réseau.\n- **APIPA (lien local)** : `169.254.0.0/16`. Un poste configuré en DHCP qui ne trouve aucun serveur s'attribue lui-même une adresse de cette plage. Si tu la vois, ton poste n'a pas obtenu d'adresse du serveur.\n- **Documentation** : 192.0.2.0/24, 198.51.100.0/24 et 203.0.113.0/24 sont réservées aux exemples.",
+      "notions": [
+        "Adresses privées RFC 1918",
+        "Adresses publiques",
+        "Boucle locale",
+        "Diffusion",
+        "APIPA"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t2-s01-s04",
+      "titre": "Le paquet IPv4 et le champ TTL",
+      "contenu": "Les données d'un réseau voyagent dans des **paquets** : une en-tête IPv4 suivie des données. Les champs principaux de l'en-tête sont :\n\n| Champ | Rôle |\n| --- | --- |\n| Version | 4 pour IPv4 |\n| Longueur totale | taille du paquet en octets |\n| Identification, drapeaux, décalage | gèrent la fragmentation |\n| **TTL** (Time To Live) | durée de vie du paquet, en nombre de sauts |\n| Protocole | indique le contenu : 1 = ICMP, 6 = TCP, 17 = UDP |\n| Somme de contrôle | détecte les erreurs dans l'en-tête |\n| Adresse source | l'émetteur |\n| Adresse destination | le destinataire |\n\nLe **TTL** est un compteur initialisé par l'émetteur (par exemple 64 sous Linux, 128 sous Windows). **Chaque routeur** qui transmet le paquet le diminue de 1. Quand il atteint 0, le routeur **détruit** le paquet et renvoie à l'émetteur un message ICMP « temps dépassé ». Ce mécanisme évite qu'un paquet ne tourne indéfiniment en cas de **boucle de routage** (deux routeurs qui se renvoient le paquet). C'est aussi ce que la commande `traceroute` exploite : elle envoie des paquets de TTL 1, 2, 3… pour découvrir chaque routeur du chemin.\n\nLes adresses source et destination restent les mêmes d'un bout à l'autre du trajet (sauf NAT) ; seul le TTL change à chaque saut.",
+      "notions": [
+        "En-tête IPv4",
+        "Durée de vie TTL"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t2-s01-s05",
+      "titre": "Domaine de diffusion et intérêt de segmenter",
+      "contenu": "Un **domaine de diffusion** est l'ensemble des machines qui reçoivent un message de diffusion (broadcast) émis par l'une d'elles. Un routeur **ne transmet pas** les diffusions : un domaine de diffusion s'arrête à chaque interface d'un routeur. Un commutateur, lui, les relaie (sauf si on le découpe en VLAN).\n\nPourquoi ne pas tout mettre dans un seul grand réseau ? Segmenter en plusieurs sous-réseaux apporte trois gains :\n\n- **Performances** : moins de diffusions (ARP, DHCP…) qui sollicitent toutes les machines.\n- **Sécurité** : on peut filtrer le trafic entre segments (par exemple isoler le Wi-Fi des clients de la caisse de la boulangerie).\n- **Organisation** : un sous-réseau par service ou par site, des plans d'adressage lisibles, un dépannage plus simple.\n\nDans la boulangerie fictive, on met les caisses enregistreuses, le Wi-Fi clients et le bureau de gestion chacun dans leur sous-réseau : une panne ou une tempête de diffusion sur le Wi-Fi n'atteint pas les caisses.",
+      "notions": [
+        "Domaine de diffusion",
+        "Segmentation"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-21-t2-s01-c001",
+      "section": "libre-sisr-21-t2-s01-s01",
+      "type": "question",
+      "recto": "Combien de bits comporte une adresse IPv4, et quelle est la valeur maximale de chaque octet en décimal ?",
+      "verso": "32 bits, répartis en 4 octets de 8 bits. Chaque octet va de 0 à 255 (11111111 en binaire = 255).",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t2-s01-c002",
+      "section": "libre-sisr-21-t2-s01-s01",
+      "type": "exercice",
+      "enonce": "Convertis l'adresse `172.16.5.130` en binaire (quatre octets de 8 bits), puis explique pourquoi `192.168.300.1` n'est pas une adresse IPv4 valide.",
+      "etapes": [
+        "Poids des bits d'un octet : 128, 64, 32, 16, 8, 4, 2, 1.",
+        "172 = 128 + 32 + 8 + 4 donc 10101100.",
+        "16 = 16 donc 00010000.",
+        "5 = 4 + 1 donc 00000101.",
+        "130 = 128 + 2 donc 10000010.",
+        "300 dépasse 255, la valeur maximale d'un octet sur 8 bits : l'adresse est invalide."
+      ],
+      "reponse": "172.16.5.130 = 10101100.00010000.00000101.10000010. L'adresse 192.168.300.1 est invalide car 300 > 255.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t2-s01-c003",
+      "section": "libre-sisr-21-t2-s01-s02",
+      "type": "qcm",
+      "question": "Quelle est la classe de l'adresse 172.20.5.9 et son masque par défaut ?",
+      "choix": [
+        "Classe A, 255.0.0.0",
+        "Classe B, 255.255.0.0",
+        "Classe C, 255.255.255.0",
+        "Classe B, 255.255.255.0"
+      ],
+      "bonneReponse": 1,
+      "explication": "Le premier octet (172) est compris entre 128 et 191 : c'est la classe B, de masque par défaut 255.255.0.0 (/16).",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t2-s01-c004",
+      "section": "libre-sisr-21-t2-s01-s02",
+      "type": "question",
+      "recto": "Quelle plage de premier octet correspond à la classe C et quel est son masque par défaut ?",
+      "verso": "Premier octet de 192 à 223 ; masque par défaut 255.255.255.0 (/24), soit 254 hôtes par réseau.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t2-s01-c005",
+      "section": "libre-sisr-21-t2-s01-s03",
+      "type": "qcm",
+      "question": "Un poste affiche l'adresse 169.254.31.7 alors qu'il est configuré pour obtenir son adresse en DHCP. Que signifie cette adresse ?",
+      "choix": [
+        "Le poste est bien configuré par le serveur DHCP",
+        "C'est l'adresse de boucle locale du poste",
+        "Le poste n'a pas trouvé de serveur DHCP et s'est attribué une adresse APIPA",
+        "C'est une adresse publique fournie par le fournisseur d'accès"
+      ],
+      "bonneReponse": 2,
+      "explication": "169.254.0.0/16 est la plage APIPA : le poste s'auto-attribue cette adresse quand il n'obtient pas de réponse DHCP.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t2-s01-c006",
+      "section": "libre-sisr-21-t2-s01-s03",
+      "type": "exercice",
+      "enonce": "Pour chaque adresse, indique si elle est privée, publique, de boucle locale, APIPA ou invalide : 10.4.7.2 ; 172.15.0.1 ; 192.168.300.1 ; 169.254.12.7 ; 127.0.0.1 ; 172.31.200.4.",
+      "etapes": [
+        "10.4.7.2 : dans 10.0.0.0/8, donc privée.",
+        "172.15.0.1 : le second octet 15 est hors de 16 à 31, donc publique.",
+        "192.168.300.1 : 300 > 255, donc invalide.",
+        "169.254.12.7 : dans 169.254.0.0/16, donc APIPA.",
+        "127.0.0.1 : dans 127.0.0.0/8, donc boucle locale.",
+        "172.31.200.4 : second octet 31, dans 172.16.0.0/12, donc privée."
+      ],
+      "reponse": "Privées : 10.4.7.2 et 172.31.200.4. Publique : 172.15.0.1. Invalide : 192.168.300.1. APIPA : 169.254.12.7. Boucle locale : 127.0.0.1.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t2-s01-c007",
+      "section": "libre-sisr-21-t2-s01-s04",
+      "type": "question",
+      "recto": "À quoi sert le champ TTL de l'en-tête IPv4 et comment évolue-t-il ?",
+      "verso": "Il limite la durée de vie d'un paquet : chaque routeur traversé le décrémente de 1. À 0 le paquet est détruit, ce qui évite qu'il tourne sans fin dans une boucle de routage.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t2-s01-c008",
+      "section": "libre-sisr-21-t2-s01-s04",
+      "type": "qcm",
+      "question": "Un routeur reçoit un paquet dont le TTL vaut 1 et dont la destination n'est pas directement connectée. Que fait-il ?",
+      "choix": [
+        "Il transmet le paquet avec un TTL de 0",
+        "Il transmet le paquet en remettant le TTL à 64",
+        "Il détruit le paquet et renvoie un message ICMP « temps dépassé » à l'émetteur",
+        "Il garde le paquet en mémoire jusqu'à ce que la route existe"
+      ],
+      "bonneReponse": 2,
+      "explication": "Le TTL arrive à 0 après décrémentation : le paquet est détruit et l'émetteur reçoit un ICMP « temps dépassé » (time exceeded).",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t2-s01-c009",
+      "section": "libre-sisr-21-t2-s01-s05",
+      "type": "question",
+      "recto": "Quel équipement délimite un domaine de diffusion et pourquoi segmenter un réseau ?",
+      "verso": "Le routeur (chaque interface est un domaine). Segmenter améliore les performances (moins de diffusions), la sécurité (filtrage entre segments) et l'organisation.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t2-s01-c010",
+      "section": "libre-sisr-21-t2-s01-s05",
+      "type": "qcm",
+      "question": "Un paquet de diffusion émis sur le Wi-Fi invités d'une boulangerie, relié à un routeur distinct, atteint-il les caisses d'un autre sous-réseau ?",
+      "choix": [
+        "Oui, le routeur relaie toutes les diffusions",
+        "Non, le routeur ne transmet pas les diffusions",
+        "Oui, mais seulement si le TTL est supérieur à 1",
+        "Oui, grâce à la boucle locale"
+      ],
+      "bonneReponse": 1,
+      "explication": "Un routeur arrête les diffusions : c'est ce qui sépare les domaines de diffusion.",
+      "difficulte": 1
+    }
+  ]
+}

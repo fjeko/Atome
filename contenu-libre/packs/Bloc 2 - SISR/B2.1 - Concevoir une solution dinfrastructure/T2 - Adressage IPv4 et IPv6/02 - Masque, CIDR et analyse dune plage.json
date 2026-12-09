@@ -1,0 +1,224 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-21-t2-s02",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.1 – Concevoir une solution d'infrastructure réseau › Thème 2 – Adressage IPv4 et IPv6",
+  "sequence": null,
+  "seance": "Masque, CIDR et analyse d'une plage",
+  "ordre": 2,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu apprends à lire un masque (décimal et CIDR), à convertir entre binaire et décimal, puis à calculer pour une adresse son réseau (ET logique), sa diffusion, sa plage utilisable et son nombre d'hôtes.",
+  "notions": [
+    "Masque de sous-réseau",
+    "Notation CIDR",
+    "Conversion binaire décimal",
+    "ET logique",
+    "Adresse de réseau",
+    "Adresse de diffusion",
+    "Plage utilisable",
+    "Nombre d'hôtes",
+    "Octet de coupure",
+    "Pas du bloc"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-21-t2-s02-s01",
+      "titre": "Le masque de sous-réseau et la notation CIDR",
+      "contenu": "Le **masque** est une suite de 32 bits : des **1** d'abord (la partie réseau), puis des **0** (la partie hôte), sans alternance. Les bits à 1 marquent le début de l'adresse qui désigne le réseau.\n\nLa **notation CIDR** donne simplement le nombre de bits à 1 : `192.168.10.0/24` signifie « les 24 premiers bits sont la partie réseau ». C'est équivalent à `255.255.255.0`.\n\nLes valeurs possibles d'un octet de masque sont peu nombreuses :\n\n| Bits à 1 dans l'octet | Binaire | Décimal |\n| --- | --- | --- |\n| 0 | 00000000 | 0 |\n| 1 | 10000000 | 128 |\n| 2 | 11000000 | 192 |\n| 3 | 11100000 | 224 |\n| 4 | 11110000 | 240 |\n| 5 | 11111000 | 248 |\n| 6 | 11111100 | 252 |\n| 7 | 11111110 | 254 |\n| 8 | 11111111 | 255 |\n\nPour passer du CIDR au décimal, on remplit les octets entiers de 255 puis on complète : `/26` = 24 bits (255.255.255) + 2 bits = 192, donc `255.255.255.192`. `/20` = 16 bits + 4 bits = 240 sur le 3e octet, donc `255.255.240.0`.\n\nDans l'autre sens : `255.255.255.224` → 224 = 11100000, soit 3 bits, donc 24 + 3 = `/27`.\n\nUn masque comme `255.255.0.255` est **invalide** : les 1 doivent être contigus.",
+      "notions": [
+        "Masque de sous-réseau",
+        "Notation CIDR"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t2-s02-s02",
+      "titre": "Conversion binaire et décimal",
+      "contenu": "La conversion sert à calculer sans erreur. Les poids d'un octet, de gauche à droite : **128, 64, 32, 16, 8, 4, 2, 1**.\n\n**Décimal vers binaire** : on soustrait le plus grand poids possible à chaque étape. Exemple avec 203 :\n\n```text\n203 - 128 = 75   -> bit 128 = 1\n75  - 64  = 11   -> bit 64  = 1\n11 < 32          -> bit 32  = 0\n11 < 16          -> bit 16  = 0\n11  - 8   = 3    -> bit 8   = 1\n3 < 4            -> bit 4   = 0\n3   - 2   = 1    -> bit 2   = 1\n1   - 1   = 0    -> bit 1   = 1\n```\n\nRésultat : `11001011`. Vérification : 128 + 64 + 8 + 2 + 1 = 203.\n\n**Binaire vers décimal** : on additionne les poids des bits à 1. `11001010` = 128 + 64 + 8 + 2 = **202**.\n\nAstuce : les 1 de gauche dans un masque se retrouvent par différence. 256 - 192 = 64, 256 - 224 = 32 : ce nombre est le **pas** (voir plus loin).",
+      "notions": [
+        "Conversion binaire décimal"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t2-s02-s03",
+      "titre": "L'adresse de réseau par ET logique",
+      "contenu": "L'**adresse de réseau** s'obtient en faisant un **ET logique** bit à bit entre l'adresse de l'hôte et le masque. Le ET vaut 1 seulement si les deux bits valent 1 :\n\n| Adresse | Masque | ET |\n| --- | --- | --- |\n| 0 | 0 | 0 |\n| 0 | 1 | 0 |\n| 1 | 0 | 0 |\n| 1 | 1 | 1 |\n\nLà où le masque vaut 255, l'octet est recopié ; là où il vaut 0, l'octet devient 0. **Seul l'octet « de coupure »**, celui où le masque n'est ni 255 ni 0, demande un calcul binaire. C'est là que se trouve le piège : on fait le ET sur cet octet-là, pas sur le premier venu.\n\nExemple : `192.168.45.77/26`, masque `255.255.255.192`. Les trois premiers octets sont recopiés (masque 255). L'octet de coupure est le 4e :\n\n```text\n77  = 01001101\n192 = 11000000\nET  = 01000000 = 64\n```\n\nL'adresse de réseau est donc `192.168.45.64`.",
+      "notions": [
+        "ET logique",
+        "Adresse de réseau"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t2-s02-s04",
+      "titre": "Diffusion, plage utilisable et nombre d'hôtes",
+      "contenu": "À partir de l'adresse de réseau, on déduit tout le reste :\n\n- **Adresse de diffusion** : on met **tous les bits hôte à 1**. Autre façon : c'est (adresse du réseau suivant) - 1.\n- **Première adresse utilisable** : adresse de réseau + 1.\n- **Dernière adresse utilisable** : adresse de diffusion - 1.\n- **Nombre d'hôtes** : si $h$ est le nombre de bits d'hôte ($h = 32 - \\text{CIDR}$), on a $2^{h} - 2$ hôtes. On retire 2 adresses : celle du réseau (bits hôte à 0) et celle de diffusion (bits hôte à 1) ne sont pas attribuables à une machine.\n\nLe piège le plus courant : donner $2^{h}$ au lieu de $2^{h} - 2$.\n\nReprenons `192.168.45.77/26` (réseau `192.168.45.64`, $h = 6$) :\n\n```text\nRéseau            : 192.168.45.64\nPremière utilisable: 192.168.45.65\nDernière utilisable: 192.168.45.126\nDiffusion         : 192.168.45.127\nHôtes             : 2^6 - 2 = 62\n```\n\nVérification de la diffusion : le bloc fait 64 adresses (de 64 à 127), donc la diffusion est le dernier du bloc, 127.",
+      "notions": [
+        "Adresse de diffusion",
+        "Plage utilisable",
+        "Nombre d'hôtes"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t2-s02-s05",
+      "titre": "Méthode rapide quand la coupure n'est pas sur le dernier octet",
+      "contenu": "Quand le masque coupe dans le 3e octet (ex. `/21`), la méthode est la même, mais les adresses « débordent » sur plusieurs valeurs du 3e octet, et le dernier octet vaut 0 (réseau) ou 255 (diffusion).\n\nMéthode rapide :\n\n1. Repère l'**octet de coupure** (celui du masque ni 255 ni 0).\n2. Calcule le **pas** (taille du bloc) = 256 - valeur du masque dans cet octet.\n3. Les réseaux commencent aux multiples du pas ; trouve celui qui est juste inférieur ou égal à l'octet de l'adresse.\n4. Diffusion = début du bloc suivant - 1.\n\nExemple : `172.16.77.130/21`, masque `255.255.248.0`. Octet de coupure : le 3e. Pas = 256 - 248 = **8**. Multiples de 8 : ... 64, 72, 80 ... L'octet 77 est dans le bloc 72 à 79 :\n\n```text\nRéseau             : 172.16.72.0\nPremière utilisable: 172.16.72.1\nDernière utilisable: 172.16.79.254\nDiffusion          : 172.16.79.255\nHôtes              : 2^11 - 2 = 2046   (32 - 21 = 11 bits d'hôte)\n```\n\nContrôle par ET : 77 = 01001101, 248 = 11111000, ET = 01001000 = 72. On retrouve bien 72.\n\nAttention : le **pas n'est pas le masque**. Le masque est 248, le pas vaut 8.",
+      "notions": [
+        "Octet de coupure",
+        "Pas du bloc"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-21-t2-s02-c001",
+      "section": "libre-sisr-21-t2-s02-s01",
+      "type": "question",
+      "recto": "Quel est le masque décimal pointé de la notation /26 ?",
+      "verso": "255.255.255.192 : 24 bits (255.255.255) plus 2 bits à 1 sur le 4e octet (11000000 = 192).",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t2-s02-c002",
+      "section": "libre-sisr-21-t2-s02-s01",
+      "type": "qcm",
+      "question": "Lequel de ces masques est valide ?",
+      "choix": [
+        "255.255.0.255",
+        "255.192.255.0",
+        "255.255.192.0",
+        "255.255.250.0"
+      ],
+      "bonneReponse": 2,
+      "explication": "255.255.192.0 s'écrit 11111111.11111111.11000000.00000000 : les 1 sont contigus (/18). 250 = 11111010 n'est pas une valeur de masque, et les deux autres alternent 1 et 0.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t2-s02-c003",
+      "section": "libre-sisr-21-t2-s02-s01",
+      "type": "exercice",
+      "enonce": "Convertis le masque 255.255.255.224 en notation CIDR, puis donne le nombre d'adresses d'hôtes utilisables dans un tel réseau.",
+      "etapes": [
+        "224 en binaire : 128 + 64 + 32 = 224, soit 11100000, donc 3 bits à 1 dans le 4e octet.",
+        "Bits à 1 au total : 8 + 8 + 8 + 3 = 27, donc /27.",
+        "Bits d'hôte : 32 - 27 = 5, soit $2^{5} - 2 = 30$ hôtes."
+      ],
+      "reponse": "255.255.255.224 = /27, avec 30 hôtes utilisables.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t2-s02-c004",
+      "section": "libre-sisr-21-t2-s02-s02",
+      "type": "question",
+      "recto": "Convertis le nombre décimal 203 en binaire sur 8 bits.",
+      "verso": "11001011, car 203 = 128 + 64 + 8 + 2 + 1.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t2-s02-c005",
+      "section": "libre-sisr-21-t2-s02-s02",
+      "type": "qcm",
+      "question": "Quelle valeur décimale représente l'octet 11001010 ?",
+      "choix": [
+        "200",
+        "204",
+        "202",
+        "206"
+      ],
+      "bonneReponse": 2,
+      "explication": "128 + 64 + 8 + 2 = 202.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t2-s02-c006",
+      "section": "libre-sisr-21-t2-s02-s03",
+      "type": "qcm",
+      "question": "Un hôte a l'adresse 10.20.30.40/20. Quelle est son adresse de réseau ?",
+      "choix": [
+        "10.20.30.0",
+        "10.20.0.0",
+        "10.20.16.0",
+        "10.20.30.32"
+      ],
+      "bonneReponse": 2,
+      "explication": "Le masque /20 est 255.255.240.0. L'octet de coupure est le 3e : 30 = 00011110, 240 = 11110000, ET = 00010000 = 16. Réseau : 10.20.16.0.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t2-s02-c007",
+      "section": "libre-sisr-21-t2-s02-s03",
+      "type": "exercice",
+      "enonce": "Calcule l'adresse de réseau de 192.168.1.200/27 en détaillant le ET logique en binaire.",
+      "etapes": [
+        "Masque /27 = 255.255.255.224. L'octet de coupure est le 4e (les 3 premiers sont recopiés).",
+        "200 = 11001000 et 224 = 11100000.",
+        "ET bit à bit : 11001000 ET 11100000 = 11000000 = 192."
+      ],
+      "reponse": "Adresse de réseau : 192.168.1.192.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t2-s02-c008",
+      "section": "libre-sisr-21-t2-s02-s04",
+      "type": "question",
+      "recto": "Pourquoi retire-t-on 2 adresses dans la formule $2^{h} - 2$ du nombre d'hôtes ?",
+      "verso": "Parce que l'adresse de réseau (bits hôte à 0) et l'adresse de diffusion (bits hôte à 1) ne sont assignables à aucun équipement.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t2-s02-c009",
+      "section": "libre-sisr-21-t2-s02-s04",
+      "type": "qcm",
+      "question": "Combien d'adresses d'hôtes utilisables comporte un réseau /29 ?",
+      "choix": [
+        "8",
+        "6",
+        "4",
+        "2"
+      ],
+      "bonneReponse": 1,
+      "explication": "Il reste 3 bits d'hôte : $2^{3} - 2 = 6$ adresses utilisables.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t2-s02-c010",
+      "section": "libre-sisr-21-t2-s02-s04",
+      "type": "exercice",
+      "enonce": "Pour l'adresse 192.168.45.77/26, donne l'adresse de réseau, la première et la dernière adresse utilisable, l'adresse de diffusion et le nombre d'hôtes.",
+      "etapes": [
+        "Masque /26 = 255.255.255.192 ; octet de coupure : le 4e.",
+        "ET : 77 = 01001101 ET 11000000 = 01000000 = 64, donc réseau 192.168.45.64.",
+        "Bits d'hôte : 32 - 26 = 6, donc taille du bloc 64 et hôtes = 2^6 - 2 = 62.",
+        "Diffusion : tous les bits hôte à 1, 64 + 63 = 127, donc 192.168.45.127.",
+        "Première : 192.168.45.65 ; dernière : 192.168.45.126."
+      ],
+      "reponse": "Réseau 192.168.45.64, plage 192.168.45.65 à 192.168.45.126, diffusion 192.168.45.127, 62 hôtes.",
+      "difficulte": 3
+    },
+    {
+      "id": "libre-sisr-21-t2-s02-c011",
+      "section": "libre-sisr-21-t2-s02-s05",
+      "type": "question",
+      "recto": "Comment calcule-t-on le pas (taille du bloc) sur l'octet de coupure, et que vaut-il pour un masque 255.255.248.0 ?",
+      "verso": "Pas = 256 - valeur du masque sur l'octet de coupure. Pour 255.255.248.0 : 256 - 248 = 8 (sur le 3e octet).",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t2-s02-c012",
+      "section": "libre-sisr-21-t2-s02-s05",
+      "type": "exercice",
+      "enonce": "Calcule, pour 172.16.77.130/21, l'adresse de réseau, la première et la dernière adresse utilisable, la diffusion et le nombre d'hôtes.",
+      "etapes": [
+        "Masque /21 = 255.255.248.0 ; octet de coupure : le 3e, pas = 256 - 248 = 8.",
+        "Multiples de 8 autour de 77 : 72 et 80. Donc 77 est dans le bloc 72 à 79 : réseau 172.16.72.0.",
+        "Contrôle par ET : 01001101 ET 11111000 = 01001000 = 72.",
+        "Diffusion : début du bloc suivant (80) moins 1 : 172.16.79.255.",
+        "Première utilisable : 172.16.72.1 ; dernière : 172.16.79.254.",
+        "Bits d'hôte : 32 - 21 = 11, donc 2^11 - 2 = 2048 - 2 = 2046 hôtes."
+      ],
+      "reponse": "Réseau 172.16.72.0, plage 172.16.72.1 à 172.16.79.254, diffusion 172.16.79.255, 2046 hôtes.",
+      "difficulte": 3
+    }
+  ]
+}

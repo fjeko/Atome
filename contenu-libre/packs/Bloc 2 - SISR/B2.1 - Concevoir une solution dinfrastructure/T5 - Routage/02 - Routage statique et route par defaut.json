@@ -1,0 +1,165 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-21-t5-s02",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.1 – Concevoir une solution d'infrastructure réseau › Thème 5 – Routage",
+  "sequence": null,
+  "seance": "Routage statique et route par défaut",
+  "ordre": 2,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu écris des routes statiques et une route par défaut, tu n'oublies plus les routes de retour et tu sais juger les avantages et les limites du routage statique.",
+  "notions": [
+    "Route statique",
+    "Saut suivant",
+    "Interface de sortie",
+    "Route par défaut",
+    "0.0.0.0/0",
+    "Réseau d'extrémité",
+    "Route de retour",
+    "Communication bidirectionnelle",
+    "Avantages et limites",
+    "Route de secours"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-21-t5-s02-s01",
+      "titre": "Syntaxe d'une route statique",
+      "contenu": "Une **route statique** est écrite à la main par l'administrateur. Syntaxe :\n\n```text\nip route <réseau destination> <masque> <saut suivant | interface de sortie>\n```\n\nPour que R1 (Nantes) sache joindre le LAN d'Angers (192.168.20.0/24) qui est derrière R2 :\n\n```text\nR1(config)# ip route 192.168.20.0 255.255.255.0 10.0.12.2\n```\n\nLecture : « pour aller vers 192.168.20.0/24, envoie les paquets à 10.0.12.2 ». L'adresse 10.0.12.2 est celle de R2 sur le lien commun, donc **un voisin directement joignable**, jamais la destination finale.\n\nLe saut suivant doit lui-même être joignable par une route connectée (ou une autre route). Si l'interface de sortie passe en panne, la route statique **disparaît** de la table : c'est normal, le routeur ne garde pas une route qu'il ne sait plus utiliser.\n\n**Saut suivant ou interface ?**\n- Sur un lien Ethernet, indique **l'adresse du saut suivant** : avec seulement l'interface de sortie, le routeur lance une résolution ARP pour chaque destination, ce qui marche mal et charge le réseau.\n- Sur un lien point à point (série), l'interface de sortie suffit : `ip route 192.168.20.0 255.255.255.0 Serial0/0/0`.\n\nPour vérifier :\n\n```text\nR1# show ip route static\nS     192.168.20.0/24 [1/0] via 10.0.12.2\nR1# show running-config | include ip route\nip route 192.168.20.0 255.255.255.0 10.0.12.2\n```\n\nUne route statique a une distance administrative de **1** : elle est très fiable, donc prioritaire sur les routes apprises par un protocole.",
+      "notions": [
+        "Route statique",
+        "Saut suivant",
+        "Interface de sortie"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t5-s02-s02",
+      "titre": "La route par défaut",
+      "contenu": "La **route par défaut** s'écrit avec le réseau 0.0.0.0 et le masque 0.0.0.0 : elle correspond à toute adresse (préfixe de longueur 0, donc la moins précise).\n\n```text\nR1(config)# ip route 0.0.0.0 0.0.0.0 10.0.12.2\n```\n\nElle est idéale pour un **réseau d'extrémité** (stub) : un site qui n'a qu'une seule sortie. R1 (Nantes) n'a qu'un voisin, R2 ; plutôt que d'écrire une route par réseau lointain, une seule ligne suffit : « tout ce que je ne connais pas, envoie-le à R2 ». C'est le cas de R1 et de R3.\n\nR2, lui, est au centre et possède une sortie vers Internet. Sa configuration :\n\n```text\nR2(config)# ip route 192.168.10.0 255.255.255.0 10.0.12.1\nR2(config)# ip route 192.168.30.0 255.255.255.0 10.0.23.2\nR2(config)# ip route 0.0.0.0 0.0.0.0 203.0.113.2\n```\n\nIci 203.0.113.2 est l'adresse (fictive, plage de documentation) du routeur du fournisseur d'accès. Les routes précises vers Nantes et Rennes l'emportent sur la route par défaut grâce à la correspondance la plus longue ; tout le reste part vers Internet.\n\nDans la table, la route par défaut apparaît avec une étoile et la mention « Gateway of last resort » :\n\n```text\nGateway of last resort is 10.0.12.2 to network 0.0.0.0\nS*    0.0.0.0/0 [1/0] via 10.0.12.2\n```",
+      "notions": [
+        "Route par défaut",
+        "0.0.0.0/0",
+        "Réseau d'extrémité"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t5-s02-s03",
+      "titre": "Aller et retour : la route de retour",
+      "contenu": "Un ping nécessite **deux trajets** : la requête (aller) et la réponse (retour). Chaque routeur sur le chemin doit connaître le réseau de destination **et** le réseau de la source.\n\nLe piège le plus fréquent : configurer l'aller et oublier le retour. Le ping « part mais ne revient pas » : le résultat est « Délai d'attente de la demande dépassé » (timeout), alors que la requête est bien arrivée.\n\nExemple : le poste PC1 (192.168.10.10, Nantes) veut joindre PC3 (192.168.30.10, Rennes).\n\n| Étape | Routeur | Route nécessaire |\n|---|---|---|\n| Aller | R1 | vers 192.168.30.0/24 (ou défaut) via 10.0.12.2 |\n| Aller | R2 | vers 192.168.30.0/24 via 10.0.23.2 |\n| Aller | R3 | connecté (192.168.30.0/24 est son LAN) |\n| Retour | R3 | vers 192.168.10.0/24 (ou défaut) via 10.0.23.1 |\n| Retour | R2 | vers 192.168.10.0/24 via 10.0.12.1 |\n| Retour | R1 | connecté (192.168.10.0/24 est son LAN) |\n\nMéthode : écris le chemin aller, puis le chemin retour, et vérifie que chaque routeur du tableau a bien sa route. Pense aussi aux adresses d'interconnexion : pour joindre l'adresse 10.0.23.2 depuis R1, R1 doit connaître 10.0.23.0/30.",
+      "notions": [
+        "Route de retour",
+        "Communication bidirectionnelle"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t5-s02-s04",
+      "titre": "Avantages et limites du routage statique",
+      "contenu": "Le routage statique a de réels avantages :\n- il **consomme peu** : pas de messages entre routeurs, pas de calcul ;\n- il est **prévisible** et sûr : aucun voisin ne peut t'envoyer une fausse route ;\n- il est **simple** à comprendre sur un petit réseau.\n\nSes limites apparaissent vite :\n- il faut **tout saisir à la main**, sur chaque routeur : avec 3 routeurs c'est facile, avec 30 c'est une source d'erreurs ;\n- il ne s'adapte pas : si un lien tombe, les routes **ne basculent pas** toutes seules vers un autre chemin (sauf route de secours prévue) ;\n- chaque nouveau réseau demande une intervention sur plusieurs équipements.\n\nPour limiter ce dernier point, on peut ajouter une **route de secours** (route statique flottante) : même destination, mais avec une distance administrative plus grande, placée en fin de commande.\n\n```text\nR1(config)# ip route 192.168.30.0 255.255.255.0 10.0.12.2\nR1(config)# ip route 192.168.30.0 255.255.255.0 10.0.13.2 200\n```\n\nLa première (AD 1) est utilisée tant qu'elle existe. Si elle disparaît, la seconde (AD 200) prend le relais. Ici 10.0.13.2 serait un second lien, fictif, vers un autre routeur.\n\nRègle pratique : statique pour les petits réseaux et les sites d'extrémité ; protocole dynamique dès que le réseau grandit ou possède plusieurs chemins.",
+      "notions": [
+        "Avantages et limites",
+        "Route de secours"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-21-t5-s02-c001",
+      "section": "libre-sisr-21-t5-s02-s01",
+      "type": "question",
+      "recto": "Dans la commande « ip route 192.168.30.0 255.255.255.0 10.0.12.2 », que désigne l'adresse 10.0.12.2 ?",
+      "verso": "Le saut suivant : l'adresse du routeur voisin, joignable directement, vers qui R1 envoie les paquets destinés à 192.168.30.0/24. Ce n'est pas la destination finale.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t5-s02-c002",
+      "section": "libre-sisr-21-t5-s02-s01",
+      "type": "qcm",
+      "question": "Sur un lien Ethernet entre deux routeurs, quelle forme de route statique est la plus recommandée ?",
+      "choix": [
+        "Uniquement avec l'interface de sortie, pour aller plus vite",
+        "Avec l'adresse IP du saut suivant",
+        "Avec l'adresse de la destination finale comme saut suivant",
+        "Sans masque, le routeur le devine"
+      ],
+      "bonneReponse": 1,
+      "explication": "Avec l'adresse du saut suivant, le routeur sait à qui envoyer la trame. Avec la seule interface sur Ethernet, il lancerait une résolution ARP pour chaque destination.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t5-s02-c003",
+      "section": "libre-sisr-21-t5-s02-s02",
+      "type": "question",
+      "recto": "Quelle commande Cisco configure sur R3 une route par défaut dont le saut suivant est 10.0.23.1 ?",
+      "verso": "`ip route 0.0.0.0 0.0.0.0 10.0.23.1` : réseau 0.0.0.0, masque 0.0.0.0, saut suivant 10.0.23.1.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t5-s02-c004",
+      "section": "libre-sisr-21-t5-s02-s02",
+      "type": "qcm",
+      "question": "Un routeur possède 192.168.20.0/24 via A et 0.0.0.0/0 via B. Un paquet part vers 192.168.20.5. Où va-t-il ?",
+      "choix": [
+        "Vers A : la route /24 est plus précise que la route par défaut",
+        "Vers B : la route par défaut est prioritaire",
+        "Il est copié vers A et B",
+        "Il est rejeté car deux routes correspondent"
+      ],
+      "bonneReponse": 0,
+      "explication": "La route par défaut n'est utilisée que si aucune route plus précise ne correspond. Ici 192.168.20.0/24 gagne.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t5-s02-c005",
+      "section": "libre-sisr-21-t5-s02-s03",
+      "type": "qcm",
+      "question": "PC1 (192.168.10.10) envoie un ping vers PC3 (192.168.30.10) : la requête arrive à R3, mais PC1 affiche « Délai d'attente dépassé ». Quelle est la cause la plus probable ?",
+      "choix": [
+        "La route aller sur R1 est fausse",
+        "Le câble de PC3 est débranché",
+        "R3 (ou R2) ne connaît pas le réseau 192.168.10.0/24 : il manque la route de retour",
+        "Le masque de PC1 est en /24"
+      ],
+      "bonneReponse": 2,
+      "explication": "Si la requête est arrivée, l'aller fonctionne. L'absence de réponse vient en général d'une route de retour manquante, ici sur R3 ou R2.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t5-s02-c006",
+      "section": "libre-sisr-21-t5-s02-s03",
+      "type": "exercice",
+      "enonce": "Réseau : R1 (LAN 192.168.10.0/24) lié à R2 par 10.0.12.0/30 (R1 en .1, R2 en .2) ; R2 (LAN 192.168.20.0/24) lié à R3 par 10.0.23.0/30 (R2 en .1, R3 en .2) ; R3 (LAN 192.168.30.0/24). R1 et R3 sont des routeurs d'extrémité. Écris les routes statiques minimales (sans la sortie Internet) pour que les trois LAN communiquent dans les deux sens.",
+      "etapes": [
+        "R1 et R3 n'ont qu'une sortie : une route par défaut suffit sur chacun.",
+        "R2 est au milieu : il doit connaître les LAN de R1 et de R3.",
+        "Vérifier l'aller et le retour pour 192.168.10.0 vers 192.168.30.0."
+      ],
+      "reponse": "```text\nR1: ip route 0.0.0.0 0.0.0.0 10.0.12.2\nR2: ip route 192.168.10.0 255.255.255.0 10.0.12.1\nR2: ip route 192.168.30.0 255.255.255.0 10.0.23.2\nR3: ip route 0.0.0.0 0.0.0.0 10.0.23.1\n```\nSoit 4 routes au minimum.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t5-s02-c007",
+      "section": "libre-sisr-21-t5-s02-s04",
+      "type": "qcm",
+      "question": "Quel est un inconvénient du routage statique ?",
+      "choix": [
+        "Il génère beaucoup de trafic de mise à jour",
+        "Il ne s'adapte pas seul à une panne de lien et demande une saisie manuelle",
+        "Il est vulnérable aux fausses annonces d'un voisin",
+        "Il ne permet pas de route par défaut"
+      ],
+      "bonneReponse": 1,
+      "explication": "Les routes statiques sont écrites à la main et ne changent pas seules quand un lien tombe : c'est leur principale limite.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t5-s02-c008",
+      "section": "libre-sisr-21-t5-s02-s04",
+      "type": "question",
+      "recto": "Comment écrire une route statique de secours vers 192.168.30.0/24 via 10.0.13.2, qui ne s'utilise que si la route principale disparaît ?",
+      "verso": "`ip route 192.168.30.0 255.255.255.0 10.0.13.2 200` : on ajoute une distance administrative (200) supérieure à celle de la route principale (1). C'est une route statique flottante.",
+      "difficulte": 2
+    }
+  ]
+}

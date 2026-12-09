@@ -1,0 +1,200 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-21-t3-s03",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.1 – Concevoir une solution d'infrastructure réseau › Thème 3 – DHCP et DNS",
+  "sequence": null,
+  "seance": "DNS : arborescence et résolution",
+  "ordre": 3,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu étudies comment le DNS traduit les noms en adresses : arborescence, nom pleinement qualifié, résolution récursive et itérative, cache, TTL et redirecteurs.",
+  "notions": [
+    "Rôle du DNS",
+    "Arborescence",
+    "Domaines de premier niveau",
+    "Sous-domaines",
+    "FQDN",
+    "Nom absolu",
+    "Point final",
+    "Serveurs racines",
+    "Résolution récursive",
+    "Résolution itérative",
+    "Cache",
+    "TTL",
+    "Redirecteur",
+    "ipconfig /displaydns",
+    "ipconfig /flushdns"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-21-t3-s03-s01",
+      "titre": "Rôle et arborescence du DNS",
+      "contenu": "Pour aller sur un serveur, les humains retiennent des **noms** (`www.vaurelle-coteaux.test`) et les machines utilisent des **adresses IP**. Le **DNS** (*Domain Name System*) est le service qui fait la **traduction nom ↔ adresse**, dans les deux sens.\n\nLes noms forment une **arborescence** (un arbre à l'envers) :\n\n```text\n.                       (racine)\n|-- com   fr   org  ... (domaines de premier niveau)\n|        |\n|        |-- vaurelle   (second niveau : domaine de l'entreprise)\n|                 |\n|                 |-- www    mail    (machines)\n|                 |-- compta\n|                          |-- srv1  (sous-domaine)\n```\n\n- La **racine** est tout en haut, notée par un point `.`.\n- Les **domaines de premier niveau** (TLD) : **génériques** (`.com`, `.org`, `.net`) et **nationaux** (`.fr`, `.de`, `.be`).\n- Le **second niveau** est le domaine que l'on enregistre (`exemple.fr`).\n- Au-dessous, on crée librement des **sous-domaines** (`compta.exemple.fr`) et des noms de machines.\n\nChaque partie du nom, séparée par un point, est une **étiquette** (label). On lit un nom **de droite à gauche** pour descendre dans l'arbre.\n\nLe DNS est **hiérarchique et distribué** : personne ne possède toute la base. Chaque serveur est responsable d'une partie, appelée **zone**.",
+      "notions": [
+        "Rôle du DNS",
+        "Arborescence",
+        "Domaines de premier niveau",
+        "Sous-domaines"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t3-s03-s02",
+      "titre": "Le nom pleinement qualifié (FQDN)",
+      "contenu": "Un **nom pleinement qualifié** (FQDN, *Fully Qualified Domain Name*) désigne une machine **sans ambiguïté**, du nom de machine jusqu'à la racine :\n\n```text\nsrv-fichiers.tessier.lan.\n```\n\nLe **point final** représente la racine. Un FQDN est un **nom absolu**. Sans ce point, on parle d'un nom **relatif** : le résolveur ajoute alors le **suffixe DNS** configuré sur le poste.\n\nExemple : un poste du domaine `tessier.lan` a pour suffixe `tessier.lan`. Quand l'utilisateur tape `srv-fichiers`, le poste interroge en fait `srv-fichiers.tessier.lan.`.\n\nCette notion est très importante dans les **fichiers de zone** (séance 4) :\n\n- un nom **avec** point final est **absolu** : il est pris tel quel ;\n- un nom **sans** point final est **relatif** : le serveur lui ajoute le nom de la zone.\n\n**Piège classique** : écrire `mail.tessier.lan` sans point final dans la zone `tessier.lan`. Le serveur comprend `mail.tessier.lan.tessier.lan.`, ce qui est faux.",
+      "notions": [
+        "FQDN",
+        "Nom absolu",
+        "Point final"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t3-s03-s03",
+      "titre": "La résolution d'un nom",
+      "contenu": "Que se passe-t-il quand le poste d'un employé veut joindre `www.exemple.fr` ?\n\nLe poste demande à **son serveur DNS** (celui reçu par DHCP). C'est une **résolution récursive** côté client : « donne-moi la réponse finale, je ne veux pas chercher moi-même ».\n\nSi ce serveur ne connaît pas la réponse, il l'obtient en **interrogeant d'autres serveurs, étape par étape** : c'est la **résolution itérative** côté serveur. Chaque serveur répond soit par la réponse, soit par une **référence** vers un serveur plus proche.\n\n1. Le serveur DNS interroge un **serveur racine** : « Qui s'occupe de `fr` ? ». La racine répond : voici les serveurs de `.fr`.\n2. Il interroge un serveur de **`.fr`** : « Qui s'occupe de `exemple.fr` ? ». Réponse : voici les serveurs de `exemple.fr`.\n3. Il interroge le serveur **faisant autorité** pour `exemple.fr` : « Quelle est l'adresse de `www.exemple.fr` ? ». Réponse : l'adresse IP.\n4. Il renvoie la réponse au poste, et la **garde en cache**.\n\nIl existe **13 adresses de serveurs racines** (de a à m), chacune répartie sur de nombreuses machines dans le monde.\n\nUn serveur **faisant autorité** possède la zone et donne des réponses de référence, contrairement à un serveur qui répond depuis son cache.\n\nLe piège : croire que le poste interroge lui-même la racine. C'est le serveur DNS qui fait ce travail.",
+      "notions": [
+        "Serveurs racines",
+        "Résolution récursive",
+        "Résolution itérative"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t3-s03-s04",
+      "titre": "Cache, durée de vie, redirecteurs et outils côté client",
+      "contenu": "Pour ne pas refaire toute la chaîne à chaque fois, les réponses sont mises en **cache**, à deux endroits :\n\n- sur le **poste client** (cache du résolveur) ;\n- sur le **serveur DNS** qui a fait la recherche.\n\nChaque enregistrement a une **durée de vie** (**TTL**, *Time To Live*), en secondes, fixée par le propriétaire de la zone. Un TTL de 3600 permet de garder la réponse une heure.\n\nUn **redirecteur** (*forwarder*) est un serveur DNS vers lequel on envoie les requêtes pour les noms qu'on ne connaît pas. Exemple : le serveur interne de la médiathèque gère `mediatheque.lan` et transmet le reste à un serveur DNS du fournisseur d'accès.\n\nCôté client Windows :\n\n```powershell\nipconfig /displaydns   # affiche le cache DNS du poste\nipconfig /flushdns     # vide ce cache\n```\n\n**Piège (important pour les tests)** : après une modification sur le serveur DNS, un poste peut encore voir l'**ancienne** adresse :\n\n1. le **cache du client** la garde ;\n2. le **cache d'un serveur** (intermédiaire) la garde jusqu'à la fin du TTL.\n\nOn vide donc le cache du client (`ipconfig /flushdns`) et on teste en interrogeant directement le serveur concerné.",
+      "notions": [
+        "Cache",
+        "TTL",
+        "Redirecteur",
+        "ipconfig /displaydns",
+        "ipconfig /flushdns"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-21-t3-s03-c001",
+      "section": "libre-sisr-21-t3-s03-s01",
+      "type": "question",
+      "recto": "Quel est le rôle du DNS ?",
+      "verso": "Traduire les noms de machines en adresses IP (et inversement). Il fonctionne grâce à une base hiérarchique répartie sur de nombreux serveurs.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t3-s03-c002",
+      "section": "libre-sisr-21-t3-s03-s01",
+      "type": "qcm",
+      "question": "Dans le nom `compta.vaurelle.fr`, quel est le domaine de premier niveau ?",
+      "choix": [
+        "fr",
+        "vaurelle",
+        "compta",
+        "vaurelle.fr"
+      ],
+      "bonneReponse": 0,
+      "explication": "Le premier niveau est la dernière étiquette, ici `fr` (domaine national). `vaurelle` est le second niveau.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t3-s03-c003",
+      "section": "libre-sisr-21-t3-s03-s01",
+      "type": "question",
+      "recto": "Dans quel sens lit-on un nom de domaine pour descendre dans l'arborescence ?",
+      "verso": "De droite à gauche : on part de la racine, puis le domaine de premier niveau, le second niveau, et ainsi de suite jusqu'à la machine.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t3-s03-c004",
+      "section": "libre-sisr-21-t3-s03-s02",
+      "type": "question",
+      "recto": "Qu'est-ce qu'un nom pleinement qualifié (FQDN) et que représente son point final ?",
+      "verso": "C'est un nom complet qui désigne une machine sans ambiguïté, de la machine jusqu'à la racine. Le point final représente la racine : il rend le nom absolu.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t3-s03-c005",
+      "section": "libre-sisr-21-t3-s03-s02",
+      "type": "qcm",
+      "question": "Un poste du domaine `vaurelle.lan` tape `ping imprimante`. Quel nom interroge-t-il ?",
+      "choix": [
+        "imprimante.",
+        "imprimante.vaurelle.lan.",
+        "vaurelle.lan.imprimante",
+        "imprimante.fr"
+      ],
+      "bonneReponse": 1,
+      "explication": "Le poste ajoute son suffixe DNS (`vaurelle.lan`) au nom relatif saisi.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t3-s03-c006",
+      "section": "libre-sisr-21-t3-s03-s03",
+      "type": "qcm",
+      "question": "Quelle résolution le client demande-t-il à son serveur DNS ?",
+      "choix": [
+        "Itérative",
+        "Récursive",
+        "Inverse",
+        "Aucune, il connaît déjà la réponse"
+      ],
+      "bonneReponse": 1,
+      "explication": "Le client demande une réponse complète (récursive) ; le serveur se charge ensuite de la recherche itérative.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t3-s03-c007",
+      "section": "libre-sisr-21-t3-s03-s03",
+      "type": "exercice",
+      "enonce": "Décris les étapes qu'un serveur DNS suit pour résoudre `www.vaurelle.fr`, sans cache, en partant de la racine.",
+      "etapes": [
+        "Il interroge un serveur racine, qui indique les serveurs du domaine `fr`.",
+        "Il interroge un serveur de `fr`, qui indique les serveurs de `vaurelle.fr`.",
+        "Il interroge le serveur faisant autorité pour `vaurelle.fr`, qui donne l'adresse IP de `www`.",
+        "Il transmet l'adresse au client et la met en cache pour la durée de vie indiquée."
+      ],
+      "reponse": "Racine puis `fr` puis `vaurelle.fr` : le dernier serveur, faisant autorité, donne l'adresse.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t3-s03-c008",
+      "section": "libre-sisr-21-t3-s03-s03",
+      "type": "question",
+      "recto": "Quel est le rôle d'un serveur DNS faisant autorité ?",
+      "verso": "Il héberge la zone d'un domaine et fournit des réponses de référence pour les noms de cette zone, contrairement à un serveur qui répond depuis son cache.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t3-s03-c009",
+      "section": "libre-sisr-21-t3-s03-s04",
+      "type": "question",
+      "recto": "Que mesure le TTL d'un enregistrement DNS ?",
+      "verso": "La durée pendant laquelle une réponse peut être gardée en cache (en secondes) avant de devoir être redemandée.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t3-s03-c010",
+      "section": "libre-sisr-21-t3-s03-s04",
+      "type": "qcm",
+      "question": "Après changement d'adresse d'un serveur dans le DNS, un poste atteint toujours l'ancienne machine. Quelle première action est la plus adaptée ?",
+      "choix": [
+        "Vider le cache DNS du poste avec ipconfig /flushdns",
+        "Redémarrer le serveur DHCP",
+        "Changer le masque du poste",
+        "Désactiver le relais DHCP"
+      ],
+      "bonneReponse": 0,
+      "explication": "Le poste a gardé l'ancienne réponse en cache : /flushdns vide ce cache. Il peut aussi falloir attendre l'expiration du TTL sur un serveur intermédiaire.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t3-s03-c011",
+      "section": "libre-sisr-21-t3-s03-s04",
+      "type": "question",
+      "recto": "À quoi sert un redirecteur DNS ?",
+      "verso": "À transmettre à un autre serveur DNS les requêtes pour lesquelles on ne fait pas autorité et qu'on ne sait pas résoudre localement.",
+      "difficulte": 2
+    }
+  ]
+}

@@ -1,0 +1,200 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-21-t1-s01",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.1 – Concevoir une solution d'infrastructure réseau › Thème 1 – Câblage, architecture et sans-fil",
+  "sequence": null,
+  "seance": "Le câblage structuré d'un bâtiment",
+  "ordre": 1,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu découvres comment on organise le câblage d'un bâtiment : prises, panneaux de brassage, baies, répartiteurs, rocades, et les règles d'installation à respecter jusqu'à la recette.",
+  "notions": [
+    "Câblage structuré",
+    "Voix-données-images (VDI)",
+    "Prise murale",
+    "Cordon de brassage",
+    "Panneau de brassage",
+    "Baie",
+    "Câblage horizontal",
+    "Câblage vertical",
+    "Rocade",
+    "Répartiteur général",
+    "Sous-répartiteur",
+    "Courants forts et faibles",
+    "Étiquetage",
+    "Recette",
+    "Sécurité des locaux techniques"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-21-t1-s01-s01",
+      "titre": "Pourquoi un câblage structuré ?",
+      "contenu": "Imagine la **Cave des Coteaux de Vaurelle**, une cave coopérative qui agrandit ses bureaux : un nouveau bâtiment administratif de deux étages, avec une salle de dégustation. Si chaque service tirait ses câbles au fil des besoins, on aurait vite un enchevêtrement impossible à dépanner.\n\nLe **câblage structuré** est l'inverse : une installation réfléchie une fois pour toutes, **indépendante des applications**, qui sert à tout ce qui circule sur un réseau :\n\n- la **voix** (téléphonie sur IP),\n- les **données** (postes, serveurs, imprimantes),\n- les **images** (caméras de surveillance, affichage dynamique).\n\nOn parle de câblage **VDI** (voix, données, images). Chaque poste de travail reçoit une prise identique, quel que soit l'usage : demain, la prise du bureau de la comptable pourra accueillir un téléphone IP au lieu d'un PC sans retirer un seul câble.\n\nLes avantages sont concrets :\n\n- **évolutivité** : on change d'équipement sans refaire le câblage ;\n- **dépannage facile** : tout est repéré, étiqueté, centralisé ;\n- **durée de vie longue** : un câblage de qualité sert dix à quinze ans, bien plus longtemps que les équipements actifs.\n\nLe piège : croire que le câblage est un détail. C'est la partie la plus chère à refaire (murs, plafonds, gaines) : on la soigne dès le départ.",
+      "notions": [
+        "Câblage structuré",
+        "Voix-données-images (VDI)"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t1-s01-s02",
+      "titre": "De la prise murale à la baie",
+      "contenu": "Suis le chemin d'une trame depuis le poste de Mme Arnaud, au premier étage, jusqu'au commutateur :\n\n1. Le PC est relié à la **prise murale** (RJ45) par un **cordon utilisateur** (court, souvent 1 à 3 m).\n2. Derrière la prise, un **câble horizontal** fixe court dans les chemins de câbles jusqu'au local technique.\n3. Dans le local, il se termine sur un **panneau de brassage** (une rangée de prises RJ45 numérotées, chacune correspondant à une prise murale).\n4. Un **cordon de brassage** (court, souvent 0,5 à 1 m) relie la prise du panneau à un port du **commutateur**.\n\nTout cela est monté dans une **baie** : une armoire standard de 19 pouces dont la hauteur se compte en **U** (1 U = 4,45 cm). Un commutateur 24 ports occupe en général 1 U, un panneau de brassage 24 ports aussi.\n\n**Pourquoi un panneau de brassage ?** Le câble fixe n'est jamais branché directement sur le commutateur : à chaque manipulation il s'abîmerait. Le panneau sert de « tableau de connexions » : pour déplacer un poste d'un VLAN à un autre, ou réparer un port défectueux, on change seulement un cordon de brassage, sans toucher au câble posé dans les murs.\n\nLe piège classique : un cordon de brassage de mauvaise catégorie, ou trop long, dégrade tout le lien, même si le câble mural est excellent. Les cordons comptent dans la longueur totale du lien.",
+      "notions": [
+        "Prise murale",
+        "Cordon de brassage",
+        "Panneau de brassage",
+        "Baie"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t1-s01-s03",
+      "titre": "Câblage horizontal, vertical et répartiteurs",
+      "contenu": "Un bâtiment se câble en **étoile hiérarchique** : un point central et des points secondaires.\n\n- Le **répartiteur général** (RG) est le local technique principal : il concentre l'arrivée de l'accès Internet, les serveurs, les équipements centraux.\n- Les **sous-répartiteurs** (SR) sont des locaux techniques secondaires : un par étage, un par bâtiment, ou un par zone trop éloignée.\n\nOn distingue deux niveaux de câblage :\n\n| Câblage | Relie | Support habituel | Remarque |\n| --- | --- | --- | --- |\n| **Horizontal** | un répartiteur (RG ou SR) aux prises murales d'un même étage ou d'une même zone | cuivre (paire torsadée) | 90 m maximum pour le lien permanent |\n| **Vertical** (ou **rocade**) | les répartiteurs entre eux (RG vers SR) | souvent fibre optique, parfois cuivre | traverse les étages, ou relie plusieurs bâtiments |\n\nLa **rocade** (ou câblage de **backbone**) est donc la liaison entre locaux techniques. On la fait volontiers en fibre optique car elle porte le trafic de tous les postes d'un étage : elle doit avoir un gros débit et supporter de longues distances.\n\nExemple à la cave : le RG est au rez-de-chaussée du bâtiment administratif, un SR est installé au 1er étage, et un autre dans le chai de stockage, à 150 m. Le SR du 1er étage est relié au RG par une rocade, et le chai par une fibre : 150 m dépasse la limite du cuivre.\n\nLe piège : prévoir toutes les prises sur un seul local technique. Si une prise est à plus de 90 m, il faut un SR supplémentaire.",
+      "notions": [
+        "Câblage horizontal",
+        "Câblage vertical",
+        "Rocade",
+        "Répartiteur général",
+        "Sous-répartiteur"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t1-s01-s04",
+      "titre": "Règles d'installation, recette et sécurité",
+      "contenu": "Un bon câblage ne se juge pas seulement au choix des câbles, mais aussi à la **qualité de l'installation**.\n\n**Séparation courants forts / courants faibles.** Le câblage réseau (courants faibles) ne doit pas courir contre les câbles d'alimentation 230 V (courants forts) : ces derniers créent des **perturbations électromagnétiques**. On utilise des chemins de câbles distincts ou des goulottes à compartiments séparés. Quand un croisement est inévitable, il se fait à **angle droit**.\n\n**Étiquetage.** Chaque prise murale, chaque câble, chaque port du panneau de brassage porte un **repère unique** (par exemple `1-12` pour l'étage 1, prise 12), identique des deux côtés. Sans lui, retrouver la prise d'un poste revient à tester les câbles un par un. On tient aussi à jour un **plan de câblage** et un tableau de correspondance.\n\n**Recette (certification).** À la fin du chantier, on **teste chaque lien** avec un appareil de certification. Il vérifie notamment :\n\n- la **longueur** du lien,\n- le **schéma de câblage** (bonne affectation des fils, pas d'inversion ni de coupure),\n- l'**affaiblissement** et la **diaphonie** (parasitage entre paires).\n\nLe résultat est un rapport par lien : « conforme » ou non. Un lien non certifié peut fonctionner « à peu près » le jour de la livraison et causer des pertes de paquets ensuite.\n\n**Sécurité des locaux techniques.** Une baie contient le réseau de tout le bâtiment : le local est donc :\n\n- à **accès contrôlé** (clé, badge) ;\n- équipé d'un **onduleur** (alimentation de secours qui garde le réseau en vie lors d'une coupure) ;\n- **ventilé ou climatisé** (les équipements chauffent) ;\n- protégé contre l'incendie et les dégâts des eaux.\n\nLe piège : ranger des cartons dans le local technique. C'est un risque d'incendie et un obstacle à la ventilation.",
+      "notions": [
+        "Courants forts et faibles",
+        "Étiquetage",
+        "Recette",
+        "Sécurité des locaux techniques"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-21-t1-s01-c001",
+      "section": "libre-sisr-21-t1-s01-s01",
+      "type": "question",
+      "recto": "Que signifie VDI dans l'expression « câblage VDI » et quel est l'intérêt d'un câblage structuré ?",
+      "verso": "VDI = voix, données, images. Le câblage structuré est pensé indépendamment des applications : une même prise sert au téléphone, au PC ou à une caméra, ce qui le rend évolutif et facile à dépanner.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t1-s01-c002",
+      "section": "libre-sisr-21-t1-s01-s01",
+      "type": "qcm",
+      "question": "Pourquoi dit-on qu'un câblage structuré est « indépendant des applications » ?",
+      "choix": [
+        "Parce qu'il n'utilise que de la fibre optique",
+        "Parce que la même infrastructure de prises et de câbles sert à la voix, aux données et aux images",
+        "Parce qu'il fonctionne sans commutateur",
+        "Parce qu'il est installé par chaque service selon ses besoins"
+      ],
+      "bonneReponse": 1,
+      "explication": "Une infrastructure unique et standardisée accueille tous les usages (téléphone IP, PC, caméra) : c'est ce qui la rend évolutive. Le support peut être du cuivre comme de la fibre.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t1-s01-c003",
+      "section": "libre-sisr-21-t1-s01-s02",
+      "type": "question",
+      "recto": "À quoi sert le panneau de brassage d'une baie ?",
+      "verso": "Il termine les câbles horizontaux fixes sur des prises RJ45 numérotées. On relie ensuite chaque prise à un port du commutateur par un cordon de brassage : on modifie les connexions sans manipuler le câble posé dans les murs.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t1-s01-c004",
+      "section": "libre-sisr-21-t1-s01-s02",
+      "type": "qcm",
+      "question": "Dans une baie, quel élément relie une prise du panneau de brassage à un port du commutateur ?",
+      "choix": [
+        "Le câble horizontal",
+        "La rocade",
+        "Le cordon de brassage",
+        "Le cordon utilisateur"
+      ],
+      "bonneReponse": 2,
+      "explication": "Le cordon de brassage est le court câble souple placé entre le panneau de brassage et le commutateur. Le cordon utilisateur, lui, relie la prise murale au poste.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t1-s01-c005",
+      "section": "libre-sisr-21-t1-s01-s02",
+      "type": "question",
+      "recto": "Un commutateur 24 ports et un panneau de brassage 24 ports occupent chacun 1 U dans une baie de 12 U. Combien d'unités restent libres si l'on installe 3 commutateurs et 3 panneaux ?",
+      "verso": "3 commutateurs + 3 panneaux = 6 U occupées, donc 12 - 6 = 6 U libres (à garder pour l'évolution, un onduleur, etc.).",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t1-s01-c006",
+      "section": "libre-sisr-21-t1-s01-s03",
+      "type": "question",
+      "recto": "Quelle est la différence entre le câblage horizontal et la rocade ?",
+      "verso": "Le câblage horizontal relie un répartiteur aux prises murales de sa zone (cuivre, 90 m maximum). La rocade, ou câblage vertical, relie les locaux techniques entre eux (RG vers sous-répartiteurs), souvent en fibre.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t1-s01-c007",
+      "section": "libre-sisr-21-t1-s01-s03",
+      "type": "qcm",
+      "question": "Un bâtiment de 3 étages possède un répartiteur général au rez-de-chaussée et un sous-répartiteur à chaque étage. Quel câblage relie le sous-répartiteur du 2e étage au répartiteur général ?",
+      "choix": [
+        "Le câblage horizontal",
+        "Le câblage vertical (la rocade)",
+        "Le cordon de brassage",
+        "Le cordon utilisateur"
+      ],
+      "bonneReponse": 1,
+      "explication": "La liaison entre deux locaux techniques est la rocade, ou câblage vertical. Le câblage horizontal descend du sous-répartiteur vers les prises murales de l'étage.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t1-s01-c008",
+      "section": "libre-sisr-21-t1-s01-s03",
+      "type": "exercice",
+      "enonce": "Le cabinet de géomètres Tessier & Associés occupe un étage : 40 prises, dont 32 sont à moins de 70 m du local technique A. Les 8 autres sont dans une aile à 120 m de A. Propose une organisation des répartiteurs et des supports.",
+      "etapes": [
+        "Les 32 prises proches sont à moins de 90 m de A : câblage horizontal en cuivre depuis A.",
+        "Les 8 prises de l'aile à 120 m dépassent la limite de 90 m du lien permanent en cuivre : on ne peut pas les tirer depuis A.",
+        "On crée un sous-répartiteur B dans l'aile, où l'on tire les 8 liens horizontaux en cuivre (distance courte).",
+        "On relie B à A par une rocade en fibre optique : 120 m dépasse la limite du cuivre, et la fibre convient bien à une liaison entre locaux techniques."
+      ],
+      "reponse": "A reste le répartiteur général ; un sous-répartiteur B est créé dans l'aile et relié par une rocade en fibre.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t1-s01-c009",
+      "section": "libre-sisr-21-t1-s01-s04",
+      "type": "qcm",
+      "question": "Pourquoi sépare-t-on les câbles d'alimentation 230 V des câbles réseau ?",
+      "choix": [
+        "Pour que les câbles réseau soient moins chers",
+        "Pour éviter les perturbations électromagnétiques sur les câbles réseau",
+        "Pour augmenter la longueur maximale du lien",
+        "Parce que le cuivre réseau ne supporte pas l'électricité"
+      ],
+      "bonneReponse": 1,
+      "explication": "Les courants forts génèrent des perturbations qui dégradent les signaux des courants faibles : on les sépare, et on les croise à angle droit si besoin.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t1-s01-c010",
+      "section": "libre-sisr-21-t1-s01-s04",
+      "type": "question",
+      "recto": "Que vérifie-t-on lors de la recette d'un câblage ?",
+      "verso": "On certifie chaque lien avec un appareil de test : longueur, schéma de câblage (fils bien affectés), affaiblissement, diaphonie. Le but est de prouver que le lien respecte la catégorie annoncée.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t1-s01-c011",
+      "section": "libre-sisr-21-t1-s01-s04",
+      "type": "question",
+      "recto": "Cite trois protections d'un local technique abritant la baie d'un bâtiment.",
+      "verso": "Accès contrôlé (clé ou badge), onduleur pour couvrir les coupures de courant, climatisation ou ventilation. On peut ajouter une protection incendie.",
+      "difficulte": 2
+    }
+  ]
+}

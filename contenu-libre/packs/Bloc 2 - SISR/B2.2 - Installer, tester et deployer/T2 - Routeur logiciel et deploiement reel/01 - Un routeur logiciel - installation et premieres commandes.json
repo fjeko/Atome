@@ -1,0 +1,166 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-22-t2-s01",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.2 – Installer, tester et déployer une solution d'infrastructure réseau › Thème 2 – Routeur logiciel et déploiement réel",
+  "sequence": null,
+  "seance": "Un routeur logiciel : installation et premières commandes",
+  "ordre": 1,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu installes un routeur logiciel VyOS (basé sur Linux) sur une machine virtuelle après avoir vérifié l'image, puis tu découvres les deux modes de la ligne de commande et le cycle modifier, valider, enregistrer.",
+  "notions": [
+    "Routeur logiciel open source",
+    "Vérification de l'empreinte d'une image",
+    "Installation sur une machine virtuelle",
+    "Mode opérationnel et mode configuration",
+    "Cycle modifier / valider / enregistrer",
+    "Adressage des interfaces",
+    "Route par défaut et routes statiques"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-22-t2-s01-s01",
+      "titre": "Pourquoi un routeur logiciel et comment vérifier l'image",
+      "contenu": "La brasserie « Mousse & Houblon » emménage dans un entrepôt et veut un routeur peu coûteux pour sa maquette avant l'achat du matériel. Une solution : un **routeur logiciel**, c'est-à-dire un système Linux spécialisé dans le routage, le pare-feu et le NAT, installé sur une machine virtuelle ou un petit PC. Ici on utilise **VyOS**, open source, dont la syntaxe ressemble à celle d'un équipement professionnel.\n\nAvant d'installer quoi que ce soit, tu **vérifies l'image téléchargée** (fichier `.iso`). Le site publie une empreinte (SHA-256). Tu calcules celle de ton fichier et tu compares : en cas de différence, le fichier est corrompu ou a été altéré par quelqu'un. Il ne faut alors surtout pas l'utiliser.\n\n```bash\nsha256sum vyos-rolling-amd64.iso\n# Sous Windows (PowerShell) :\n# Get-FileHash .\\vyos-rolling-amd64.iso -Algorithm SHA256\n```\n\nPiège classique : sauter cette étape parce que « ça a bien téléchargé ». Un téléchargement peut réussir et fournir un fichier piégé. L'empreinte doit venir de la page officielle, pas d'un site tiers.",
+      "notions": [
+        "Routeur logiciel open source",
+        "Vérification de l'empreinte d'une image"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t2-s01-s02",
+      "titre": "Installer sur une machine virtuelle",
+      "contenu": "Dans l'hyperviseur, tu crées une VM Linux 64 bits avec 2 vCPU, 2 Go de RAM, un disque de 8 Go et **plusieurs cartes réseau** : un routeur sert à relier des réseaux, il lui en faut au moins deux. Tu associes chaque carte à un réseau virtuel distinct (par exemple « réseau pont » côté Internet, « réseau interne » côté LAN).\n\nAu premier démarrage, la VM boote sur l'ISO en mode **live** (rien n'est écrit sur le disque). Tu te connectes avec le compte d'usine, puis tu lances l'installation sur le disque.\n\n```text\nvyos login: vyos\nPassword: vyos\nvyos@vyos:~$ install image\n```\n\nL'assistant pose quelques questions (partition du disque, mot de passe du compte `vyos`). À la fin, tu retires l'ISO de la VM virtuelle et tu redémarres : le routeur démarre maintenant depuis son disque. Si tu oublies de retirer l'ISO, tu retombes sur le mode live et tu perds ta configuration à chaque redémarrage.\n\nChange toujours le mot de passe par défaut : `vyos/vyos` est connu de tout le monde.",
+      "notions": [
+        "Installation sur une machine virtuelle"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t2-s01-s03",
+      "titre": "Mode opérationnel et mode configuration",
+      "contenu": "VyOS a deux modes. Le **mode opérationnel** (invite `$`) sert à observer : `show interfaces`, `show ip route`, `ping`. Le **mode configuration** (invite `#`) sert à modifier : on y entre avec `configure` et on en sort avec `exit`.\n\nLe point crucial est le cycle en trois temps :\n\n1. **modifier** avec `set` (ou `delete`) : la modification est seulement préparée ;\n2. **valider** avec `commit` : elle devient active immédiatement ;\n3. **enregistrer** avec `save` : elle est écrite dans le fichier de démarrage.\n\n```text\nvyos@vyos:~$ configure\nvyos@vyos# set system host-name rtr-brasserie\nvyos@vyos# compare\nvyos@vyos# commit\nvyos@vyos# save\nvyos@vyos# exit\n```\n\n`compare` montre ce qui va changer, `discard` annule les modifications non validées, `rollback 1` revient à la révision précédente. Piège : un `commit` sans `save` fonctionne… jusqu'au prochain redémarrage, où tout disparaît. Un `set` sans `commit` ne fait rien du tout. Pour une modification risquée à distance, `commit-confirm 5` revient en arrière tout seul si tu ne confirmes pas avec `confirm`.",
+      "notions": [
+        "Mode opérationnel et mode configuration",
+        "Cycle modifier / valider / enregistrer"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t2-s01-s04",
+      "titre": "Adresser les interfaces, route par défaut et routes statiques",
+      "contenu": "Le routeur de la brasserie a `eth0` côté Internet (réseau de documentation 203.0.113.0/24, passerelle 203.0.113.1) et `eth1` côté LAN (192.168.10.0/24). Sous VyOS les interfaces s'appellent `eth0`, `eth1`… dans l'ordre des cartes de la VM.\n\n```text\nset interfaces ethernet eth0 address 203.0.113.2/24\nset interfaces ethernet eth0 description 'Vers Internet'\nset interfaces ethernet eth1 address 192.168.10.1/24\nset interfaces ethernet eth1 description 'LAN brasserie'\nset protocols static route 0.0.0.0/0 next-hop 203.0.113.1\nset protocols static route 172.16.50.0/24 next-hop 192.168.10.254\ncommit\nsave\n```\n\nLa **route par défaut** (`0.0.0.0/0`) dit où envoyer tout ce qui n'est pas connu : vers la passerelle du fournisseur. Une **route statique** désigne un réseau précis atteignable via un autre routeur (ici 172.16.50.0/24 via 192.168.10.254). Le prochain saut doit être **joignable directement** depuis une interface du routeur, sinon la route est inutilisable.\n\nPour contrôler : `show interfaces` (adresses et état), `show ip route` (table de routage), `ping 203.0.113.1`.",
+      "notions": [
+        "Adressage des interfaces",
+        "Route par défaut et routes statiques"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-22-t2-s01-c001",
+      "section": "libre-sisr-22-t2-s01-s01",
+      "type": "question",
+      "recto": "Pourquoi vérifie-t-on l'empreinte d'une image ISO téléchargée avant de l'installer ?",
+      "verso": "Pour s'assurer que le fichier n'est ni corrompu ni modifié : on compare l'empreinte SHA-256 calculée avec celle publiée par l'éditeur. Si elles diffèrent, on n'installe pas.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t2-s01-c002",
+      "section": "libre-sisr-22-t2-s01-s01",
+      "type": "qcm",
+      "question": "Tu calcules l'empreinte SHA-256 d'une image et elle diffère de celle du site officiel. Que fais-tu ?",
+      "choix": [
+        "Tu l'installes quand même, la différence est sans importance",
+        "Tu relances l'installation pour voir si l'empreinte change",
+        "Tu supprimes le fichier et tu le télécharges de nouveau depuis la source officielle",
+        "Tu remplaces l'empreinte du site par la tienne"
+      ],
+      "bonneReponse": 2,
+      "explication": "Une empreinte différente signifie un fichier corrompu ou altéré : on le supprime et on le retélécharge depuis la source officielle.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t2-s01-c003",
+      "section": "libre-sisr-22-t2-s01-s02",
+      "type": "question",
+      "recto": "Depuis le système live, quelle commande copie VyOS sur le disque, et pourquoi faut-il ensuite retirer l'ISO ?",
+      "verso": "`install image`. Sans retirer l'ISO, la VM redémarre en mode live et la configuration n'est pas conservée.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t2-s01-c004",
+      "section": "libre-sisr-22-t2-s01-s02",
+      "type": "qcm",
+      "question": "Pourquoi une VM de routeur doit-elle avoir au moins deux cartes réseau ?",
+      "choix": [
+        "Pour doubler le débit",
+        "Pour pouvoir installer deux systèmes",
+        "Parce qu'un routeur relie des réseaux différents : une interface par réseau",
+        "Parce que VyOS refuse de démarrer avec une seule carte"
+      ],
+      "bonneReponse": 2,
+      "explication": "Un routeur interconnecte des réseaux : il lui faut une interface dans chacun d'eux (au minimum deux).",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t2-s01-c005",
+      "section": "libre-sisr-22-t2-s01-s03",
+      "type": "question",
+      "recto": "Quelle est la différence entre `commit` et `save` sur VyOS ?",
+      "verso": "`commit` active la modification immédiatement ; `save` l'écrit dans la configuration de démarrage. Sans `save`, elle est perdue au redémarrage.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t2-s01-c006",
+      "section": "libre-sisr-22-t2-s01-s03",
+      "type": "qcm",
+      "question": "Tu as tapé `set system host-name rtr1`, puis `exit` dans un terminal, sans autre commande. Que se passe-t-il ?",
+      "choix": [
+        "Le nom est actif et sauvegardé",
+        "Rien n'est appliqué : il manque `commit` (et `save`), et VyOS te prévient de sortir avec des changements non validés",
+        "Le nom est actif mais perdu au redémarrage",
+        "Le nom est sauvegardé mais pas actif"
+      ],
+      "bonneReponse": 1,
+      "explication": "Un `set` ne fait que préparer la modification. Sans `commit` elle n'est pas active, sans `save` elle n'est pas conservée.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t2-s01-c007",
+      "section": "libre-sisr-22-t2-s01-s03",
+      "type": "exercice",
+      "enonce": "Un technicien a saisi les commandes ci-dessous sur VyOS puis le routeur a redémarré : le nom `rtr-lab` a disparu. Explique pourquoi et corrige la séquence.\n\n```text\nconfigure\nset system host-name rtr-lab\ncommit\nexit\n```",
+      "etapes": [
+        "Le `commit` a bien activé le nom, donc il fonctionnait avant le redémarrage.",
+        "Il n'y a pas eu de `save` : la configuration de démarrage n'a pas été mise à jour.",
+        "Séquence correcte : `configure`, `set system host-name rtr-lab`, `commit`, `save`, `exit`."
+      ],
+      "reponse": "Il manquait `save` après `commit`.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t2-s01-c008",
+      "section": "libre-sisr-22-t2-s01-s04",
+      "type": "question",
+      "recto": "Quelle commande VyOS déclare la route par défaut vers la passerelle 203.0.113.1 ?",
+      "verso": "`set protocols static route 0.0.0.0/0 next-hop 203.0.113.1`, puis `commit` et `save`.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t2-s01-c009",
+      "section": "libre-sisr-22-t2-s01-s04",
+      "type": "exercice",
+      "enonce": "Écris les commandes VyOS pour donner 192.168.20.1/24 à `eth1`, déclarer une route par défaut via 198.51.100.1 (le routeur a 198.51.100.2/24 sur `eth0`), puis activer et enregistrer.",
+      "etapes": [
+        "Adresse de `eth1` : `set interfaces ethernet eth1 address 192.168.20.1/24`",
+        "Adresse de `eth0` : `set interfaces ethernet eth0 address 198.51.100.2/24`",
+        "Route par défaut : `set protocols static route 0.0.0.0/0 next-hop 198.51.100.1`",
+        "Puis `commit` et `save`."
+      ],
+      "reponse": "Quatre commandes (3 `set` + `commit` + `save`) : eth1 192.168.20.1/24, eth0 198.51.100.2/24, route 0.0.0.0/0 via 198.51.100.1.",
+      "difficulte": 2
+    }
+  ]
+}

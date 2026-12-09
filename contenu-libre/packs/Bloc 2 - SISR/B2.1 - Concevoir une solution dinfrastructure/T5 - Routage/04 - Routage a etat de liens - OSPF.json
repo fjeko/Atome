@@ -1,0 +1,174 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-21-t5-s04",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.1 – Concevoir une solution d'infrastructure réseau › Thème 5 – Routage",
+  "sequence": null,
+  "seance": "Routage à état de liens : OSPF",
+  "ordre": 4,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu comprends le fonctionnement d'OSPF (voisinage, état de liens, coût, zones), tu écris sa configuration de base et tu sais le comparer à RIP.",
+  "notions": [
+    "OSPF",
+    "État de liens",
+    "Voisinage",
+    "LSDB",
+    "Algorithme SPF",
+    "Coût OSPF",
+    "Bande passante de référence",
+    "auto-cost reference-bandwidth",
+    "router ospf",
+    "network avec wildcard",
+    "Zone 0",
+    "show ip ospf neighbor",
+    "Comparaison RIP OSPF",
+    "Vecteur de distance"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-21-t5-s04-s01",
+      "titre": "Principe d'OSPF",
+      "contenu": "**OSPF** (Open Shortest Path First) est un protocole à **état de liens**. Au lieu de raconter sa table aux voisins comme RIP, chaque routeur décrit **ses propres liens** (ses interfaces, leurs réseaux, leur coût). Ces descriptions (les LSA) sont diffusées à tous les routeurs de la zone. Chacun remplit alors une même base : la **LSDB**, qui est la carte complète du réseau. Chaque routeur y exécute l'**algorithme SPF** (Dijkstra) pour calculer le meilleur chemin vers chaque réseau.\n\nÉtapes :\n1. Découvrir les voisins avec des paquets **Hello** (multicast 224.0.0.5, toutes les 10 secondes sur Ethernet).\n2. Devenir **voisin** puis **adjacent** (état FULL) : les routeurs échangent leur base.\n3. Calculer les routes et remplir la table (code `O`).\n\nContexte fictif pour la suite : la **mutuelle Armor Santé** a un siège et deux antennes.\n\n| Site | Routeur | LAN | Router-id |\n|---|---|---|---|\n| Siège | RS | 172.16.0.0/24 | 3.3.3.3 |\n| Antenne A | RA | 172.16.10.0/24 | 1.1.1.1 |\n| Antenne B | RB | 172.16.20.0/24 | 2.2.2.2 |\n\nLiens : RS-RA sur 10.10.1.0/30 (RS .1, RA .2) et RS-RB sur 10.10.2.0/30 (RS .1, RB .2).\n\nLe **router-id** identifie le routeur ; s'il n'est pas fixé, IOS choisit la plus haute adresse de loopback, sinon la plus haute adresse d'interface active. Mieux vaut le fixer à la main.",
+      "notions": [
+        "OSPF",
+        "État de liens",
+        "Voisinage",
+        "LSDB",
+        "Algorithme SPF"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t5-s04-s02",
+      "titre": "Le coût et le choix du chemin",
+      "contenu": "La métrique d'OSPF est le **coût**. Pour chaque interface :\n\n$$coût = \\frac{débit\\ de\\ référence}{débit\\ de\\ l'interface}$$\n\nPar défaut, la référence vaut **100 Mb/s**. Le coût d'un chemin est la **somme des coûts des interfaces de sortie** traversées, y compris l'interface du routeur qui annonce le réseau final.\n\n| Interface | Débit | Coût (réf. 100 Mb/s) |\n|---|---|---|\n| Ethernet | 10 Mb/s | 10 |\n| Fast Ethernet | 100 Mb/s | 1 |\n| Gigabit | 1 Gb/s | 1 (minimum) |\n\nPiège : avec la référence par défaut, un lien à 100 Mb/s et un lien à 1 Gb/s ont **le même coût (1)** ; OSPF ne les distingue plus. Sur un réseau qui contient du gigabit, on règle la référence plus haut (à identique sur **tous** les routeurs) :\n\n```text\nRS(config-router)# auto-cost reference-bandwidth 1000\n```\n\nUn coût plus judicieux change le choix du chemin. Différence avec RIP : RIP ne compte que les sauts. Pour joindre un réseau, RIP préférera le lien direct à 10 Mb/s (1 saut) à un chemin en 2 sauts sur deux liens à 1 Gb/s. OSPF choisira le chemin de coût le plus bas, donc le plus rapide.\n\nExemple sur le réseau de la mutuelle, avec des liens Gigabit (coût 1) : RA vers 172.16.20.0/24 = 1 (RA vers RS) + 1 (RS vers RB) + 1 (LAN de RB) = **3**.",
+      "notions": [
+        "Coût OSPF",
+        "Bande passante de référence",
+        "auto-cost reference-bandwidth"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t5-s04-s03",
+      "titre": "Configurer OSPF sur trois routeurs",
+      "contenu": "Configuration de base d'OSPF en une seule zone (la zone **0**) sur RA (antenne A) :\n\n```text\nRA(config)# router ospf 1\nRA(config-router)# router-id 1.1.1.1\nRA(config-router)# network 172.16.10.0 0.0.0.255 area 0\nRA(config-router)# network 10.10.1.0 0.0.0.3 area 0\nRA(config-router)# passive-interface GigabitEthernet0/0\n```\n\n- `router ospf 1` : le **numéro de processus** n'a qu'une valeur locale ; il peut différer d'un routeur à l'autre.\n- `network <adresse> <wildcard> area <n>` : active OSPF sur les interfaces dont l'adresse est incluse dans cette plage. Le **wildcard** est l'inverse du masque : /24 devient 0.0.0.255, /30 devient 0.0.0.3.\n- `passive-interface` : le LAN est annoncé mais ne reçoit pas de Hello.\n\nSur RS (le siège), qui a trois interfaces :\n\n```text\nRS(config)# router ospf 1\nRS(config-router)# router-id 3.3.3.3\nRS(config-router)# network 172.16.0.0 0.0.0.255 area 0\nRS(config-router)# network 10.10.1.0 0.0.0.3 area 0\nRS(config-router)# network 10.10.2.0 0.0.0.3 area 0\nRS(config-router)# passive-interface GigabitEthernet0/0\n```\n\nVérifications :\n\n```text\nRA# show ip ospf neighbor\nNeighbor ID     Pri   State           Dead Time   Address         Interface\n3.3.3.3           1   FULL/DR         00:00:36    10.10.1.1       GigabitEthernet0/1\nRA# show ip route ospf\nO     172.16.0.0/24 [110/2] via 10.10.1.1, 00:05:10, GigabitEthernet0/1\nO     172.16.20.0/24 [110/3] via 10.10.1.1, 00:05:10, GigabitEthernet0/1\n```\n\nL'état **FULL** signifie que l'adjacence est complète. Sur un lien Ethernet, un des deux voisins est élu DR (ici RS, de router-id le plus haut). Si les voisins restent bloqués en INIT ou 2-WAY, cherche : zones différentes, masques différents, Hello/Dead différents, interface passive des deux côtés.\n\n**Zones.** Dans un grand réseau on découpe en plusieurs zones reliées à la zone 0 (le backbone) par des routeurs de bordure (ABR). Cela réduit la taille de la LSDB et le coût de calcul. Dans un réseau d'une société de cette taille, la zone 0 seule suffit.",
+      "notions": [
+        "router ospf",
+        "network avec wildcard",
+        "Zone 0",
+        "show ip ospf neighbor"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t5-s04-s04",
+      "titre": "Comparer RIP et OSPF",
+      "contenu": "| Critère | RIPv2 | OSPF |\n|---|---|---|\n| Famille | Vecteur de distance | État de liens |\n| Critère de choix | Nombre de sauts | Coût lié au débit |\n| Taille maximale | 15 sauts | Pas de limite pratique, zones |\n| Annonces | Table complète toutes les 30 s | Changements seulement, Hello toutes les 10 s |\n| Convergence | Lente | Rapide |\n| Distance administrative | 120 | 110 |\n| Configuration | Très simple | Plus riche |\n\nQuand choisir quoi :\n- **RIPv2** : petit réseau, peu de routeurs, équipements simples, besoin de configuration minimale.\n- **OSPF** : réseau de taille moyenne ou grande, plusieurs chemins, besoin de convergence rapide et de choix selon le débit.\n\nOSPF est un standard ouvert, reconnu par tous les constructeurs.",
+      "notions": [
+        "Comparaison RIP OSPF",
+        "Vecteur de distance",
+        "État de liens"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-21-t5-s04-c001",
+      "section": "libre-sisr-21-t5-s04-s01",
+      "type": "question",
+      "recto": "En quoi OSPF diffère-t-il de RIP dans la manière dont un routeur connaît le réseau ?",
+      "verso": "RIP échange ses tables entre voisins (« j'ai entendu dire que… »). OSPF diffuse la description des liens : chaque routeur possède la carte complète de la zone (LSDB) et calcule lui-même ses chemins avec l'algorithme SPF.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t5-s04-c002",
+      "section": "libre-sisr-21-t5-s04-s01",
+      "type": "qcm",
+      "question": "Que doivent avoir en commun deux routeurs voisins pour former une adjacence OSPF sur un lien Ethernet ?",
+      "choix": [
+        "Le même nom d'hôte",
+        "La même zone, le même sous-réseau et les mêmes temporisateurs Hello/Dead",
+        "Le même identifiant de processus OSPF",
+        "Le même router-id"
+      ],
+      "bonneReponse": 1,
+      "explication": "Les voisins doivent partager la même zone, le même sous-réseau et les mêmes timers Hello/Dead (10 s/40 s). L'identifiant de processus est local au routeur et peut différer ; deux routeurs ne peuvent pas avoir le même router-id.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t5-s04-c003",
+      "section": "libre-sisr-21-t5-s04-s02",
+      "type": "qcm",
+      "question": "Avec la référence par défaut de 100 Mb/s, quel est le coût OSPF d'une interface à 10 Mb/s ?",
+      "choix": [
+        "1",
+        "10",
+        "100",
+        "1000"
+      ],
+      "bonneReponse": 1,
+      "explication": "Le coût vaut $100\\ \\text{Mb/s} / 10\\ \\text{Mb/s} = 10$.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t5-s04-c004",
+      "section": "libre-sisr-21-t5-s04-s02",
+      "type": "exercice",
+      "enonce": "R1 est relié à R2 par un lien à 100 Mb/s, R2 à R3 par un lien à 10 Mb/s, et le LAN de R3 est sur une interface à 100 Mb/s. Référence OSPF par défaut (100 Mb/s). Quel est le coût de R1 vers ce LAN ? Et pourquoi la référence par défaut est-elle gênante avec un lien à 1 Gb/s ?",
+      "etapes": [
+        "Coût du lien R1 vers R2 : 100/100 = 1.",
+        "Coût du lien R2 vers R3 : 100/10 = 10.",
+        "Coût de l'interface du LAN de R3 : 100/100 = 1.",
+        "Sommer : 1 + 10 + 1."
+      ],
+      "reponse": "Le coût total est 12. Un lien à 1 Gb/s aurait aussi un coût de 1 (minimum) : il ne se distinguerait pas d'un lien à 100 Mb/s.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t5-s04-c005",
+      "section": "libre-sisr-21-t5-s04-s03",
+      "type": "question",
+      "recto": "Quel est le wildcard à écrire dans la commande network pour le réseau 10.10.2.0/30 ?",
+      "verso": "0.0.0.3 : c'est l'inverse du masque 255.255.255.252. Commande : `network 10.10.2.0 0.0.0.3 area 0`.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t5-s04-c006",
+      "section": "libre-sisr-21-t5-s04-s03",
+      "type": "exercice",
+      "enonce": "Écris la configuration OSPF de RB (router-id 2.2.2.2) : G0/0 = 172.16.20.1/24 (LAN), G0/1 = 10.10.2.2/30 (lien vers RS). Tout est en zone 0 et le LAN doit rester passif.",
+      "etapes": [
+        "Démarrer `router ospf 1` et fixer le router-id.",
+        "Déclarer le LAN avec le wildcard 0.0.0.255.",
+        "Déclarer le lien avec le wildcard 0.0.0.3.",
+        "Rendre G0/0 passive."
+      ],
+      "reponse": "```text\nrouter ospf 1\n router-id 2.2.2.2\n network 172.16.20.0 0.0.0.255 area 0\n network 10.10.2.0 0.0.0.3 area 0\n passive-interface GigabitEthernet0/0\n```",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t5-s04-c007",
+      "section": "libre-sisr-21-t5-s04-s04",
+      "type": "qcm",
+      "question": "Un réseau compte 25 routeurs répartis sur plusieurs sites, avec des liens de débits très différents. Quel protocole est le mieux adapté ?",
+      "choix": [
+        "RIPv2, car il est plus simple",
+        "Une route statique par réseau, saisie sur chaque routeur",
+        "OSPF, car il n'a pas la limite de 15 sauts et choisit selon le coût",
+        "RIPv1, car il ne transporte pas de masque"
+      ],
+      "bonneReponse": 2,
+      "explication": "OSPF dépasse la limite des 15 sauts de RIP, converge vite et choisit selon le coût lié au débit.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t5-s04-c008",
+      "section": "libre-sisr-21-t5-s04-s04",
+      "type": "question",
+      "recto": "Entre deux sites, RIP voit un chemin direct à 10 Mb/s (1 saut) et un chemin en 2 sauts sur des liens à 1 Gb/s. Quel chemin RIP choisit-il, et pourquoi OSPF peut-il choisir autrement ?",
+      "verso": "RIP choisit le chemin direct, car il a moins de sauts. OSPF compare des coûts liés au débit (avec une référence adaptée) : il peut préférer les deux liens rapides.",
+      "difficulte": 2
+    }
+  ]
+}

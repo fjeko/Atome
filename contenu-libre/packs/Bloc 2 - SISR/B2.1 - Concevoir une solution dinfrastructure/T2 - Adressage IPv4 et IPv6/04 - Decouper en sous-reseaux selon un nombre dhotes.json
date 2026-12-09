@@ -1,0 +1,163 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-21-t2-s04",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.1 – Concevoir une solution d'infrastructure réseau › Thème 2 – Adressage IPv4 et IPv6",
+  "sequence": null,
+  "seance": "Découper en sous-réseaux selon un nombre d'hôtes",
+  "ordre": 4,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu pars cette fois du nombre d'hôtes par sous-réseau : tu trouves le nombre de bits d'hôte, le masque, le pas, et tu vérifies combien de sous-réseaux tu obtiens.",
+  "notions": [
+    "Découpage selon le nombre d'hôtes",
+    "Bits d'hôte",
+    "Sous-réseaux selon hôtes",
+    "Pas",
+    "Grands sous-réseaux",
+    "Compromis réseaux hôtes"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-21-t2-s04-s01",
+      "titre": "Partir du besoin en hôtes",
+      "contenu": "Ici, c'est l'inverse du séance précédente : on connaît le nombre de machines à loger. On cherche le plus petit nombre de bits d'hôte $h$ tel que :\n\n$$2^{h} - 2 \\geq \\text{nombre d'hôtes}$$\n\nOn garde ensuite 32 - $h$ bits pour la partie réseau : le masque est /(32 - h).\n\nTable à connaître :\n\n| Bits d'hôte h | Hôtes utilisables | CIDR |\n| --- | --- | --- |\n| 2 | 2 | /30 |\n| 3 | 6 | /29 |\n| 4 | 14 | /28 |\n| 5 | 30 | /27 |\n| 6 | 62 | /26 |\n| 7 | 126 | /25 |\n| 8 | 254 | /24 |\n| 9 | 510 | /23 |\n| 10 | 1022 | /22 |\n\n**Important : compte les adresses réellement utilisées.** Le routeur (passerelle) occupe lui aussi une adresse du sous-réseau. Si le service compte 30 postes plus la passerelle, il faut 31 adresses, donc 6 bits d'hôte (/26) et non 5 (/27).\n\nIl y a toujours deux adresses perdues (réseau, diffusion) : un besoin de 30 hôtes tient pile dans un /27 ; un besoin de 31 impose le /26.",
+      "notions": [
+        "Découpage selon le nombre d'hôtes",
+        "Bits d'hôte"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t2-s04-s02",
+      "titre": "Exemple complet : 25 hôtes par sous-réseau",
+      "contenu": "Le réseau de la boulangerie fictive « Fournil des Quatre Vents » est `192.168.30.0/24`. On veut des sous-réseaux de **25 hôtes**.\n\n1. $2^{4} - 2 = 14 < 25$ ; $2^{5} - 2 = 30 \\geq 25$ : il faut 5 bits d'hôte.\n2. Masque : 32 - 5 = **/27** = `255.255.255.224`.\n3. Pas = 256 - 224 = **32**. Combien de sous-réseaux ? On a emprunté 27 - 24 = 3 bits, donc $2^{3} = 8$ sous-réseaux.\n4. Les réseaux : `.0`, `.32`, `.64`, `.96`, `.128`, `.160`, `.192`, `.224`.\n\nLes trois premiers en détail :\n\n| Réseau | Plage utilisable | Diffusion |\n| --- | --- | --- |\n| 192.168.30.0/27 | .1 à .30 | .31 |\n| 192.168.30.32/27 | .33 à .62 | .63 |\n| 192.168.30.64/27 | .65 à .94 | .95 |\n\nEt le dernier : `192.168.30.224/27`, plage `.225` à `.254`, diffusion `.255`.\n\nOn retrouve les deux démarches (nombre de réseaux, nombre d'hôtes) qui mènent au même résultat : on décide soit n (bits empruntés), soit h (bits d'hôte), et n + h = bits disponibles dans le réseau de départ.",
+      "notions": [
+        "Sous-réseaux selon hôtes",
+        "Pas"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t2-s04-s03",
+      "titre": "Les gros besoins : plusieurs centaines ou milliers d'hôtes",
+      "contenu": "Quand les besoins dépassent 254 hôtes, l'octet de coupure remonte au 3e octet. Il faut alors raisonner sur plusieurs octets pour les plages.\n\n**Cas 1 : 500 hôtes par site dans 10.8.0.0/16.** $2^{8} - 2 = 254 < 500$ ; $2^{9} - 2 = 510 \\geq 500$ : 9 bits d'hôte. Masque /23 = `255.255.254.0` ; octet de coupure : 3e, pas = 256 - 254 = **2**. Réseaux : `10.8.0.0/23` (plage 10.8.0.1 à 10.8.1.254, diffusion 10.8.1.255), `10.8.2.0/23` (plage 10.8.2.1 à 10.8.3.254, diffusion 10.8.3.255)... Nombre de sous-réseaux dans le /16 : 23 - 16 = 7 bits, $2^{7} = 128$.\n\n**Cas 2 : 1000 hôtes par site dans 172.20.0.0/16.** $2^{10} - 2 = 1022 \\geq 1000$ : 10 bits d'hôte, masque /22 = `255.255.252.0`, pas = 256 - 252 = **4** sur le 3e octet. Réseaux : `172.20.0.0/22` (plage 172.20.0.1 à 172.20.3.254, diffusion 172.20.3.255), `172.20.4.0/22` (plage 172.20.4.1 à 172.20.7.254)...\n\nDans les deux cas, la plage utilisable d'un sous-réseau couvre plusieurs « troisièmes octets » : les adresses `.0` et `.255` en 4e octet peuvent être des adresses d'hôtes valides à l'intérieur (ex. 10.8.1.0 est un hôte du /23 `10.8.0.0/23`). Seules l'adresse de réseau et la diffusion du bloc entier sont interdites.",
+      "notions": [
+        "Grands sous-réseaux"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t2-s04-s04",
+      "titre": "Combiner nombre de réseaux et nombre d'hôtes",
+      "contenu": "Souvent, l'énoncé impose **les deux** : « au moins N sous-réseaux et au moins H hôtes par sous-réseau ». On vérifie alors que les bits suffisent :\n\n- $n$ bits empruntés pour avoir $2^{n} \\geq N$ ;\n- $h$ bits d'hôte pour avoir $2^{h} - 2 \\geq H$ ;\n- il faut $n + h \\leq$ (bits d'hôte du réseau de départ).\n\nExemple : `192.168.40.0/24` (8 bits d'hôte), besoin de 6 sous-réseaux de 20 hôtes. $n = 3$ ($2^{3} = 8 \\geq 6$), $h = 5$ ($2^{5} - 2 = 30 \\geq 20$). Total 3 + 5 = 8 : exactement ce qu'on a, c'est **possible**. Masque : 24 + 3 = /27.\n\nAutre exemple : toujours dans un /24, 9 sous-réseaux de 25 hôtes. $n = 4$ (16 ≥ 9) et $h = 5$ : total 9 > 8, **impossible**. Il faut un plus grand réseau de départ, ou moins de contraintes.\n\nSi les tailles sont différentes selon les services, un découpage égal gaspille des adresses : c'est l'objet du VLSM (séance suivante).",
+      "notions": [
+        "Compromis réseaux hôtes"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-21-t2-s04-c001",
+      "section": "libre-sisr-21-t2-s04-s01",
+      "type": "qcm",
+      "question": "Un sous-réseau doit accueillir 30 postes plus la passerelle (le routeur). Quel masque minimal faut-il ?",
+      "choix": [
+        "/27 (30 hôtes)",
+        "/26 (62 hôtes)",
+        "/28 (14 hôtes)",
+        "/25 (126 hôtes)"
+      ],
+      "bonneReponse": 1,
+      "explication": "Il faut 31 adresses d'hôtes (30 postes + la passerelle). Un /27 n'en offre que 30, il faut donc 6 bits d'hôte : /26.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t2-s04-c002",
+      "section": "libre-sisr-21-t2-s04-s01",
+      "type": "qcm",
+      "question": "Quel masque minimal faut-il pour un service de 12 hôtes ?",
+      "choix": [
+        "/27",
+        "/29",
+        "/28",
+        "/30"
+      ],
+      "bonneReponse": 2,
+      "explication": "$2^{4} - 2 = 14 \\geq 12$ avec 4 bits d'hôte : /28. Un /29 n'a que 6 hôtes, trop peu.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t2-s04-c003",
+      "section": "libre-sisr-21-t2-s04-s02",
+      "type": "exercice",
+      "enonce": "Découpe 192.168.30.0/24 en sous-réseaux de 25 hôtes. Donne le masque, le pas, le nombre de sous-réseaux et les trois premiers réseaux avec plage et diffusion.",
+      "etapes": [
+        "25 hôtes : 2^5 - 2 = 30 ≥ 25 (alors que 2^4 - 2 = 14 est trop petit), donc 5 bits d'hôte.",
+        "Masque : 32 - 5 = /27 = 255.255.255.224 ; pas = 256 - 224 = 32.",
+        "Bits empruntés : 27 - 24 = 3, donc 2^3 = 8 sous-réseaux.",
+        "1er : 192.168.30.0, plage .1 à .30, diffusion .31.",
+        "2e : 192.168.30.32, plage .33 à .62, diffusion .63.",
+        "3e : 192.168.30.64, plage .65 à .94, diffusion .95."
+      ],
+      "reponse": "/27 (255.255.255.224), pas 32, 8 sous-réseaux de 30 hôtes : .0, .32, .64, .96, .128, .160, .192, .224.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t2-s04-c004",
+      "section": "libre-sisr-21-t2-s04-s03",
+      "type": "exercice",
+      "enonce": "Un site de la chaîne de boulangeries doit loger 500 hôtes. On dispose de 10.8.0.0/16. Donne le masque minimal, le pas, la plage et la diffusion des deux premiers sous-réseaux.",
+      "etapes": [
+        "2^8 - 2 = 254 est insuffisant ; 2^9 - 2 = 510 ≥ 500 : 9 bits d'hôte.",
+        "Masque : 32 - 9 = /23 = 255.255.254.0 ; octet de coupure : le 3e ; pas = 256 - 254 = 2.",
+        "1er sous-réseau : 10.8.0.0/23, plage 10.8.0.1 à 10.8.1.254, diffusion 10.8.1.255.",
+        "2e sous-réseau : 10.8.2.0/23, plage 10.8.2.1 à 10.8.3.254, diffusion 10.8.3.255."
+      ],
+      "reponse": "/23 (255.255.254.0), pas 2 : 10.8.0.0/23 (diff. 10.8.1.255) puis 10.8.2.0/23 (diff. 10.8.3.255).",
+      "difficulte": 3
+    },
+    {
+      "id": "libre-sisr-21-t2-s04-c005",
+      "section": "libre-sisr-21-t2-s04-s03",
+      "type": "exercice",
+      "enonce": "On dispose de 172.20.0.0/16 et chaque sous-réseau doit loger 1000 hôtes. Donne le masque, le pas, le nombre de sous-réseaux et la plage du premier.",
+      "etapes": [
+        "2^9 - 2 = 510 est insuffisant ; 2^10 - 2 = 1022 ≥ 1000 : 10 bits d'hôte.",
+        "Masque : 32 - 10 = /22 = 255.255.252.0 ; pas = 256 - 252 = 4 sur le 3e octet.",
+        "Bits empruntés : 22 - 16 = 6, donc 2^6 = 64 sous-réseaux.",
+        "1er : 172.20.0.0/22, plage 172.20.0.1 à 172.20.3.254, diffusion 172.20.3.255."
+      ],
+      "reponse": "/22 (255.255.252.0), pas 4, 64 sous-réseaux. Le premier : 172.20.0.0/22, plage 172.20.0.1 à 172.20.3.254.",
+      "difficulte": 3
+    },
+    {
+      "id": "libre-sisr-21-t2-s04-c006",
+      "section": "libre-sisr-21-t2-s04-s04",
+      "type": "qcm",
+      "question": "Dans 192.168.40.0/24, on veut au moins 9 sous-réseaux de 25 hôtes chacun. Est-ce possible ?",
+      "choix": [
+        "Oui, avec un masque /27",
+        "Oui, avec un masque /28",
+        "Non : 4 bits pour 9 sous-réseaux et 5 bits pour 25 hôtes font 9 bits, il n'y en a que 8",
+        "Non, car 25 n'est pas une puissance de 2"
+      ],
+      "bonneReponse": 2,
+      "explication": "$n = 4$ et $h = 5$ donnent 9 bits alors que le /24 n'a que 8 bits d'hôte : impossible.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t2-s04-c007",
+      "section": "libre-sisr-21-t2-s04-s04",
+      "type": "exercice",
+      "enonce": "Dans 192.168.40.0/24, on veut au moins 6 sous-réseaux et au moins 20 hôtes par sous-réseau. Est-ce possible ? Si oui, donne le masque et le pas.",
+      "etapes": [
+        "Réseaux : 2^3 = 8 ≥ 6, donc n = 3 bits empruntés.",
+        "Hôtes : 2^5 - 2 = 30 ≥ 20, donc h = 5 bits d'hôte.",
+        "n + h = 3 + 5 = 8 : exactement les 8 bits d'hôte du /24, c'est possible.",
+        "Masque : 24 + 3 = /27 = 255.255.255.224 ; pas = 256 - 224 = 32."
+      ],
+      "reponse": "Possible : /27 (255.255.255.224), pas 32, 8 sous-réseaux de 30 hôtes.",
+      "difficulte": 2
+    }
+  ]
+}

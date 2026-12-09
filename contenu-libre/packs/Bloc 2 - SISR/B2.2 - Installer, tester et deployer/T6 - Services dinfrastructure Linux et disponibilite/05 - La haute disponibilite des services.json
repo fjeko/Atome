@@ -1,0 +1,201 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-22-t6-s05",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.2 – Installer, tester et déployer une solution d'infrastructure réseau › Thème 6 – Services d'infrastructure Linux et disponibilité",
+  "sequence": null,
+  "seance": "La haute disponibilité des services",
+  "ordre": 5,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu calcules une disponibilité et le temps d'arrêt annuel, tu repères les points uniques de défaillance et tu connais les moyens de redondance : routeur virtuel, DHCP, DNS, contrôleurs de domaine, répartition de charge, grappes.",
+  "notions": [
+    "Taux de disponibilité et temps d'arrêt annuel",
+    "Point unique de défaillance",
+    "Redondance de passerelle et routeur virtuel",
+    "Basculement DHCP",
+    "Plusieurs contrôleurs de domaine et serveurs DNS",
+    "Répartition de charge",
+    "Grappes actif-passif et actif-actif"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-22-t6-s05-s01",
+      "titre": "Taux de disponibilité et temps d'arrêt annuel",
+      "contenu": "La **disponibilité** est la proportion du temps pendant laquelle un service est utilisable. On l'exprime en pourcentage :\n\n$$\\text{Disponibilité} = \\frac{\\text{temps de bon fonctionnement}}{\\text{temps total}} \\times 100$$\n\nPour un **temps d'arrêt annuel**, on calcule la part d'indisponibilité sur une année. Une année compte $365 \\times 24 = 8760$ heures, soit $525600$ minutes.\n\n$$\\text{Arrêt} = (1 - d) \\times 8760\\ \\text{h}$$\n\n| Disponibilité | Indisponibilité par an |\n| --- | --- |\n| 99 % | 87,6 h (environ 3,65 jours) |\n| 99,9 % | 8,76 h (environ 8 h 46 min) |\n| 99,99 % | 52,56 min |\n| 99,999 % | 5,26 min |\n\nChaque « 9 » supplémentaire divise l'arrêt autorisé **par dix**, mais coûte beaucoup plus cher : redondance de tous les composants, supervision, astreinte.\n\nExemple : la billetterie du festival Écho des Collines doit être disponible pendant les trois jours de l'événement (72 h). Avec 99,5 % sur cette période, l'arrêt cumulé toléré est $0{,}005 \\times 72 = 0{,}36$ h, soit environ 21,6 minutes. Pour un festival, une panne d'une heure à l'ouverture des portes pèse plus lourd que la même panne un mardi de mars : on regarde donc **quand** l'arrêt survient et pas seulement le pourcentage annuel.\n\nLe taux se **contractualise** : un SLA (accord de niveau de service) fixe l'objectif de disponibilité, et précise souvent les plages de maintenance exclues.",
+      "notions": [
+        "Taux de disponibilité et temps d'arrêt annuel"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t6-s05-s02",
+      "titre": "Point unique de défaillance et redondance",
+      "contenu": "Un **point unique de défaillance** (SPOF, single point of failure) désigne tout élément qui, en panne, interrompt l'ensemble du service, faute de remplaçant. Pour en trouver, on parcourt le chemin complet : poste, commutateur, passerelle, pare-feu, lien Internet, serveur, alimentation, stockage, DNS, DHCP, etc., et on se demande pour chaque élément : « s'il tombe, qu'arrive-t-il ? ».\n\nExemple : une jardinerie a une seule passerelle, une seule ligne Internet et un unique serveur de caisse. Chacun est un SPOF. Mais l'alimentation électrique unique, ou le seul commutateur de l'atelier, en sont aussi.\n\nLe calcul explique pourquoi la **chaîne** est fragile. Éléments **en série** : il faut que tous fonctionnent, les disponibilités se multiplient.\n\n$$D = D_1 \\times D_2 \\times D_3$$\n\nÉléments **en parallèle** (redondance) : le service tombe seulement si tous tombent.\n\n$$D = 1 - (1 - d)^{n}$$\n\nAvec deux serveurs à 99 % en parallèle : $1 - 0{,}01^{2} = 99{,}99\\ \\%$.\n\n**Redondance de passerelle** : si la passerelle d'un réseau tombe, les postes n'ont plus de sortie. On installe donc **deux routeurs** ; les postes utilisent comme passerelle une **adresse IP virtuelle** portée par l'un ou l'autre. Les protocoles de routeur virtuel :\n\n- **VRRP** : standard ouvert ; un routeur est maître, l'autre en secours, et le secours prend l'adresse virtuelle si le maître disparaît ;\n- **HSRP** : équivalent propriétaire Cisco ;\n- **GLBP** : variante Cisco qui répartit en plus la charge.\n\nSous Linux, **keepalived** implémente VRRP :\n\n```text\nvrrp_instance PASSERELLE {\n    state MASTER\n    interface ens18\n    virtual_router_id 51\n    priority 150\n    advert_int 1\n    virtual_ipaddress {\n        192.168.10.254/24\n    }\n}\n```\n\nLe routeur de secours a la même configuration avec `state BACKUP` et une `priority` plus basse (ex. 100). Les postes gardent la même passerelle `192.168.10.254` : le basculement leur est invisible.",
+      "notions": [
+        "Point unique de défaillance",
+        "Redondance de passerelle et routeur virtuel"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t6-s05-s03",
+      "titre": "DHCP et DNS redondants, contrôleurs de domaine",
+      "contenu": "Si le serveur DHCP tombe, les postes **déjà configurés** continuent un moment (leurs baux restent valables), mais les nouveaux arrivants n'ont plus d'adresse. Pour s'en protéger, on met deux serveurs, mais **pas n'importe comment**.\n\n**Piège** : installer simplement un deuxième serveur DHCP avec la même plage sur le même réseau. Les deux répondent aux DISCOVER, attribuent les mêmes adresses à des clients différents : **conflits d'adresses**. Il faut une vraie coordination :\n\n- **Basculement DHCP** (failover) : les deux serveurs partagent la base des baux. ISC propose un mode de failover à deux pairs (`failover peer`), Kea fournit un module de haute disponibilité (HA hook) en mode actif-actif ou principal/secours. Chez Microsoft, c'est la fonction de basculement DHCP.\n- Alternative **ancienne** : répartir la plage entre deux serveurs, par exemple 80 % sur le principal et 20 % sur le secours, avec des plages qui ne se chevauchent jamais.\n\nPour le **DNS**, on déclare au moins deux serveurs : un serveur **principal** (maître) et un **secondaire** (esclave) qui recopie la zone, ce qui explique l'importance du numéro de série. Les clients reçoivent les deux adresses (DHCP) :\n\n```text\noption domain-name-servers 192.168.20.2, 192.168.20.3;\n```\n\nLe secondaire se déclare ainsi côté BIND :\n\n```text\nzone \"polyglotte-aubrac.lan\" {\n    type slave;\n    masters { 192.168.20.2; };\n    file \"/var/cache/bind/db.polyglotte-aubrac.lan\";\n};\n```\n\nDans un domaine **Active Directory**, on installe **au moins deux contrôleurs de domaine**, sur deux machines physiques différentes. Le domaine continue de fonctionner (authentification, DNS intégré) si l'un tombe. Un seul contrôleur est un SPOF pour toute l'entreprise : sans lui, personne ne peut s'authentifier sur un poste qui n'a pas de session en cache.",
+      "notions": [
+        "Basculement DHCP",
+        "Plusieurs contrôleurs de domaine et serveurs DNS"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t6-s05-s04",
+      "titre": "Répartition de charge et grappes actif-passif ou actif-actif",
+      "contenu": "La **répartition de charge** (load balancing) distribue les requêtes entre plusieurs serveurs identiques. Elle apporte deux choses : de la **capacité** (plus de visiteurs) et de la **disponibilité** (si un serveur tombe, les autres continuent). Le répartiteur vérifie régulièrement que chaque serveur répond (*health check*) et cesse de lui envoyer du trafic s'il ne répond plus.\n\nExemple avec **HAProxy**, pour la billetterie du festival, avec deux serveurs web :\n\n```text\nfrontend web\n    bind *:80\n    default_backend serveurs_billetterie\n\nbackend serveurs_billetterie\n    balance roundrobin\n    option httpchk GET /sante\n    server web1 10.60.0.21:80 check\n    server web2 10.60.0.22:80 check\n```\n\n`roundrobin` envoie les requêtes tour à tour ; `check` active la surveillance ; si `web1` ne répond plus, tout part vers `web2`.\n\nMais le répartiteur lui-même devient un **SPOF** : on le double à son tour, avec VRRP (keepalived) pour une adresse virtuelle partagée. La disponibilité se construit couche par couche.\n\nPour les **grappes** de services, deux modèles :\n\n| | Actif-passif | Actif-actif |\n| --- | --- | --- |\n| Principe | Un nœud travaille, l'autre attend en secours | Tous les nœuds travaillent en même temps |\n| En cas de panne | Le passif prend le relais (courte coupure) | Les autres absorbent la charge |\n| Capacité utile | Celle d'un seul nœud | Celle de tous les nœuds |\n| Complexité | Simple (ex. base de données, routeurs VRRP) | Plus complexe (données et sessions à synchroniser) |\n| Piège | Le secours reste inutilisé la plupart du temps | Si un nœud tombe, les autres doivent pouvoir porter **toute** la charge |\n\nLe dimensionnement compte : deux serveurs actifs-actifs chargés chacun à 70 % ne tiennent pas si l'un tombe, car l'autre devrait absorber 140 %. Il faut prévoir une marge pour que la perte d'un nœud soit supportable.",
+      "notions": [
+        "Répartition de charge",
+        "Grappes actif-passif et actif-actif"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-22-t6-s05-c001",
+      "section": "libre-sisr-22-t6-s05-s01",
+      "type": "question",
+      "recto": "Quel est le temps d'arrêt annuel maximum pour une disponibilité de 99,9 % ?",
+      "verso": "0,1 % de 8760 h = 8,76 h, soit environ 8 h 46 min par an.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t6-s05-c002",
+      "section": "libre-sisr-22-t6-s05-s01",
+      "type": "qcm",
+      "question": "Quelle disponibilité correspond à environ 52 minutes d'arrêt par an ?",
+      "choix": [
+        "99 %",
+        "99,9 %",
+        "99,99 %",
+        "99,999 %"
+      ],
+      "bonneReponse": 2,
+      "explication": "0,01 % de 525600 min vaut 52,56 min. 99,9 % donne 8,76 h, et 99,999 % environ 5 minutes.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t6-s05-c003",
+      "section": "libre-sisr-22-t6-s05-s01",
+      "type": "exercice",
+      "enonce": "Un serveur de messagerie garantit 99,95 % de disponibilité. Calcule son temps d'arrêt maximal par an, en heures puis en heures et minutes.",
+      "etapes": [
+        "Indisponibilité : 100 % - 99,95 % = 0,05 %, soit 0,0005.",
+        "Temps : 0,0005 × 8760 = 4,38 h.",
+        "Conversion : 0,38 h × 60 = 22,8 min, soit environ 23 min."
+      ],
+      "reponse": "Environ 4,38 h par an, soit environ 4 h 23 min.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t6-s05-c004",
+      "section": "libre-sisr-22-t6-s05-s02",
+      "type": "question",
+      "recto": "Qu'est-ce qu'un point unique de défaillance ?",
+      "verso": "Un élément dont la panne interrompt tout le service, car aucun autre composant ne peut le remplacer (ex. passerelle unique, serveur unique, une seule alimentation).",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t6-s05-c005",
+      "section": "libre-sisr-22-t6-s05-s02",
+      "type": "qcm",
+      "question": "Quel est le rôle de l'adresse IP virtuelle dans un groupe VRRP ?",
+      "choix": [
+        "Elle sert d'adresse de diffusion pour les routeurs",
+        "Elle est utilisée comme passerelle par les postes et reprise par le routeur de secours en cas de panne du maître",
+        "Elle remplace l'adresse MAC des routeurs",
+        "Elle accélère le routage entre les deux routeurs"
+      ],
+      "bonneReponse": 1,
+      "explication": "Les postes pointent vers l'adresse virtuelle, qui est portée par le routeur maître. Si le maître tombe, le secours la reprend, sans changement pour les clients.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t6-s05-c006",
+      "section": "libre-sisr-22-t6-s05-s02",
+      "type": "exercice",
+      "enonce": "Une chaîne de service comprend en série : un commutateur (99,9 %), un routeur (99,9 %) et un serveur (99,5 %). Calcule la disponibilité totale et l'arrêt annuel approximatif. Ajoute ensuite un second serveur identique en parallèle (le reste inchangé) : recalcule.",
+      "etapes": [
+        "Série : 0,999 × 0,999 × 0,995 = 0,99301, soit environ 99,30 %.",
+        "Arrêt : (1 - 0,99301) × 8760 environ 61 h par an.",
+        "Deux serveurs en parallèle : 1 - 0,005² = 0,999975. Puis 0,999 × 0,999 × 0,999975 = 0,99798, soit environ 99,80 %, arrêt environ 17,7 h."
+      ],
+      "reponse": "Sans redondance : environ 99,30 % (61 h d'arrêt par an). Avec deux serveurs : environ 99,80 % (17,7 h). Le commutateur et le routeur, restés uniques, limitent désormais le résultat.",
+      "difficulte": 3
+    },
+    {
+      "id": "libre-sisr-22-t6-s05-c007",
+      "section": "libre-sisr-22-t6-s05-s03",
+      "type": "question",
+      "recto": "Pourquoi ne faut-il pas simplement installer deux serveurs DHCP indépendants avec la même plage sur un même réseau ?",
+      "verso": "Les deux répondent aux clients et peuvent attribuer la même adresse à deux machines : conflits d'adresses. Il faut un basculement DHCP (failover) qui synchronise les baux, ou des plages distinctes.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t6-s05-c008",
+      "section": "libre-sisr-22-t6-s05-s03",
+      "type": "qcm",
+      "question": "Un domaine Active Directory ne possède qu'un seul contrôleur de domaine. Quel est le problème principal ?",
+      "choix": [
+        "Il y aura deux serveurs DNS en conflit",
+        "C'est un point unique de défaillance : s'il tombe, plus d'authentification",
+        "Le numéro de série de la zone n'augmentera plus",
+        "Les postes ne pourront plus utiliser DHCP"
+      ],
+      "bonneReponse": 1,
+      "explication": "Un contrôleur unique est un SPOF pour l'authentification. On en installe au moins deux, idéalement sur des hôtes distincts.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t6-s05-c009",
+      "section": "libre-sisr-22-t6-s05-s03",
+      "type": "question",
+      "recto": "Comment un serveur DNS secondaire BIND connaît-il les enregistrements d'une zone ?",
+      "verso": "Il les copie depuis le serveur principal (transfert de zone), déclenché quand le numéro de série du maître est supérieur au sien.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t6-s05-c010",
+      "section": "libre-sisr-22-t6-s05-s04",
+      "type": "question",
+      "recto": "Que vérifie un « health check » dans un répartiteur de charge ?",
+      "verso": "Il teste régulièrement si chaque serveur répond correctement. Un serveur défaillant est retiré de la répartition jusqu'à son retour.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t6-s05-c011",
+      "section": "libre-sisr-22-t6-s05-s04",
+      "type": "qcm",
+      "question": "Deux serveurs web actifs-actifs sont chacun chargés à 70 % de leur capacité. L'un des deux est victime d'une panne. Quelle en est la conséquence ?",
+      "choix": [
+        "Rien : le répartiteur double la capacité du serveur restant",
+        "Le serveur restant devrait absorber 140 % de sa capacité : il sera saturé",
+        "Le serveur restant éteint les connexions inutiles",
+        "Le basculement est automatiquement actif-passif"
+      ],
+      "bonneReponse": 1,
+      "explication": "La charge totale (140 % de la capacité d'un nœud) dépasse ce que le survivant peut traiter. En actif-actif, il faut garder une marge.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t6-s05-c012",
+      "section": "libre-sisr-22-t6-s05-s04",
+      "type": "exercice",
+      "enonce": "Pour le site de billetterie d'un festival, propose une architecture haute disponibilité à partir de ce point de départ : un routeur, un serveur web, une base de données, un seul accès Internet. Cite les SPOF à traiter, un mécanisme pour chacun et le mode (actif-passif ou actif-actif) que tu choisirais pour le web et la base.",
+      "etapes": [
+        "Repérer les SPOF : routeur, accès Internet, serveur web, base de données.",
+        "Routeur : deux routeurs avec VRRP ; Internet : deuxième accès chez un autre opérateur.",
+        "Web : deux serveurs derrière un répartiteur, en actif-actif ; base : réplication en actif-passif avec bascule."
+      ],
+      "reponse": "SPOF : routeur (paire VRRP), accès Internet (second opérateur), serveur web (deux serveurs actifs-actifs avec HAProxy, lui-même doublé par keepalived) et base de données (réplication en actif-passif). Les trois actifs-actifs demandent une marge de capacité.",
+      "difficulte": 3
+    }
+  ]
+}

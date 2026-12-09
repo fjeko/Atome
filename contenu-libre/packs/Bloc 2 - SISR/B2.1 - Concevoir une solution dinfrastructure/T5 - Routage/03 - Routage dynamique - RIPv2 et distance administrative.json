@@ -1,0 +1,169 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-21-t5-s03",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.1 – Concevoir une solution d'infrastructure réseau › Thème 5 – Routage",
+  "sequence": null,
+  "seance": "Routage dynamique : RIPv2 et distance administrative",
+  "ordre": 3,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu comprends le principe du routage dynamique (métrique, convergence), tu configures RIPv2 avec interfaces passives, et tu utilises la distance administrative pour choisir entre plusieurs sources de routes.",
+  "notions": [
+    "Routage dynamique",
+    "Métrique",
+    "Convergence",
+    "Vecteur de distance",
+    "RIPv2",
+    "15 sauts",
+    "Annonces toutes les 30 s",
+    "Multicast 224.0.0.9",
+    "no auto-summary",
+    "router rip",
+    "network",
+    "passive-interface",
+    "show ip protocols",
+    "Distance administrative",
+    "Sources de routes",
+    "Route flottante"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-21-t5-s03-s01",
+      "titre": "Principe du routage dynamique",
+      "contenu": "Avec un protocole de **routage dynamique**, les routeurs s'échangent des informations et construisent leur table **automatiquement**. Si un lien tombe, ils recalculent.\n\nTrois notions à retenir :\n- **Métrique** : la valeur qui mesure la qualité d'un chemin. Selon le protocole, ce peut être un nombre de sauts (RIP) ou un coût basé sur le débit (OSPF). Le chemin à la plus petite métrique est retenu.\n- **Convergence** : le temps nécessaire pour que tous les routeurs aient une table cohérente après un changement. Plus c'est court, mieux c'est : pendant la convergence, des paquets peuvent se perdre ou boucler.\n- **Famille de protocole** : **vecteur de distance** (chaque routeur raconte à ses voisins sa propre table : RIP) ou **état de liens** (chaque routeur connaît la carte complète : OSPF).\n\nUn protocole de routage s'exécute sur chaque routeur et n'annonce que des réseaux qui existent réellement (connectés ou appris).\n\nAvantage : peu de saisie, bascule automatique. Inconvénients : consommation de bande passante et de processeur pour les messages, configuration plus délicate, et un voisin mal configuré peut propager une erreur à tout le réseau.",
+      "notions": [
+        "Routage dynamique",
+        "Métrique",
+        "Convergence",
+        "Vecteur de distance"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t5-s03-s02",
+      "titre": "RIPv2 : fonctionnement",
+      "contenu": "**RIP** (Routing Information Protocol) est un protocole à vecteur de distance, simple et ancien. Sa métrique est le **nombre de sauts** (routeurs traversés).\n\nSes caractéristiques :\n- une annonce de la table complète est envoyée toutes les **30 secondes** ;\n- limite à **15 sauts** : une métrique de 16 signifie « inaccessible » ; RIP ne convient donc pas aux grands réseaux ;\n- **RIPv2** utilise le multicast **224.0.0.9** (UDP 520) et transporte les **masques** ; la version 1 est « classful » (sans masque) et ne gère pas les sous-réseaux de tailles différentes ;\n- distance administrative **120**.\n\nUn piège central : le **résumé automatique** (auto-summary). Quand il est actif, un routeur annonce un réseau sous sa forme « classful » à la frontière entre deux classes. Exemple : R1 possède 172.16.1.0/24, R3 possède 172.16.2.0/24, et ils sont séparés par des liens en 10.0.0.0/8. Chacun annonce 172.16.0.0/16 : R2 reçoit deux fois la même route et ne sait plus où envoyer. Selon la version d'IOS le résumé automatique peut être actif par défaut : écris toujours `no auto-summary`.\n\nAutre piège : oublier `version 2`. Par défaut, IOS envoie en version 1 et accepte les deux ; les voisins qui n'envoient que de la v2 sont alors mal compris.",
+      "notions": [
+        "RIPv2",
+        "15 sauts",
+        "Annonces toutes les 30 s",
+        "Multicast 224.0.0.9",
+        "no auto-summary"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t5-s03-s03",
+      "titre": "Configurer RIPv2 et les interfaces passives",
+      "contenu": "Configuration RIPv2 sur R1 (Nantes). La commande `network` désigne les réseaux **classful** (au niveau de la classe A, B ou C) dont les interfaces participent à RIP. L'adresse 10.0.12.0 est donc normalisée en 10.0.0.0.\n\n```text\nR1(config)# router rip\nR1(config-router)# version 2\nR1(config-router)# no auto-summary\nR1(config-router)# network 192.168.10.0\nR1(config-router)# network 10.0.0.0\nR1(config-router)# passive-interface GigabitEthernet0/0\n```\n\nLa commande `network` fait deux choses : elle active RIP sur les interfaces dont l'adresse appartient à ce réseau, et elle annonce ces réseaux. Un `network` qui ne correspond à **aucune interface** du routeur ne fait rien : annoncer un réseau inexistant est une erreur silencieuse.\n\n**Interface passive.** G0/0 est le LAN d'utilisateurs : il n'y a aucun routeur de l'autre côté. `passive-interface` empêche d'y envoyer des annonces RIP (inutile, et un poste malveillant pourrait y répondre), mais le réseau du LAN reste annoncé via les autres interfaces. Seules les interfaces face à d'autres routeurs doivent parler RIP.\n\nVérification :\n\n```text\nR1# show ip protocols\nRouting Protocol is \"rip\"\n  Sending updates every 30 seconds, next due in 12 seconds\n  Default version control: send version 2, receive version 2\n  Automatic network summarization is not in effect\n  Routing for Networks:\n    10.0.0.0\n    192.168.10.0\n  Passive Interface(s):\n    GigabitEthernet0/0\n  Routing Information Sources:\n    Gateway         Distance      Last Update\n    10.0.12.2            120      00:00:21\nR1# show ip route rip\nR     192.168.20.0/24 [120/1] via 10.0.12.2, 00:00:14, GigabitEthernet0/1\nR     192.168.30.0/24 [120/2] via 10.0.12.2, 00:00:14, GigabitEthernet0/1\n```\n\nLa métrique est de 1 vers le LAN d'Angers (un routeur à passer) et de 2 vers celui de Rennes (R2 puis R3).",
+      "notions": [
+        "router rip",
+        "network",
+        "passive-interface",
+        "show ip protocols"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t5-s03-s04",
+      "titre": "La distance administrative",
+      "contenu": "Quand un routeur apprend **le même réseau** par plusieurs sources (statique, RIP, OSPF…), les métriques ne sont pas comparables : un nombre de sauts n'est pas un coût. Il compare donc d'abord la **distance administrative** (AD) : la confiance accordée à la source. La plus petite gagne.\n\n| Source de la route | Distance administrative |\n|---|---|\n| Interface connectée | 0 |\n| Route statique | 1 |\n| OSPF | 110 |\n| RIP | 120 |\n\nLes métriques ne servent qu'à départager des routes d'**un même protocole**.\n\nExemples :\n- 192.168.50.0/24 apprise par RIP (120) et par OSPF (110) : OSPF est installée dans la table.\n- Une route statique (AD 1) bat les deux.\n- Une route statique avec une AD de 150 est moins fiable que RIP : elle ne sert que si la route RIP disparaît. C'est le principe de la route statique flottante utilisée comme secours.\n\n```text\nR1(config)# ip route 192.168.30.0 255.255.255.0 10.0.13.2 150\n```\n\nOn voit l'AD entre crochets dans la table : `[110/3]` signifie AD 110, métrique 3. Rappel d'ordre : on compare d'abord la **longueur du préfixe**, puis l'AD, puis la métrique.",
+      "notions": [
+        "Distance administrative",
+        "Sources de routes",
+        "Route flottante"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-21-t5-s03-c001",
+      "section": "libre-sisr-21-t5-s03-s01",
+      "type": "qcm",
+      "question": "Qu'appelle-t-on la convergence d'un protocole de routage ?",
+      "choix": [
+        "Le nombre de routeurs du réseau",
+        "Le temps pour que tous les routeurs aient des tables cohérentes après un changement",
+        "Le débit maximal d'un lien",
+        "La route la plus courte entre deux postes"
+      ],
+      "bonneReponse": 1,
+      "explication": "La convergence est le délai nécessaire pour que tous les routeurs réagissent à un changement et retrouvent des tables cohérentes.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t5-s03-c002",
+      "section": "libre-sisr-21-t5-s03-s02",
+      "type": "question",
+      "recto": "Pourquoi faut-il écrire « no auto-summary » dans la configuration RIPv2 ?",
+      "verso": "Sinon le routeur annonce des réseaux résumés à leur classe (par exemple 172.16.0.0/16), ce qui crée des routes ambiguës quand des sous-réseaux d'un même réseau sont séparés par d'autres réseaux.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t5-s03-c003",
+      "section": "libre-sisr-21-t5-s03-s02",
+      "type": "qcm",
+      "question": "Que signifie une métrique RIP de 16 ?",
+      "choix": [
+        "Le lien est à 16 Mb/s",
+        "Le réseau est à 16 ms",
+        "Le réseau est inaccessible",
+        "Le chemin traverse exactement 16 routeurs en bon état"
+      ],
+      "bonneReponse": 2,
+      "explication": "RIP accepte au plus 15 sauts : 16 signifie « inaccessible ».",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t5-s03-c004",
+      "section": "libre-sisr-21-t5-s03-s03",
+      "type": "question",
+      "recto": "Quel est l'intérêt de « passive-interface GigabitEthernet0/0 » sur un routeur dont G0/0 est un LAN de postes utilisateurs ?",
+      "verso": "Le routeur n'envoie plus d'annonces RIP sur ce LAN, qui ne contient aucun routeur : moins de trafic inutile et moins de risque d'annonces parasites. Le réseau de ce LAN continue d'être annoncé par les autres interfaces.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t5-s03-c005",
+      "section": "libre-sisr-21-t5-s03-s03",
+      "type": "exercice",
+      "enonce": "R3 (Rennes) a G0/0 = 192.168.30.1/24 (LAN) et G0/1 = 10.0.23.2/30 (lien vers R2). Écris la configuration RIPv2 complète, sans résumé automatique, avec l'interface du LAN passive.",
+      "etapes": [
+        "Passer en mode RIP et choisir la version 2.",
+        "Désactiver le résumé automatique.",
+        "Déclarer les deux réseaux classful : 192.168.30.0 et 10.0.0.0.",
+        "Rendre G0/0 passive."
+      ],
+      "reponse": "```text\nrouter rip\n version 2\n no auto-summary\n network 192.168.30.0\n network 10.0.0.0\n passive-interface GigabitEthernet0/0\n```",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t5-s03-c006",
+      "section": "libre-sisr-21-t5-s03-s04",
+      "type": "qcm",
+      "question": "Un routeur apprend 192.168.50.0/24 par RIP et par OSPF, avec les distances administratives par défaut. Laquelle est installée dans la table ?",
+      "choix": [
+        "RIP, car elle a la plus grande distance administrative",
+        "OSPF, car 110 est inférieur à 120",
+        "Les deux, à parts égales",
+        "Aucune : il y a conflit"
+      ],
+      "bonneReponse": 1,
+      "explication": "La plus petite AD gagne : OSPF (110) est plus fiable que RIP (120).",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t5-s03-c007",
+      "section": "libre-sisr-21-t5-s03-s04",
+      "type": "exercice",
+      "enonce": "Un routeur possède trois sources pour 192.168.50.0/24 : une route statique avec AD 130, une route RIP (AD 120) et une route OSPF (AD 110). Quelle est installée ? Laquelle prend le relais si OSPF disparaît, puis si RIP disparaît aussi ?",
+      "etapes": [
+        "Trier par AD croissante : OSPF 110, RIP 120, statique 130.",
+        "La plus petite est installée : OSPF.",
+        "Si OSPF disparaît : la suivante, RIP.",
+        "Si RIP disparaît : la statique flottante."
+      ],
+      "reponse": "OSPF d'abord, puis RIP, puis la statique (AD 130, la moins fiable).",
+      "difficulte": 3
+    }
+  ]
+}

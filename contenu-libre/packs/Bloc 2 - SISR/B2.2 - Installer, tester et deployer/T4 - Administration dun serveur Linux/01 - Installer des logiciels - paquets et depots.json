@@ -1,0 +1,198 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-22-t4-s01",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.2 – Installer, tester et déployer une solution d'infrastructure réseau › Thème 4 – Administration d'un serveur Linux",
+  "sequence": null,
+  "seance": "Installer des logiciels : paquets et dépôts",
+  "ordre": 1,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Sous Debian, les logiciels s'installent sous forme de paquets récupérés dans des dépôts. Tu apprends le cycle update, upgrade, install, remove, purge, ainsi que dpkg, le proxy et les mises à jour de sécurité.",
+  "notions": [
+    "Paquet et dépendances",
+    "Gestionnaires selon les distributions",
+    "Dépôts et sources",
+    "Mise à jour de l'index puis des paquets",
+    "Installation",
+    "Recherche et informations",
+    "Suppression simple ou avec configuration",
+    "Nettoyage des dépendances inutiles",
+    "dpkg",
+    "Proxy pour le gestionnaire de paquets",
+    "Mises à jour de sécurité"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-22-t4-s01-s01",
+      "titre": "Qu'est-ce qu'un paquet ?",
+      "contenu": "Sur un serveur Linux, on n'installe presque jamais un logiciel en téléchargeant un exécutable à la main. On utilise un **paquet** : une archive qui contient les fichiers du logiciel, ses fichiers de configuration par défaut et des métadonnées (version, description, **dépendances**).\n\nLes **dépendances** sont les autres paquets dont le logiciel a besoin pour fonctionner. Imagine l'hébergeur associatif *Bocage Hébergement* qui installe un serveur web : le paquet du serveur réclame une bibliothèque de chiffrement et un module de compression. Le gestionnaire de paquets les repère et les installe tout seul.\n\nChaque famille de distributions a son format et son gestionnaire :\n\n| Famille | Format | Gestionnaire |\n| --- | --- | --- |\n| Debian, Ubuntu | `.deb` | `apt` (au-dessus de `dpkg`) |\n| Red Hat, Fedora, Rocky | `.rpm` | `dnf` (au-dessus de `rpm`) |\n| Alpine | `.apk` | `apk` |\n\nLes paquets viennent de **dépôts** : des serveurs qui publient des paquets signés. La liste des dépôts utilisés se trouve dans `/etc/apt/sources.list` et dans les fichiers du dossier `/etc/apt/sources.list.d/`. Une ligne typique pour Debian 12 :\n\n```text\ndeb http://deb.debian.org/debian bookworm main\ndeb http://security.debian.org/debian-security bookworm-security main\n```\n\nLa première ligne donne l'adresse du dépôt, la version de la distribution (`bookworm`) et les composants (`main`). La seconde est le dépôt des correctifs de sécurité.",
+      "notions": [
+        "Paquet et dépendances",
+        "Gestionnaires selon les distributions",
+        "Dépôts et sources"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t4-s01-s02",
+      "titre": "Mettre à jour, installer, rechercher",
+      "contenu": "Le cycle de base tient en deux temps, et l'ordre compte :\n\n```bash\nsudo apt update          # recharge l'index : la liste des paquets et versions disponibles\nsudo apt upgrade         # met à niveau les paquets installés vers les versions de l'index\n```\n\n`apt update` **ne met rien à niveau** : il télécharge seulement le catalogue. Si tu installes un paquet sans avoir fait `apt update`, ton serveur peut chercher une version qui n'existe plus sur le dépôt et répondre « Impossible de trouver le paquet » ou « 404 Not Found ». C'est le piège classique.\n\nPour installer, rechercher et se renseigner :\n\n```bash\nsudo apt install nginx           # installe nginx et ses dépendances\napt search \"serveur web\"         # cherche dans les noms et descriptions\napt show nginx                   # version, dépendances, description, taille\napt list --installed             # tous les paquets installés\napt policy nginx                 # version installée et versions candidates\n```\n\nPar exemple, la ferme maraîchère *Les Jardins du Vallon* monte sa boutique en ligne : elle fait `sudo apt update`, puis `sudo apt install nginx`, puis vérifie la version avec `apt policy nginx`.\n\n`apt upgrade` n'enlève jamais de paquet. `apt full-upgrade` peut en supprimer ou en ajouter si la mise à niveau l'exige (changement de dépendances).",
+      "notions": [
+        "Mise à jour de l'index puis des paquets",
+        "Installation",
+        "Recherche et informations"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t4-s01-s03",
+      "titre": "Supprimer : remove, purge, autoremove",
+      "contenu": "Il existe deux niveaux de suppression :\n\n```bash\nsudo apt remove nginx        # supprime le programme, GARDE les fichiers de configuration\nsudo apt purge nginx         # supprime le programme ET sa configuration (/etc/nginx...)\nsudo apt autoremove          # supprime les dépendances installées automatiquement et devenues inutiles\n```\n\nGarder la configuration est pratique si tu comptes réinstaller le logiciel : tu retrouves tes réglages. À l'inverse, si tu veux repartir de zéro, `remove` seul ne suffit pas : l'ancienne configuration est relue à la réinstallation et peut te donner l'impression que « rien n'a changé ».\n\nLes données applicatives (par exemple une base de données) ne sont pas toujours effacées par `purge` : vérifie avant de supprimer un service qui stocke des données, et fais une sauvegarde.\n\nOn peut combiner : `sudo apt purge --autoremove nginx` supprime le paquet, sa configuration et les dépendances orphelines d'un coup.",
+      "notions": [
+        "Suppression simple ou avec configuration",
+        "Nettoyage des dépendances inutiles"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t4-s01-s04",
+      "titre": "dpkg, proxy et mises à jour de sécurité",
+      "contenu": "`dpkg` est l'outil bas niveau : il installe un fichier `.deb` local, **sans résoudre les dépendances** (c'est le rôle d'`apt`).\n\n```bash\nsudo dpkg -i outil-sauvegarde_1.4_amd64.deb   # installe un .deb local\ndpkg -l | grep nginx                          # paquets installés correspondant à nginx\ndpkg -L nginx                                 # liste les fichiers fournis par un paquet\ndpkg -S /usr/sbin/nginx                       # à quel paquet appartient ce fichier ?\nsudo apt install -f                           # répare les dépendances manquantes après un dpkg -i\n```\n\n**Proxy.** Dans un réseau d'entreprise, le serveur n'accède pas directement à Internet : APT doit passer par un proxy. On le déclare dans un fichier du dossier `/etc/apt/apt.conf.d/`, par exemple `80proxy` :\n\n```text\nAcquire::http::Proxy \"http://192.168.10.3:3128/\";\nAcquire::https::Proxy \"http://192.168.10.3:3128/\";\n```\n\n**Sécurité.** Les correctifs de sécurité sortent régulièrement : un serveur non mis à jour est exposé à des failles connues. On lance `apt update && apt upgrade` régulièrement et on peut automatiser les correctifs critiques avec le paquet `unattended-upgrades` :\n\n```bash\nsudo apt install unattended-upgrades\nsudo dpkg-reconfigure -plow unattended-upgrades\n```",
+      "notions": [
+        "dpkg",
+        "Proxy pour le gestionnaire de paquets",
+        "Mises à jour de sécurité"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-22-t4-s01-c001",
+      "section": "libre-sisr-22-t4-s01-s01",
+      "type": "question",
+      "recto": "Qu'est-ce qu'une dépendance dans le monde des paquets Linux ?",
+      "verso": "Un autre paquet indispensable au fonctionnement du logiciel. Le gestionnaire de paquets l'installe automatiquement avec le logiciel demandé.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t4-s01-c002",
+      "section": "libre-sisr-22-t4-s01-s01",
+      "type": "qcm",
+      "question": "Sur Debian, quel gestionnaire de paquets emploie-t-on ?",
+      "choix": [
+        "dnf",
+        "apk",
+        "apt",
+        "pacman"
+      ],
+      "bonneReponse": 2,
+      "explication": "Debian utilise des paquets `.deb` gérés par `apt` (qui s'appuie sur `dpkg`). `dnf` est celui de la famille Red Hat.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t4-s01-c003",
+      "section": "libre-sisr-22-t4-s01-s01",
+      "type": "question",
+      "recto": "Dans quel fichier et quel dossier trouve-t-on la liste des dépôts APT d'un serveur Debian ?",
+      "verso": "Dans `/etc/apt/sources.list` et dans les fichiers du dossier `/etc/apt/sources.list.d/`.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t4-s01-c004",
+      "section": "libre-sisr-22-t4-s01-s02",
+      "type": "question",
+      "recto": "Que fait exactement `sudo apt update` ?",
+      "verso": "Il recharge l'index des paquets depuis les dépôts (la liste des versions disponibles). Il n'installe ni ne met à niveau aucun paquet.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t4-s01-c005",
+      "section": "libre-sisr-22-t4-s01-s02",
+      "type": "qcm",
+      "question": "Un administrateur lance `sudo apt install nginx` sur un serveur fraîchement installé il y a des mois et obtient une erreur 404 sur le téléchargement. Quelle est la cause la plus probable ?",
+      "choix": [
+        "nginx n'existe pas sous Debian",
+        "l'index des paquets n'a pas été mis à jour avec `apt update`",
+        "il faut d'abord supprimer les dépendances",
+        "il manque la commande `dpkg` en préfixe"
+      ],
+      "bonneReponse": 1,
+      "explication": "Sans `apt update`, l'index local est périmé : il pointe vers des versions qui ont disparu du dépôt. On refait `apt update` puis l'installation.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t4-s01-c006",
+      "section": "libre-sisr-22-t4-s01-s02",
+      "type": "exercice",
+      "enonce": "Un serveur Debian est prêt à accueillir la boutique d'une ferme maraîchère. Écris les commandes, dans l'ordre, pour : mettre à jour le serveur, installer nginx, puis afficher la version installée via apt.",
+      "etapes": [
+        "Recharger l'index : `sudo apt update`",
+        "Mettre à niveau les paquets déjà installés : `sudo apt upgrade`",
+        "Installer le service : `sudo apt install nginx`",
+        "Vérifier la version installée : `apt policy nginx` (ou `apt show nginx`)"
+      ],
+      "reponse": "`sudo apt update && sudo apt upgrade && sudo apt install nginx`, puis `apt policy nginx`.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t4-s01-c007",
+      "section": "libre-sisr-22-t4-s01-s03",
+      "type": "question",
+      "recto": "Quelle est la différence entre `apt remove` et `apt purge` ?",
+      "verso": "`remove` supprime le programme mais conserve ses fichiers de configuration ; `purge` supprime aussi la configuration.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t4-s01-c008",
+      "section": "libre-sisr-22-t4-s01-s03",
+      "type": "qcm",
+      "question": "Après `apt purge` d'un serveur web, que fait `sudo apt autoremove` ?",
+      "choix": [
+        "il réinstalle les dépendances manquantes",
+        "il supprime les dépendances qui étaient installées automatiquement et ne servent plus à personne",
+        "il met à jour l'index des paquets",
+        "il supprime tous les paquets de sécurité"
+      ],
+      "bonneReponse": 1,
+      "explication": "`autoremove` nettoie les paquets installés uniquement comme dépendances et devenus orphelins.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t4-s01-c009",
+      "section": "libre-sisr-22-t4-s01-s04",
+      "type": "question",
+      "recto": "Pourquoi `apt install` est-il préférable à `dpkg -i` pour installer un logiciel présent dans les dépôts ?",
+      "verso": "`apt` résout et installe automatiquement les dépendances et vérifie la signature ; `dpkg -i` installe seulement le fichier .deb fourni, sans gérer les dépendances.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t4-s01-c010",
+      "section": "libre-sisr-22-t4-s01-s04",
+      "type": "qcm",
+      "question": "Où déclare-t-on un proxy HTTP pour qu'APT l'utilise ?",
+      "choix": [
+        "dans `/etc/hostname`",
+        "dans un fichier placé sous `/etc/apt/apt.conf.d/`, avec la directive `Acquire::http::Proxy`",
+        "dans `/etc/resolv.conf`",
+        "dans `/etc/fstab`"
+      ],
+      "bonneReponse": 1,
+      "explication": "La configuration d'APT se trouve dans `/etc/apt/apt.conf.d/` et la directive `Acquire::http::Proxy \"adresse\";` indique le proxy.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t4-s01-c011",
+      "section": "libre-sisr-22-t4-s01-s04",
+      "type": "exercice",
+      "enonce": "Sur un serveur Debian d'un hébergeur associatif, un administrateur te dit : « Je veux savoir quel paquet a installé le fichier /usr/sbin/nginx, puis lister tous les fichiers fournis par ce paquet, puis déclarer le proxy http://192.168.10.3:3128 pour APT. » Écris les commandes ou le contenu de fichier correspondants.",
+      "etapes": [
+        "Retrouver le paquet propriétaire d'un fichier : `dpkg -S /usr/sbin/nginx`",
+        "Lister ses fichiers : `dpkg -L nginx`",
+        "Créer le fichier `/etc/apt/apt.conf.d/80proxy` (par exemple avec `sudo vim`)",
+        "Y écrire la directive du proxy, avec l'adresse et le port"
+      ],
+      "reponse": "`dpkg -S /usr/sbin/nginx` ; `dpkg -L nginx` ; et dans `/etc/apt/apt.conf.d/80proxy` : `Acquire::http::Proxy \"http://192.168.10.3:3128/\";`",
+      "difficulte": 3
+    }
+  ]
+}

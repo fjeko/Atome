@@ -1,0 +1,134 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-22-t2-s03",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.2 – Installer, tester et déployer une solution d'infrastructure réseau › Thème 2 – Routeur logiciel et déploiement réel",
+  "sequence": null,
+  "seance": "Du simulateur au matériel réel : commutateurs et Wi-Fi multi-SSID",
+  "ordre": 3,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu passes d'une maquette de simulateur à du matériel réel de plusieurs constructeurs : vocabulaire tagged / untagged, VLAN d'administration, sauvegardes, et point d'accès Wi-Fi avec un SSID par VLAN.",
+  "notions": [
+    "Du simulateur au matériel réel",
+    "Réinitialisation et sauvegarde des configurations",
+    "Vocabulaire tagged / untagged",
+    "VLAN d'administration",
+    "Point d'accès multi-SSID",
+    "Port d'accès en trunk"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-22-t2-s03-s01",
+      "titre": "Maquette et réalité",
+      "contenu": "La start-up « Vélo-Cité » a validé son réseau dans un simulateur et reçoit maintenant ses équipements : un commutateur d'un constructeur, un autre d'un second, et un point d'accès. Le simulateur est pratique, mais il masque des différences : chaque constructeur a ses commandes, certains équipements se gèrent surtout par **interface web**, d'autres en **ligne de commande**.\n\nUne bonne méthode de déploiement :\n\n1. noter le modèle et la version du firmware de chaque équipement ;\n2. **réinitialiser** l'équipement (retour usine) pour partir d'une base propre ;\n3. configurer d'abord l'accès de gestion, puis les VLAN ;\n4. **sauvegarder** la configuration dans un fichier hors de l'équipement et la ranger avec la documentation.\n\nLa réinitialisation évite d'hériter d'une ancienne configuration (mots de passe, VLAN oubliés). La sauvegarde est indispensable : si le matériel tombe en panne, tu le remplaces et tu recharges le fichier. Pense à noter la date et le nom de l'équipement dans le fichier.",
+      "notions": [
+        "Du simulateur au matériel réel",
+        "Réinitialisation et sauvegarde des configurations"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t2-s03-s02",
+      "titre": "Tagged / untagged et VLAN d'administration",
+      "contenu": "Cisco parle de port **access** (un seul VLAN, trames sans étiquette) et de port **trunk** (plusieurs VLAN, trames étiquetées 802.1Q). Beaucoup d'autres constructeurs, en interface web, parlent de **untagged** et **tagged**.\n\n| Cisco | Autre vocabulaire |\n| --- | --- |\n| port access VLAN 10 | VLAN 10 untagged sur le port |\n| port trunk, VLAN 10 et 20 autorisés | VLAN 10 et 20 tagged sur le port |\n| VLAN natif d'un trunk | VLAN untagged sur ce port (souvent 1) |\n\nExemple Cisco, à traduire :\n\n```text\ninterface GigabitEthernet0/1\n switchport mode access\n switchport access vlan 10\ninterface GigabitEthernet0/24\n switchport mode trunk\n switchport trunk allowed vlan 10,20,99\n```\n\nTraduction : port 1 = VLAN 10 untagged ; port 24 = VLAN 10, 20 et 99 tagged.\n\nLe **VLAN d'administration** (ici 99) regroupe les interfaces de gestion des équipements (commutateurs, point d'accès). On ne le mélange pas avec les postes des utilisateurs. Piège : en changeant le VLAN de gestion depuis l'interface web, tu peux te couper l'accès à l'équipement.",
+      "notions": [
+        "Vocabulaire tagged / untagged",
+        "VLAN d'administration"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t2-s03-s03",
+      "titre": "Point d'accès multi-SSID",
+      "contenu": "Pour séparer les usagers sur le Wi-Fi, un point d'accès peut diffuser plusieurs réseaux sans fil, chacun avec son **SSID**, et associer **chaque SSID à un VLAN** : par exemple `Velo-Staff` (VLAN 20) et `Velo-Invites` (VLAN 30), avec une gestion en VLAN 99.\n\nLe point d'accès n'a qu'un seul câble réseau. Il faut donc que le **port du commutateur qui le relie soit un trunk** : VLAN 20 et 30 tagged, et VLAN 99 pour la gestion (souvent untagged ou tagged selon le modèle).\n\n```text\ninterface GigabitEthernet0/10\n description Point d'acces Wi-Fi\n switchport mode trunk\n switchport trunk allowed vlan 20,30,99\n```\n\nPiège classique : laisser ce port en **mode access**. Seul un VLAN passe alors, et les clients de l'autre SSID obtiennent une mauvaise adresse ou aucune. Vérifie aussi que chaque VLAN a sa passerelle et son DHCP sur le routeur.",
+      "notions": [
+        "Point d'accès multi-SSID",
+        "Port d'accès en trunk"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-22-t2-s03-c001",
+      "section": "libre-sisr-22-t2-s03-s01",
+      "type": "question",
+      "recto": "Pourquoi réinitialiser un équipement d'occasion avant de le configurer ?",
+      "verso": "Pour partir d'une base propre et ne pas hériter d'une ancienne configuration (mots de passe, VLAN, adresses) qui pourrait gêner ou créer une faille.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t2-s03-c002",
+      "section": "libre-sisr-22-t2-s03-s01",
+      "type": "qcm",
+      "question": "Quel est l'intérêt d'exporter la configuration d'un commutateur dans un fichier ?",
+      "choix": [
+        "Augmenter le débit des ports",
+        "Pouvoir remettre rapidement un équipement de remplacement dans le même état",
+        "Éviter d'avoir un mot de passe",
+        "Activer le Wi-Fi"
+      ],
+      "bonneReponse": 1,
+      "explication": "La sauvegarde permet de recharger la configuration sur un équipement de remplacement.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t2-s03-c003",
+      "section": "libre-sisr-22-t2-s03-s02",
+      "type": "question",
+      "recto": "Que signifient « tagged » et « untagged » pour un VLAN sur un port, et à quoi correspondent-ils chez Cisco ?",
+      "verso": "Untagged : trames sans étiquette 802.1Q (port access). Tagged : trames avec étiquette (port trunk).",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t2-s03-c004",
+      "section": "libre-sisr-22-t2-s03-s02",
+      "type": "exercice",
+      "enonce": "Traduis en tagged / untagged cette configuration Cisco : `interface Gi0/5` avec `switchport mode access` et `switchport access vlan 20` ; `interface Gi0/23` avec `switchport mode trunk` et `switchport trunk allowed vlan 10,20,99`.",
+      "etapes": [
+        "Gi0/5 est un port access dans le VLAN 20 : trames sans étiquette.",
+        "Gi0/23 est un trunk : les VLAN autorisés circulent avec étiquette."
+      ],
+      "reponse": "Gi0/5 : VLAN 20 untagged. Gi0/23 : VLAN 10, 20 et 99 tagged.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t2-s03-c005",
+      "section": "libre-sisr-22-t2-s03-s02",
+      "type": "qcm",
+      "question": "Sur une interface web, tu veux qu'un port transporte les VLAN 10 et 20 vers un autre commutateur. Que règles-tu ?",
+      "choix": [
+        "VLAN 10 untagged et VLAN 20 untagged",
+        "VLAN 10 et VLAN 20 tagged sur ce port",
+        "Un seul VLAN tagged, l'autre n'est pas utile",
+        "Aucun VLAN, la gestion est automatique"
+      ],
+      "bonneReponse": 1,
+      "explication": "Un lien qui porte plusieurs VLAN est un trunk : les VLAN sont tagged.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t2-s03-c006",
+      "section": "libre-sisr-22-t2-s03-s03",
+      "type": "qcm",
+      "question": "Un point d'accès diffuse deux SSID liés aux VLAN 20 et 30. Comment configurer le port du commutateur ?",
+      "choix": [
+        "Port access dans le VLAN 20",
+        "Port access dans le VLAN 30",
+        "Port trunk autorisant les VLAN 20 et 30",
+        "Port désactivé"
+      ],
+      "bonneReponse": 2,
+      "explication": "Il faut un trunk pour transporter plusieurs VLAN sur un seul câble.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t2-s03-c007",
+      "section": "libre-sisr-22-t2-s03-s03",
+      "type": "question",
+      "recto": "Les invités du SSID VLAN 30 n'obtiennent pas d'adresse alors que le SSID VLAN 20 fonctionne. Quelle est la cause la plus probable sur le port du point d'accès ?",
+      "verso": "Le port est en mode access (VLAN 20 uniquement) ou le VLAN 30 n'est pas autorisé sur le trunk : il faut un trunk avec 20 et 30.",
+      "difficulte": 2
+    }
+  ]
+}

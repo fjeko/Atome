@@ -1,0 +1,186 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-21-t5-s01",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.1 – Concevoir une solution d'infrastructure réseau › Thème 5 – Routage",
+  "sequence": null,
+  "seance": "Principe du routage et table de routage",
+  "ordre": 1,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu comprends à quoi sert un routeur, comment un poste choisit sa passerelle, comment lire une table de routage et pourquoi la route la plus précise l'emporte. Tu sais aussi adresser et activer les interfaces d'un routeur Cisco.",
+  "notions": [
+    "Routeur",
+    "Passerelle par défaut",
+    "Décision de routage",
+    "traceroute",
+    "Table de routage",
+    "Origine d'une route",
+    "Distance administrative",
+    "Métrique",
+    "Route par défaut",
+    "Correspondance la plus longue",
+    "Longest prefix match",
+    "Interface",
+    "no shutdown",
+    "show ip interface brief"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-21-t5-s01-s01",
+      "titre": "Le routeur et la passerelle par défaut",
+      "contenu": "Un **routeur** relie des réseaux IP différents. Chacune de ses interfaces appartient à un réseau et lui sert de point de sortie : l'adresse IP de l'interface devient l'adresse de la **passerelle par défaut** des postes de ce réseau.\n\nPrenons un exemple fictif : l'enseigne **Cycles Ouest** a trois magasins (Nantes, Angers, Rennes), chacun avec son réseau local.\n\n| Site | Réseau local | Routeur | Adresse de la passerelle |\n|---|---|---|---|\n| Nantes | 192.168.10.0/24 | R1 | 192.168.10.1 |\n| Angers | 192.168.20.0/24 | R2 | 192.168.20.1 |\n| Rennes | 192.168.30.0/24 | R3 | 192.168.30.1 |\n\nLes routeurs sont reliés par des liens d'interconnexion : 10.0.12.0/30 entre R1 et R2, 10.0.23.0/30 entre R2 et R3.\n\n**Comment un poste décide-t-il ?** Il applique son masque à sa propre adresse et à l'adresse de destination :\n- même réseau : il envoie directement (il résout l'adresse MAC de la destination par ARP) ;\n- réseau différent : il envoie la trame à l'adresse MAC de sa **passerelle**, le paquet IP gardant l'adresse de destination finale.\n\nPiège : si la passerelle est absente ou fausse sur un poste, il parle très bien à son réseau local mais jamais au-delà.\n\n**Observer le chemin.** La commande `tracert` (Windows) ou `traceroute` (Linux) envoie des paquets dont le **TTL** (durée de vie) vaut 1, 2, 3… Chaque routeur décrémente le TTL ; quand il tombe à 0, le routeur répond « TTL expiré » et se révèle ainsi.\n\n```text\nC:\\> tracert 192.168.30.10\n  1    <1 ms    <1 ms    <1 ms  192.168.10.1\n  2     2 ms     1 ms     2 ms  10.0.12.2\n  3     3 ms     2 ms     3 ms  10.0.23.2\n  4     3 ms     3 ms     3 ms  192.168.30.10\n```\nChaque ligne est un routeur traversé : ici trois routeurs entre le poste de Nantes et celui de Rennes.",
+      "notions": [
+        "Routeur",
+        "Passerelle par défaut",
+        "Décision de routage",
+        "traceroute"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t5-s01-s02",
+      "titre": "Lire une table de routage",
+      "contenu": "La **table de routage** est la liste qui dit au routeur : « pour tel réseau, envoie le paquet par telle interface, vers tel voisin ». On l'affiche avec `show ip route`. Voici la table de R2 (Angers) une fois le réseau en place.\n\n```text\nR2# show ip route\nCodes: L - local, C - connected, S - static, R - RIP, O - OSPF\n       * - candidate default\n\nGateway of last resort is 203.0.113.2 to network 0.0.0.0\n\nS*    0.0.0.0/0 [1/0] via 203.0.113.2\n      10.0.0.0/8 is variably subnetted, 4 subnets, 2 masks\nC        10.0.12.0/30 is directly connected, GigabitEthernet0/1\nL        10.0.12.2/32 is directly connected, GigabitEthernet0/1\nC        10.0.23.0/30 is directly connected, GigabitEthernet0/2\nL        10.0.23.1/32 is directly connected, GigabitEthernet0/2\nS     192.168.10.0/24 [1/0] via 10.0.12.1\n      192.168.20.0/24 is variably subnetted, 2 subnets, 2 masks\nC        192.168.20.0/24 is directly connected, GigabitEthernet0/0\nL        192.168.20.1/32 is directly connected, GigabitEthernet0/0\nS     192.168.30.0/24 [1/0] via 10.0.23.2\n```\n\nLes champs d'une ligne :\n- **Code** : l'origine de la route. `C` = réseau directement connecté à une interface, `L` = adresse locale du routeur (un /32), `S` = route statique, `S*` = route statique par défaut, `R` = apprise par RIP, `O` = apprise par OSPF.\n- **Réseau/masque** : le préfixe de destination (192.168.30.0/24).\n- **[1/0]** : entre crochets, la **distance administrative** (confiance en la source, plus petit = plus fiable) puis la **métrique** (qualité du chemin au sein d'un même protocole).\n- **via** : l'adresse du prochain routeur (le « saut suivant »), ou l'interface de sortie pour un réseau connecté.\n\nLa **route par défaut** 0.0.0.0/0 est celle de dernier recours : elle correspond à toutes les adresses. Elle sert, par exemple, à envoyer tout le trafic inconnu vers Internet.\n\nLes routes `C` et `L` apparaissent automatiquement quand l'interface est activée **et** adressée. Sans interface active, pas de route connectée.",
+      "notions": [
+        "Table de routage",
+        "Origine d'une route",
+        "Distance administrative",
+        "Métrique",
+        "Route par défaut"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t5-s01-s03",
+      "titre": "La règle de la correspondance la plus longue",
+      "contenu": "Plusieurs routes peuvent correspondre à la même destination. Le routeur ne prend pas la première trouvée ni la plus générale : il retient celle dont le **masque est le plus long** (le préfixe le plus précis). C'est la règle de la **correspondance la plus longue** (longest prefix match).\n\nExemple, avec cette table :\n\n```text\nS*    0.0.0.0/0        via 203.0.113.2\nS     10.0.0.0/8       via 10.0.12.1\nS     10.1.0.0/16      via 10.0.23.2\nS     10.1.2.0/24      via 10.0.34.2\n```\n\n| Destination | Routes qui correspondent | Gagnante |\n|---|---|---|\n| 10.1.2.50 | /0, /8, /16, /24 | 10.1.2.0/24 |\n| 10.1.9.9 | /0, /8, /16 | 10.1.0.0/16 |\n| 10.200.0.1 | /0, /8 | 10.0.0.0/8 |\n| 172.16.0.9 | /0 seulement | route par défaut |\n\nPourquoi c'est utile : on peut déclarer une route large (« tout 10.0.0.0/8 part par là ») et une exception précise (« mais 10.1.2.0/24 part ailleurs »). Le piège classique est de croire que la route la plus générale gagne : c'est l'inverse.\n\nAttention : la distance administrative et la métrique n'interviennent **qu'après**. Elles départagent deux routes de **même longueur** vers le même réseau. Un /24 appris par un protocole peu fiable bat quand même un /16 statique.",
+      "notions": [
+        "Correspondance la plus longue",
+        "Longest prefix match"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t5-s01-s04",
+      "titre": "Adresser et activer les interfaces d'un routeur",
+      "contenu": "Une interface de routeur Cisco est **désactivée par défaut**. Il faut lui donner une adresse **et** l'activer, sinon elle ne figure pas dans la table de routage.\n\nConfiguration de R1 (Nantes) :\n\n```text\nRouter> enable\nRouter# configure terminal\nRouter(config)# hostname R1\nR1(config)# interface GigabitEthernet0/0\nR1(config-if)# description LAN Magasin Nantes\nR1(config-if)# ip address 192.168.10.1 255.255.255.0\nR1(config-if)# no shutdown\nR1(config-if)# exit\nR1(config)# interface GigabitEthernet0/1\nR1(config-if)# description Lien vers R2\nR1(config-if)# ip address 10.0.12.1 255.255.255.252\nR1(config-if)# no shutdown\nR1(config-if)# end\nR1# copy running-config startup-config\n```\n\nVérification rapide :\n\n```text\nR1# show ip interface brief\nInterface              IP-Address      OK? Method Status                Protocol\nGigabitEthernet0/0     192.168.10.1    YES manual up                    up\nGigabitEthernet0/1     10.0.12.1       YES manual administratively down down\n```\n\nLecture de la colonne Status / Protocol :\n- `up / up` : tout va bien ;\n- `administratively down / down` : l'interface a été laissée en `shutdown` (oubli de `no shutdown`) ;\n- `down / down` : problème physique (câble débranché, équipement voisin éteint) ;\n- `up / down` : le niveau 2 ne fonctionne pas (encapsulation, mauvaise configuration à l'autre bout).\n\n`show ip route` confirme ensuite que les lignes `C` et `L` sont apparues. N'oublie pas la sauvegarde (`copy running-config startup-config`), sinon la configuration disparaît au redémarrage.",
+      "notions": [
+        "Interface",
+        "no shutdown",
+        "show ip interface brief"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-21-t5-s01-c001",
+      "section": "libre-sisr-21-t5-s01-s01",
+      "type": "question",
+      "recto": "Un poste a l'adresse 192.168.10.10/24 et veut joindre 192.168.30.10. À quelle adresse MAC envoie-t-il sa trame, et que contient le paquet IP ?",
+      "verso": "La trame part vers l'adresse MAC de la passerelle par défaut (192.168.10.1), car la destination est dans un autre réseau. Le paquet IP garde l'adresse de destination finale 192.168.30.10.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t5-s01-c002",
+      "section": "libre-sisr-21-t5-s01-s01",
+      "type": "qcm",
+      "question": "Un poste a l'adresse 192.168.10.130/25. Il veut joindre 192.168.10.100. Que fait-il ?",
+      "choix": [
+        "Il envoie directement, car les deux adresses commencent par 192.168.10",
+        "Il passe par sa passerelle, car 192.168.10.100 est dans 192.168.10.0/25 alors que lui est dans 192.168.10.128/25",
+        "Il refuse d'envoyer le paquet",
+        "Il diffuse le paquet à tout le réseau"
+      ],
+      "bonneReponse": 1,
+      "explication": "Avec un masque /25, le réseau du poste est 192.168.10.128/25 (adresses 128 à 255). L'adresse 192.168.10.100 est dans 192.168.10.0/25 : c'est un autre réseau, donc le poste passe par sa passerelle.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t5-s01-c003",
+      "section": "libre-sisr-21-t5-s01-s02",
+      "type": "question",
+      "recto": "Dans la ligne « R 192.168.30.0/24 [120/2] via 10.0.12.2 », que représentent 120 et 2 ?",
+      "verso": "120 est la distance administrative (valeur par défaut de RIP) : la confiance accordée à la source. 2 est la métrique RIP : le nombre de sauts (routeurs) jusqu'au réseau.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t5-s01-c004",
+      "section": "libre-sisr-21-t5-s01-s02",
+      "type": "qcm",
+      "question": "Que signifie le code L dans une table de routage Cisco, par exemple « L 10.0.12.2/32 » ?",
+      "choix": [
+        "Une route apprise par un lien (link) OSPF",
+        "L'adresse IP locale d'une interface du routeur, en /32",
+        "Une route statique de secours",
+        "Une route par défaut"
+      ],
+      "bonneReponse": 1,
+      "explication": "Le code L désigne l'adresse IP de l'interface du routeur lui-même, inscrite en /32. Le réseau auquel elle appartient est la route C correspondante.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t5-s01-c005",
+      "section": "libre-sisr-21-t5-s01-s02",
+      "type": "exercice",
+      "enonce": "Voici la table (simplifiée) de R2. Où part un paquet destiné à 192.168.30.45 ? Et un paquet destiné à 192.168.10.7 ? Et un paquet vers 198.51.100.20 ?\n```text\nS*    0.0.0.0/0 [1/0] via 203.0.113.2\nS     192.168.10.0/24 [1/0] via 10.0.12.1\nC     192.168.20.0/24 is directly connected, GigabitEthernet0/0\nS     192.168.30.0/24 [1/0] via 10.0.23.2\n```",
+      "etapes": [
+        "192.168.30.45 appartient à 192.168.30.0/24 : route statique, saut suivant 10.0.23.2.",
+        "192.168.10.7 appartient à 192.168.10.0/24 : saut suivant 10.0.12.1.",
+        "198.51.100.20 ne correspond à aucun réseau précis : la route par défaut 0.0.0.0/0 s'applique, saut suivant 203.0.113.2."
+      ],
+      "reponse": "Trois sauts suivants différents : 10.0.23.2, 10.0.12.1 puis 203.0.113.2 (route par défaut).",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t5-s01-c006",
+      "section": "libre-sisr-21-t5-s01-s03",
+      "type": "qcm",
+      "question": "Un routeur possède les routes 192.168.0.0/16 via A, 192.168.30.0/24 via B et 0.0.0.0/0 via C. Où part un paquet pour 192.168.30.8 ?",
+      "choix": [
+        "Vers A, car la route 192.168.0.0/16 est la plus générale",
+        "Vers B, car 192.168.30.0/24 a le masque le plus long",
+        "Vers C, car la route par défaut est prioritaire",
+        "Vers A et B à la fois"
+      ],
+      "bonneReponse": 1,
+      "explication": "Le routeur retient la route au préfixe le plus long qui correspond : 192.168.30.0/24, donc le paquet part vers B.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t5-s01-c007",
+      "section": "libre-sisr-21-t5-s01-s03",
+      "type": "exercice",
+      "enonce": "Un routeur possède ces routes statiques. Détermine le saut suivant des destinations 192.168.30.200, 192.168.30.100, 192.168.99.5 et 172.16.0.9.\n```text\nS*    0.0.0.0/0          via 203.0.113.2\nS     192.168.0.0/16     via 10.0.12.1\nS     192.168.30.0/24    via 10.0.23.2\nS     192.168.30.128/25  via 10.0.34.2\n```",
+      "etapes": [
+        "192.168.30.128/25 couvre 192.168.30.128 à 192.168.30.255 : 192.168.30.200 en fait partie, le /25 est le plus précis.",
+        "192.168.30.100 est hors du /25 mais dans 192.168.30.0/24.",
+        "192.168.99.5 n'est que dans 192.168.0.0/16 (et dans 0.0.0.0/0).",
+        "172.16.0.9 ne correspond qu'à la route par défaut."
+      ],
+      "reponse": "192.168.30.200 vers 10.0.34.2 ; 192.168.30.100 vers 10.0.23.2 ; 192.168.99.5 vers 10.0.12.1 ; 172.16.0.9 vers 203.0.113.2.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t5-s01-c008",
+      "section": "libre-sisr-21-t5-s01-s04",
+      "type": "question",
+      "recto": "Sur un routeur Cisco, `show ip interface brief` affiche « administratively down / down » pour une interface. Quelle est la cause et comment la corriger ?",
+      "verso": "L'interface est en shutdown (désactivée par l'administrateur, ou jamais activée). On la corrige avec la commande `no shutdown` en mode de configuration de l'interface.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t5-s01-c009",
+      "section": "libre-sisr-21-t5-s01-s04",
+      "type": "exercice",
+      "enonce": "R2 doit être configuré : G0/0 en 192.168.20.1/24 (LAN d'Angers), G0/1 en 10.0.12.2/30 (vers R1), G0/2 en 10.0.23.1/30 (vers R3). Écris les commandes d'adressage et d'activation, puis donne la commande de vérification.",
+      "etapes": [
+        "Entrer en configuration globale : `configure terminal`.",
+        "Pour chaque interface : `interface <nom>`, `ip address <adresse> <masque>`, `no shutdown`.",
+        "Convertir /24 en 255.255.255.0 et /30 en 255.255.255.252.",
+        "Vérifier avec `show ip interface brief`."
+      ],
+      "reponse": "```text\ninterface GigabitEthernet0/0\n ip address 192.168.20.1 255.255.255.0\n no shutdown\ninterface GigabitEthernet0/1\n ip address 10.0.12.2 255.255.255.252\n no shutdown\ninterface GigabitEthernet0/2\n ip address 10.0.23.1 255.255.255.252\n no shutdown\n```\nVérification : `show ip interface brief`.",
+      "difficulte": 2
+    }
+  ]
+}

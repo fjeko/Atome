@@ -1,0 +1,191 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-21-t8-s02",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.1 – Concevoir une solution d'infrastructure réseau › Thème 8 – Études de cas d'intégration",
+  "sequence": null,
+  "seance": "Étude de cas : raccorder un nouveau bâtiment",
+  "ordre": 2,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Le lycée raccorde un atelier de transformation situé à 150 m du bâtiment A. Tu choisis le support, le type de commutateur, les VLAN, la configuration du lien trunk optique, les tests et le tableau des ports.",
+  "notions": [
+    "Distance",
+    "Perturbations",
+    "Fibre optique",
+    "Multimode",
+    "Niveau 2 ou 3",
+    "Routage centralisé",
+    "Reproduction de l'existant",
+    "Trunk",
+    "VLAN natif",
+    "Tableau des ports",
+    "ACL",
+    "Tests",
+    "Maquette",
+    "Documentation"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-21-t8-s02-s01",
+      "titre": "Contraintes et choix du support",
+      "contenu": "Le lycée construit un **atelier de transformation** à **150 m** du bâtiment A. Il y aura 10 postes, 1 imprimante, 4 équipements connectés (balance, étiqueteuse, imprimante d'étiquettes, caméra) et une borne Wi-Fi.\n\n**Contraintes :**\n- **Distance** : le cuivre (câble RJ45) est limité à 100 m de canal, donc impossible pour 150 m ;\n- **Perturbations** : moteurs, câbles de puissance, engins agricoles, foudre sont des sources de parasites ;\n- **Potentiels de terre** différents entre deux bâtiments : un câble cuivre peut transporter des courants dangereux.\n\n**Choix : fibre optique multimode OM3** avec des modules SFP 1000BASE-SX (portée jusqu'à 550 m). Elle est insensible aux parasites électriques, isole galvaniquement les deux bâtiments, et le 150 m est bien dans la portée. Le câble est posé en fourreau enterré, avec une réserve de longueur aux extrémités.\n\nLe **point de raccordement** est le local technique du bâtiment A, où se trouve CORE : on y installe un port SFP libre (Gi1/0/48) ; côté atelier, le commutateur **SW-ATELIER** (24 ports FE + 2 ports Gigabit SFP).\n\n| Support | Portée | Perturbations |\n|---|---|---|\n| Cuivre RJ45 | 100 m | Sensible |\n| Fibre multimode OM3 (1000BASE-SX) | 550 m | Insensible |",
+      "notions": [
+        "Distance",
+        "Perturbations",
+        "Fibre optique",
+        "Multimode"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t8-s02-s02",
+      "titre": "Commutateur de niveau 2 ou 3 ?",
+      "contenu": "Deux choix pour SW-ATELIER :\n- **Niveau 3** : le commutateur route lui-même ; utile si de gros flux circulent entre VLAN de l'atelier ou si le lien vers CORE est peu fiable.\n- **Niveau 2** : il ne fait que relayer ; tout le routage reste dans CORE.\n\nOn retient ici un **commutateur de niveau 2**, parce que :\n- le routage et le filtrage restent centralisés sur CORE (une seule politique, une seule ACL) ;\n- c'est plus simple à administrer et moins coûteux ;\n- le trafic principal va vers les serveurs, pas entre VLAN de l'atelier.\n\nOn **reproduit l'existant** : mêmes conventions de nommage, VLAN de management 99, adresse de gestion fixe, DHCP relayé, ports inutilisés désactivés.\n\n**Plan de l'atelier.** L'existant compte les VLAN 10, 20, 30, 40, 50 et 99 (réseaux 10.30.N.0/24). On ajoute :\n\n| VLAN | Usage | Réseau | Passerelle |\n|---|---|---|---|\n| 60 | Atelier postes | 10.30.60.0/24 | 10.30.60.1 |\n| 70 | Équipements connectés | 10.30.70.0/24 | 10.30.70.1 |\n\nLes réseaux 10.30.60.0/24 et 10.30.70.0/24 sont libres : aucun chevauchement. Le VLAN 70 (équipements) est isolé des postes. SW-ATELIER prend l'adresse de gestion 10.30.99.12 (VLAN 99). Les VLAN 40 (Wi-Fi invités), 60, 70 et 99 circulent sur la fibre.",
+      "notions": [
+        "Niveau 2 ou 3",
+        "Routage centralisé",
+        "Reproduction de l'existant"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t8-s02-s03",
+      "titre": "Le lien trunk optique et les ports",
+      "contenu": "Configuration du **trunk** des deux côtés (même liste autorisée, même VLAN natif : sinon des messages d'erreur de VLAN natif apparaissent).\n\n```text\nCORE(config)# vlan 60\nCORE(config-vlan)# name ATELIER-POSTES\nCORE(config-vlan)# vlan 70\nCORE(config-vlan)# name ATELIER-EQUIP\nCORE(config-vlan)# exit\nCORE(config)# interface GigabitEthernet1/0/48\nCORE(config-if)# description Fibre vers SW-ATELIER\nCORE(config-if)# switchport trunk encapsulation dot1q\nCORE(config-if)# switchport mode trunk\nCORE(config-if)# switchport trunk allowed vlan 40,60,70,99\nCORE(config-if)# switchport trunk native vlan 99\n```\n\n```text\nSW-ATELIER(config)# vlan 60\nSW-ATELIER(config-vlan)# name ATELIER-POSTES\nSW-ATELIER(config-vlan)# vlan 70\nSW-ATELIER(config-vlan)# name ATELIER-EQUIP\nSW-ATELIER(config-vlan)# exit\nSW-ATELIER(config)# interface GigabitEthernet0/1\nSW-ATELIER(config-if)# switchport mode trunk\nSW-ATELIER(config-if)# switchport trunk allowed vlan 40,60,70,99\nSW-ATELIER(config-if)# switchport trunk native vlan 99\nSW-ATELIER(config-if)# exit\nSW-ATELIER(config)# interface vlan 99\nSW-ATELIER(config-if)# ip address 10.30.99.12 255.255.255.0\nSW-ATELIER(config-if)# no shutdown\nSW-ATELIER(config-if)# exit\nSW-ATELIER(config)# ip default-gateway 10.30.99.1\n```\n\nSur CORE, il faut encore créer les interfaces VLAN 60 et 70 (passerelles .1, avec `ip helper-address 10.30.30.10` pour le VLAN 60) et l'étendue DHCP 10.30.60.20 à 10.30.60.200. Les équipements du VLAN 70 reçoivent des adresses **fixes** (10.30.70.10 à .50).\n\n**Tableau des ports de SW-ATELIER :**\n\n| Ports | Usage | VLAN / mode |\n|---|---|---|\n| Fa0/1 - Fa0/10 | 10 postes | 60, accès |\n| Fa0/11 | Imprimante | 60, accès |\n| Fa0/12 - Fa0/15 | 4 équipements | 70, accès |\n| Fa0/16 | Borne Wi-Fi | trunk 40,60,99 (natif 99) |\n| Fa0/17 - Fa0/24 | Libres | VLAN 999, shutdown |\n| Gi0/1 | Fibre vers CORE | trunk 40,60,70,99 |\n\nMettre les ports libres dans un VLAN inutilisé et en shutdown évite qu'on y branche n'importe quoi.",
+      "notions": [
+        "Trunk",
+        "VLAN natif",
+        "Tableau des ports"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t8-s02-s04",
+      "titre": "Isolation du VLAN équipements et tests",
+      "contenu": "Les équipements du VLAN 70 (balance, étiqueteuse, caméra) n'ont besoin que de joindre un serveur applicatif (10.30.30.20, port 443) et le DNS. Une ACL sur CORE les isole :\n\n```text\nCORE(config)# ip access-list extended EQUIP-IN\nCORE(config-ext-nacl)# permit tcp 10.30.70.0 0.0.0.255 host 10.30.30.20 eq 443\nCORE(config-ext-nacl)# permit udp 10.30.70.0 0.0.0.255 host 10.30.30.10 eq 53\nCORE(config-ext-nacl)# deny ip any any\nCORE(config-ext-nacl)# exit\nCORE(config)# interface vlan 70\nCORE(config-if)# ip address 10.30.70.1 255.255.255.0\nCORE(config-if)# ip access-group EQUIP-IN in\nCORE(config-if)# no shutdown\n```\n\n**Déroulement conseillé :**\n1. **Maquette logique** (Packet Tracer ou GNS3) : VLAN, trunks, DHCP, ACL.\n2. **Maquette physique** : tester SW-ATELIER sur paillasse, configuration préparée à l'avance.\n3. **Sauvegarde** de CORE (`copy running-config flash:avant-atelier.cfg`).\n4. **Déploiement** : pose de la fibre, branchement, configuration de CORE puis de SW-ATELIER.\n5. **Tests de validation** : `show interfaces trunk`, `show vlan brief`, ping de 10.30.99.12 depuis CORE, un poste du VLAN 60 obtient 10.30.60.x, ping de la passerelle puis du serveur DNS, Internet ; depuis un équipement du VLAN 70 : accès à 10.30.30.20:443 réussi, ping vers un poste du VLAN 60 échoué ; client Wi-Fi invité en 10.30.40.x.\n6. **Documentation** : schéma, plan d'adressage, tableau des ports, mesures de la fibre.\n7. **Enregistrer** (`copy running-config startup-config`) uniquement une fois les tests validés.\n\n**Plan de retour arrière** : débrancher la fibre, restaurer la sauvegarde ou annuler les commandes (`no interface vlan 60`, `no interface vlan 70`, `switchport trunk allowed vlan remove 60,70`).",
+      "notions": [
+        "ACL",
+        "Tests",
+        "Maquette",
+        "Documentation"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-21-t8-s02-c001",
+      "section": "libre-sisr-21-t8-s02-s01",
+      "type": "qcm",
+      "question": "Un bâtiment est situé à 150 m, dans un environnement industriel parasité. Quel support choisir ?",
+      "choix": [
+        "Un câble cuivre blindé de 150 m",
+        "Du Wi-Fi sans fil entre les deux bâtiments",
+        "De la fibre optique multimode",
+        "Un câble coaxial"
+      ],
+      "bonneReponse": 2,
+      "explication": "Au-delà de 100 m, le cuivre dépasse sa limite. La fibre est adaptée à la distance et insensible aux parasites.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t8-s02-c002",
+      "section": "libre-sisr-21-t8-s02-s01",
+      "type": "question",
+      "recto": "Citez deux raisons de préférer la fibre au cuivre entre deux bâtiments.",
+      "verso": "Elle dépasse la limite de 100 m du cuivre, résiste aux perturbations électriques (et à la foudre) et isole les deux bâtiments, dont les terres peuvent différer.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t8-s02-c003",
+      "section": "libre-sisr-21-t8-s02-s02",
+      "type": "qcm",
+      "question": "Pourquoi choisir un commutateur de niveau 2 pour l'atelier alors que CORE est de niveau 3 ?",
+      "choix": [
+        "Parce qu'un niveau 2 est plus rapide",
+        "Parce que le routage et le filtrage restent centralisés sur CORE, ce qui est plus simple",
+        "Parce que le niveau 3 ne gère pas les VLAN",
+        "Parce que la fibre exige un niveau 2"
+      ],
+      "bonneReponse": 1,
+      "explication": "Le trafic va surtout vers les serveurs : il n'y a pas d'intérêt à router dans l'atelier, et on garde une politique unique sur CORE.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t8-s02-c004",
+      "section": "libre-sisr-21-t8-s02-s02",
+      "type": "exercice",
+      "enonce": "Existant : 10.30.10.0/24, .20.0/24, .30.0/24, .40.0/24, .50.0/24 et .99.0/24 (préfixe 10.30), lien pare-feu 10.30.0.0/30. L'atelier a besoin de deux VLAN : postes (60) et équipements (70). Donne les réseaux, les passerelles et dis si une vérification de chevauchement est nécessaire.",
+      "etapes": [
+        "Appliquer la convention VLAN N = 10.30.N.0/24.",
+        "Choisir passerelle .1.",
+        "Comparer avec les réseaux existants."
+      ],
+      "reponse": "VLAN 60 : 10.30.60.0/24, passerelle 10.30.60.1. VLAN 70 : 10.30.70.0/24, passerelle 10.30.70.1. Vérification faite : aucun chevauchement avec l'existant.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t8-s02-c005",
+      "section": "libre-sisr-21-t8-s02-s03",
+      "type": "qcm",
+      "question": "Sur le trunk entre CORE et SW-ATELIER, le VLAN natif est 99 d'un côté et 1 de l'autre. Que risque-t-on ?",
+      "choix": [
+        "Rien du tout",
+        "Des messages d'erreur de VLAN natif et du trafic mal placé entre deux VLAN",
+        "L'arrêt du DHCP",
+        "La disparition des VLAN"
+      ],
+      "bonneReponse": 1,
+      "explication": "Le VLAN natif doit être identique des deux côtés d'un trunk. Sinon le trafic non étiqueté est classé dans deux VLAN différents.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t8-s02-c006",
+      "section": "libre-sisr-21-t8-s02-s03",
+      "type": "exercice",
+      "enonce": "Complète le tableau des ports d'un commutateur SW-ATELIER (24 ports FE) : 10 postes en VLAN 60 sur Fa0/1-10, imprimante VLAN 60 sur Fa0/11, 4 équipements VLAN 70 sur Fa0/12-15, borne Wi-Fi sur Fa0/16, uplink fibre Gi0/1. Que fais-tu des ports Fa0/17 à Fa0/24, et donne la configuration de Fa0/12-15 ?",
+      "etapes": [
+        "Les ports libres sont désactivés et placés dans un VLAN inutilisé.",
+        "Les ports des équipements sont en mode accès, VLAN 70."
+      ],
+      "reponse": "Fa0/17-24 : shutdown, VLAN 999 (parking).\n```text\ninterface range FastEthernet0/12 - 15\n switchport mode access\n switchport access vlan 70\n```",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t8-s02-c007",
+      "section": "libre-sisr-21-t8-s02-s04",
+      "type": "question",
+      "recto": "Pourquoi faut-il valider les tests avant d'enregistrer la configuration, et avoir une sauvegarde prête ?",
+      "verso": "Tant que la configuration n'est pas enregistrée, un redémarrage restaure l'ancienne ; avec une sauvegarde, on peut revenir en arrière si le déploiement échoue.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t8-s02-c008",
+      "section": "libre-sisr-21-t8-s02-s04",
+      "type": "exercice",
+      "enonce": "Établis la liste ordonnée des étapes pour raccorder l'atelier, de la préparation à la documentation, en six étapes minimum.",
+      "etapes": [
+        "Préparer : plan d'adressage et maquette.",
+        "Sauvegarder l'existant.",
+        "Déployer la fibre et configurer CORE puis SW-ATELIER.",
+        "Tester, enregistrer, documenter."
+      ],
+      "reponse": "1) Plan d'adressage sans chevauchement ; 2) maquette logique puis physique ; 3) sauvegarde de CORE ; 4) pose de la fibre et configuration (VLAN, trunks, SVI, DHCP, ACL) ; 5) tests de validation ; 6) enregistrement et mise à jour de la documentation.",
+      "difficulte": 3
+    },
+    {
+      "id": "libre-sisr-21-t8-s02-c009",
+      "section": "libre-sisr-21-t8-s02-s04",
+      "type": "qcm",
+      "question": "Les équipements du VLAN 70 doivent rester injoignables depuis les postes. Que faut-il en plus du VLAN lui-même ?",
+      "choix": [
+        "Un commutateur de niveau 3 dans l'atelier",
+        "Une ACL sur l'interface VLAN 70 de CORE qui limite les destinations",
+        "Un deuxième câble de fibre",
+        "L'activation du DHCP"
+      ],
+      "bonneReponse": 1,
+      "explication": "Les VLAN séparent au niveau 2 mais CORE route entre eux : c'est l'ACL qui limite les échanges autorisés.",
+      "difficulte": 2
+    }
+  ]
+}

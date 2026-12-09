@@ -1,0 +1,212 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-22-t3-s03",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.2 – Installer, tester et déployer une solution d'infrastructure réseau › Thème 3 – Stockage sous Linux",
+  "sequence": null,
+  "seance": "Le RAID : niveaux et choix",
+  "ordre": 3,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu comprends à quoi sert le RAID, comment fonctionnent les niveaux 0, 1, 5, 6 et 10, comment calculer la capacité utile et les pannes tolérées, et pourquoi le RAID ne remplace pas une sauvegarde.",
+  "notions": [
+    "Objectifs du RAID",
+    "RAID matériel ou logiciel",
+    "RAID n'est pas une sauvegarde",
+    "RAID 0 (striping)",
+    "RAID 1 (miroir)",
+    "Capacité utile",
+    "Parité",
+    "RAID 5",
+    "RAID 6",
+    "RAID 10",
+    "Disque de secours (spare)",
+    "Tableau récapitulatif",
+    "Choix d'un niveau selon le besoin"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-22-t3-s03-s01",
+      "titre": "Pourquoi le RAID, et quelles formes",
+      "contenu": "Radio Val-Claire est une radio associative qui archive toutes ses émissions en fichiers audio. Un disque unique qui tombe en panne, ce sont des mois d'émissions perdues. Le **RAID** (grappe redondante de disques) combine plusieurs disques en un seul volume pour viser un ou deux objectifs :\n\n- **la performance** : lire et écrire sur plusieurs disques en parallèle ;\n- **la tolérance aux pannes** : continuer à fonctionner si un disque tombe, grâce à de la redondance.\n\nSelon le niveau, on privilégie l'un, l'autre, ou un compromis.\n\n### Matériel ou logiciel ?\n- **RAID matériel** : une carte contrôleur dédiée gère la grappe, le système voit un seul disque. Efficace, mais coûteux et lié au contrôleur (si la carte meurt, il faut une carte compatible).\n- **RAID logiciel** : le système d'exploitation gère la grappe (sous Linux, `mdadm`). Gratuit, souple, parfait pour un petit serveur, au prix d'un peu de charge processeur.\n\n### Le point à ne jamais oublier\n**Le RAID n'est pas une sauvegarde.** Il protège d'une panne **matérielle** de disque, pas d'une suppression par erreur, d'un virus qui chiffre les fichiers, d'un incendie ou d'un vol : l'erreur est copiée instantanément sur tous les disques. La radio garde donc **aussi** des sauvegardes sur un support séparé (règle 3-2-1 : trois copies, deux supports, une hors site).",
+      "notions": [
+        "Objectifs du RAID",
+        "RAID matériel ou logiciel",
+        "RAID n'est pas une sauvegarde"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t3-s03-s02",
+      "titre": "RAID 0 et RAID 1",
+      "contenu": "On note $n$ le nombre de disques et $C$ la capacité d'un disque (tous identiques).\n\n### RAID 0 : agrégat par bandes (striping)\nLes données sont découpées en blocs répartis alternativement sur les disques. Deux disques travaillent en même temps : lectures et écritures plus rapides.\n\n- Capacité utile : $n \\times C$ (on utilise tout).\n- Minimum : 2 disques.\n- Pannes tolérées : **aucune**. Si un seul disque tombe, la grappe entière est perdue, car chaque fichier est réparti sur tous les disques.\n\nLe RAID 0 **ne protège pas** les données : il multiplie même le risque, puisque la grappe tombe si l'un des $n$ disques tombe. À réserver à des données temporaires ou reconstituables (par exemple des fichiers de montage audio en cours de travail).\n\n### RAID 1 : miroir\nChaque donnée est écrite à l'identique sur tous les disques.\n\n- Capacité utile : $C$ (la taille d'un seul disque).\n- Minimum : 2 disques.\n- Pannes tolérées : $n - 1$ (tant qu'il reste un disque, les données existent).\n\nExemple : 2 disques de 4 To en RAID 1 offrent **4 To** utiles et supportent 1 panne. En RAID 0, les mêmes disques offrent 8 To mais aucune panne.\n\n**Piège** : confondre « 2 disques de 4 To = 8 To » : en RAID 1, la moitié de l'espace sert de copie.",
+      "notions": [
+        "RAID 0 (striping)",
+        "RAID 1 (miroir)",
+        "Capacité utile"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t3-s03-s03",
+      "titre": "RAID 5 et RAID 6 : la parité",
+      "contenu": "Les niveaux 5 et 6 offrent un compromis : de la tolérance aux pannes sans sacrifier la moitié de l'espace. Ils utilisent de la **parité**.\n\n### Le principe de la parité\nLa parité s'obtient par un OU exclusif (XOR, noté $\\oplus$) appliqué aux blocs de données. Exemple minimal avec trois disques de données et un bit chacun : $D_1 = 1$, $D_2 = 0$, $D_3 = 1$. La parité vaut $P = 1 \\oplus 0 \\oplus 1 = 0$. Si $D_2$ disparaît, on le retrouve : $D_2 = D_1 \\oplus D_3 \\oplus P = 1 \\oplus 1 \\oplus 0 = 0$. La parité permet donc de **recalculer** un bloc manquant.\n\nEn RAID 5, la parité est répartie (tournante) sur tous les disques, pour ne pas surcharger l'un d'eux.\n\n### RAID 5\n- Capacité utile : $(n - 1) \\times C$ (l'équivalent d'un disque sert à la parité).\n- Minimum : **3 disques**.\n- Pannes tolérées : **1**.\n\n### RAID 6\n- Capacité utile : $(n - 2) \\times C$ (deux « disques » de parité).\n- Minimum : **4 disques**.\n- Pannes tolérées : **2**.\n\nExemple pour 4 disques de 4 To : RAID 5 = $3 \\times 4 = 12$ To (1 panne), RAID 6 = $2 \\times 4 = 8$ To (2 pannes).\n\n**Pièges** : pendant la reconstruction d'un RAID 5, les disques restants travaillent à fond, et une deuxième panne à ce moment est fatale. Avec de très gros disques, le RAID 6 est plus prudent. Les écritures sont aussi plus lentes en parité (calcul à refaire).",
+      "notions": [
+        "Parité",
+        "RAID 5",
+        "RAID 6"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t3-s03-s04",
+      "titre": "RAID 10 et disque de secours",
+      "contenu": "### RAID 10 (ou 1+0)\nC'est un **RAID 0 de miroirs RAID 1** : les disques sont groupés par paires en miroir, et les données sont réparties en bandes entre les paires.\n\n- Capacité utile : $\\dfrac{n}{2} \\times C$ (la moitié de l'espace).\n- Minimum : **4 disques** (2 paires).\n- Pannes tolérées : au moins **1** ; on peut en supporter davantage si elles touchent des paires différentes (une par miroir). Si les deux disques d'une même paire tombent, tout est perdu.\n\nExemple : 6 disques de 2 To en RAID 10 : $\\dfrac{6}{2} \\times 2 = 6$ To utiles, avec 3 paires. Le RAID 10 est rapide et la reconstruction est simple (copie du disque jumeau), mais il « coûte » la moitié des disques.\n\n### Le disque de secours (spare)\nUn disque de secours est un disque **supplémentaire** branché dans la grappe mais **inactif**. Quand un disque tombe, le système le remplace automatiquement par le secours et lance la reconstruction sans attendre l'intervention de l'administrateur. Le disque de secours **ne compte pas** dans la capacité utile.\n\nExemple : 4 disques de 8 To, dont 1 de secours, en RAID 5. Il y a 3 disques actifs : $(3 - 1) \\times 8 = 16$ To utiles (au lieu de $(4 - 1) \\times 8 = 24$ To sans secours).\n\n**Piège** : un disque de secours réduit la capacité utile mais ne protège pas d'une deuxième panne simultanée ; ce n'est pas une sauvegarde.",
+      "notions": [
+        "RAID 10",
+        "Disque de secours (spare)"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t3-s03-s05",
+      "titre": "Choisir le bon niveau",
+      "contenu": "Voici le récapitulatif, pour $n$ disques de capacité $C$.\n\n| Niveau | Capacité utile | Minimum | Pannes tolérées | Idée |\n| --- | --- | --- | --- | --- |\n| RAID 0 | $n \\times C$ | 2 | 0 | Vitesse, aucune protection |\n| RAID 1 | $C$ | 2 | $n - 1$ | Miroir, simple et sûr |\n| RAID 5 | $(n-1) \\times C$ | 3 | 1 | Bon compromis |\n| RAID 6 | $(n-2) \\times C$ | 4 | 2 | Plus sûr avec de gros disques |\n| RAID 10 | $\\frac{n}{2} \\times C$ | 4 | 1 garantie | Rapide et sûr, coûteux |\n\nPour choisir, on part du besoin :\n\n- **Données reconstituables, rapidité maximale** (cache, fichiers temporaires) : RAID 0.\n- **Petit serveur, 2 disques, données importantes** : RAID 1.\n- **Serveur de fichiers, 3 à 6 disques, bon rapport capacité/sécurité** : RAID 5.\n- **Archives critiques, gros disques, tolérer 2 pannes** : RAID 6.\n- **Base de données ou machines virtuelles, besoin de vitesse et de sécurité** : RAID 10.\n\nExemple pour Radio Val-Claire avec 4 disques de 4 To : RAID 0 = 16 To (aucune panne), RAID 5 = 12 To (1 panne), RAID 6 = 8 To (2 pannes), RAID 10 = 8 To (1 panne garantie). Les archives d'émissions sont précieuses : la radio choisit RAID 6 ou RAID 10, et fait en plus une sauvegarde.",
+      "notions": [
+        "Tableau récapitulatif",
+        "Choix d'un niveau selon le besoin"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-22-t3-s03-c001",
+      "section": "libre-sisr-22-t3-s03-s01",
+      "type": "question",
+      "recto": "Pourquoi le RAID ne remplace-t-il pas une sauvegarde ?",
+      "verso": "Il ne protège que des pannes de disque. Une suppression accidentelle, un virus ou un sinistre (incendie, vol) affecte aussitôt tous les disques de la grappe.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t3-s03-c002",
+      "section": "libre-sisr-22-t3-s03-s01",
+      "type": "qcm",
+      "question": "Quelle est la différence principale entre RAID matériel et RAID logiciel ?",
+      "choix": [
+        "Le matériel passe par une carte contrôleur dédiée, tandis que le logiciel est piloté par le système (mdadm)",
+        "Le matériel est toujours plus tolérant aux pannes",
+        "Le logiciel ne fonctionne qu'avec deux disques",
+        "Le logiciel est géré par le BIOS uniquement"
+      ],
+      "bonneReponse": 0,
+      "explication": "Le RAID logiciel est géré par le système d'exploitation (mdadm sous Linux), le matériel par un contrôleur dédié.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t3-s03-c003",
+      "section": "libre-sisr-22-t3-s03-s02",
+      "type": "qcm",
+      "question": "Quelle est la capacité utile de 2 disques de 4 To en RAID 1 ?",
+      "choix": [
+        "8 To",
+        "4 To",
+        "2 To",
+        "6 To"
+      ],
+      "bonneReponse": 1,
+      "explication": "En miroir, les deux disques contiennent les mêmes données : la capacité utile est celle d'un seul disque, soit 4 To.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t3-s03-c004",
+      "section": "libre-sisr-22-t3-s03-s02",
+      "type": "qcm",
+      "question": "Le responsable de la radio affirme : « Avec 3 disques en RAID 0, si un disque tombe, on a perdu le tiers des données seulement. » Que réponds-tu ?",
+      "choix": [
+        "C'est exact, le RAID 0 est tolérant à une panne",
+        "Faux : tous les fichiers étant répartis sur les disques, la grappe entière est perdue",
+        "Exact seulement si les disques sont de marques différentes",
+        "Faux : le RAID 0 supporte 2 pannes"
+      ],
+      "bonneReponse": 1,
+      "explication": "Le RAID 0 répartit chaque fichier sur tous les disques ; la perte d'un disque détruit la grappe entière.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t3-s03-c005",
+      "section": "libre-sisr-22-t3-s03-s03",
+      "type": "qcm",
+      "question": "Combien de disques minimum faut-il pour un RAID 5 ?",
+      "choix": [
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "bonneReponse": 1,
+      "explication": "Le RAID 5 réclame au moins 3 disques : deux pour les données et l'équivalent d'un pour la parité.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t3-s03-c006",
+      "section": "libre-sisr-22-t3-s03-s03",
+      "type": "exercice",
+      "enonce": "Radio Val-Claire dispose de 5 disques de 6 To. Calcule la capacité utile et le nombre de pannes tolérées en RAID 5, puis en RAID 6.",
+      "etapes": [
+        "RAID 5 : $(n - 1) \\times C = (5 - 1) \\times 6 = 4 \\times 6 = 24$ To, 1 panne.",
+        "RAID 6 : $(n - 2) \\times C = (5 - 2) \\times 6 = 3 \\times 6 = 18$ To, 2 pannes.",
+        "Vérification : 5 disques font 30 To bruts ; la parité retire 6 To en RAID 5 (24 To) et 12 To en RAID 6 (18 To)."
+      ],
+      "reponse": "RAID 5 : 24 To utiles, 1 panne. RAID 6 : 18 To utiles, 2 pannes.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t3-s03-c007",
+      "section": "libre-sisr-22-t3-s03-s04",
+      "type": "question",
+      "recto": "Combien de To utiles offrent 6 disques de 2 To en RAID 10 ?",
+      "verso": "La moitié de l'espace brut : 6 / 2 x 2 To = 6 To.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t3-s03-c008",
+      "section": "libre-sisr-22-t3-s03-s04",
+      "type": "exercice",
+      "enonce": "Une grappe est composée de 4 disques de 8 To, dont 1 en secours, avec un RAID 5 sur les 3 autres. Calcule la capacité utile, puis compare avec les 4 disques tous actifs en RAID 5.",
+      "etapes": [
+        "Avec secours : 3 disques actifs, donc $(3 - 1) \\times 8 = 16$ To.",
+        "Sans secours : 4 disques actifs, donc $(4 - 1) \\times 8 = 24$ To.",
+        "Le secours coûte donc 24 - 16 = 8 To de capacité utile, soit un disque entier."
+      ],
+      "reponse": "16 To utiles avec un disque de secours, contre 24 To avec 4 disques actifs en RAID 5.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t3-s03-c009",
+      "section": "libre-sisr-22-t3-s03-s05",
+      "type": "qcm",
+      "question": "Une association veut archiver des enregistrements importants sur 4 gros disques et tolérer la panne de n'importe quels 2 disques. Quel niveau choisir ?",
+      "choix": [
+        "RAID 0",
+        "RAID 5",
+        "RAID 6",
+        "RAID 1 à 2 disques seulement"
+      ],
+      "bonneReponse": 2,
+      "explication": "Seul le RAID 6 garantit 2 pannes quelconques ; le RAID 10 n'en garantit qu'une et le RAID 5 une seule.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t3-s03-c010",
+      "section": "libre-sisr-22-t3-s03-s05",
+      "type": "exercice",
+      "enonce": "Calcule la capacité utile de 4 disques de 4 To pour chaque niveau possible (RAID 0, 5, 6, 10) et indique le nombre de pannes garanties.",
+      "etapes": [
+        "RAID 0 : $4 \\times 4 = 16$ To, 0 panne.",
+        "RAID 5 : $(4 - 1) \\times 4 = 12$ To, 1 panne.",
+        "RAID 6 : $(4 - 2) \\times 4 = 8$ To, 2 pannes.",
+        "RAID 10 : $\\frac{4}{2} \\times 4 = 8$ To, 1 panne garantie."
+      ],
+      "reponse": "RAID 0 : 16 To (0 panne) ; RAID 5 : 12 To (1) ; RAID 6 : 8 To (2) ; RAID 10 : 8 To (1 garantie).",
+      "difficulte": 3
+    }
+  ]
+}

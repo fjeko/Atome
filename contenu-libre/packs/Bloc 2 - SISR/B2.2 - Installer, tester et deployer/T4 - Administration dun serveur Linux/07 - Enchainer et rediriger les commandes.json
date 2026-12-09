@@ -1,0 +1,200 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-22-t4-s07",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.2 – Installer, tester et déployer une solution d'infrastructure réseau › Thème 4 – Administration d'un serveur Linux",
+  "sequence": null,
+  "seance": "Enchaîner et rediriger les commandes",
+  "ordre": 7,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu combines des commandes avec les tubes et les opérateurs ; ; && ||, tu lis le code de retour, et tu rediriges sortie standard, erreurs et entrée, y compris vers /dev/null. Tu t'entraînes à prévoir le résultat d'une ligne.",
+  "notions": [
+    "Tube",
+    "Enchaînement inconditionnel",
+    "Enchaînement conditionnel",
+    "Code de retour",
+    "Redirection de la sortie standard",
+    "Redirection de la sortie d'erreur",
+    "> et >>",
+    "Redirection de l'entrée",
+    "/dev/null",
+    "Combinaison de tubes, opérateurs et redirections"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-22-t4-s07-s01",
+      "titre": "Tubes et enchaînements",
+      "contenu": "Le **tube** `|` envoie la sortie d'une commande vers l'entrée de la suivante :\n\n```bash\ncat commandes.txt | sort | uniq -c | sort -rn | head -n 3\n```\n\nPour enchaîner des commandes **indépendantes** ou **dépendantes** :\n\n| Opérateur | Sens |\n| --- | --- |\n| `a ; b` | lance `b` après `a`, quel que soit le résultat |\n| `a && b` | lance `b` seulement si `a` a réussi |\n| `a \\|\\| b` | lance `b` seulement si `a` a échoué |\n\nChaque commande termine avec un **code de retour**, lu dans `$?` : **0 = succès**, une valeur différente = échec.\n\n```bash\ngrep -q zebre /etc/passwd ; echo $?     # 1 : aucune ligne trouvée\nls /etc ; echo $?                       # 0 : succès\n```\n\nExemples de lecture : `mkdir sauvegardes && cd sauvegardes` n'entre dans le dossier que s'il a pu être créé. `test -f config.ini || echo \"config manquante\"` n'affiche le message que si le fichier n'existe pas.\n\nOn les combine : `a && b || c` lance `b` si `a` réussit, et `c` si `a` **ou** `b` échoue. Attention à cette subtilité : si `a` réussit mais que `b` échoue, `c` est quand même exécutée.",
+      "notions": [
+        "Tube",
+        "Enchaînement inconditionnel",
+        "Enchaînement conditionnel",
+        "Code de retour"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t4-s07-s02",
+      "titre": "Rediriger la sortie standard et la sortie d'erreur",
+      "contenu": "Chaque commande dispose de trois flux : l'**entrée standard** (0), la **sortie standard** (1) et la **sortie d'erreur** (2).\n\n```bash\necho \"alpha\" > notes.txt      # > crée le fichier ou l'ÉCRASE\necho \"beta\" >> notes.txt      # >> AJOUTE à la fin du fichier\nls /inconnu 2> erreurs.txt    # 2> envoie seulement les erreurs dans un fichier\nls /etc /inconnu > tout.txt 2>&1   # sortie standard ET erreurs dans le même fichier\nls /etc /inconnu &> tout.txt       # forme courte équivalente de bash\n```\n\nLe **piège** classique : confondre `>` et `>>`. Si tu écris `journal.log` avec `>` au lieu de `>>`, chaque exécution écrase l'historique précédent. À l'inverse, avec `>>` un fichier de résultats grossit sans fin.\n\nPour `2>&1`, l'ordre compte : `commande > fichier 2>&1` redirige les deux vers le fichier. En écrivant `commande 2>&1 > fichier`, les erreurs vont encore sur le terminal, car `2>&1` est évalué avant que la sortie ne change.\n\nExemple : le script de sauvegarde de la ferme écrit `./sauvegarde.sh >> /var/log/sauvegarde.log 2>&1` pour garder la trace des succès **et** des erreurs.",
+      "notions": [
+        "Redirection de la sortie standard",
+        "Redirection de la sortie d'erreur",
+        "> et >>"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t4-s07-s03",
+      "titre": "Redirection d'entrée et /dev/null",
+      "contenu": "La redirection `<` fournit le contenu d'un fichier comme **entrée standard** :\n\n```bash\nsort < noms.txt           # équivaut à sort noms.txt\nwc -l < noms.txt          # affiche seulement le nombre, sans le nom du fichier\n```\n\n`/dev/null` est un fichier spécial : tout ce qu'on y écrit disparaît, d'où le surnom de « trou noir ». Il sert à faire taire une sortie :\n\n```bash\nls /etc/hostname /etc/inexistant 2>/dev/null     # n'affiche que /etc/hostname\ncommande > /dev/null 2>&1                        # supprime toute sortie\n```\n\nDans un script, on s'en sert pour tester une condition sans afficher de bruit :\n\n```bash\nif grep -q \"listen 80\" /etc/nginx/sites-enabled/default 2>/dev/null; then\n    echo \"port 80 configuré\"\nfi\n```\n\nAttention : rediriger les erreurs vers `/dev/null` cache aussi les vrais problèmes. Ne le fais pas pendant un diagnostic.",
+      "notions": [
+        "Redirection de l'entrée",
+        "/dev/null"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t4-s07-s04",
+      "titre": "S'entraîner : prévoir le résultat d'une ligne",
+      "contenu": "Pour prévoir une ligne, lis de gauche à droite en repérant : les **tubes** (qui font circuler la sortie), les **opérateurs** (`;`, `&&`, `||`) qui découpent la ligne en commandes, et les **redirections** qui détournent les flux avant l'exécution.\n\nLe fichier `commandes.txt` de la plateforme de cours de musique contient :\n\n```text\nviolon\npiano\nviolon\nflute\npiano\nviolon\n```\n\nCommande : `sort commandes.txt | uniq -c | sort -rn | head -n 1`\n\n- `sort` classe : flute, piano, piano, violon, violon, violon ;\n- `uniq -c` compte les doublons consécutifs : `1 flute`, `2 piano`, `3 violon` ;\n- `sort -rn` trie par nombre décroissant : violon en premier ;\n- `head -n 1` garde la première ligne : `      3 violon`.\n\nAutre exemple : `grep -c violon commandes.txt` affiche `3` (nombre de lignes qui contiennent « violon »).\n\nPiège final : `uniq` ne compte que les doublons **consécutifs**, d'où le `sort` obligatoire avant lui.",
+      "notions": [
+        "Combinaison de tubes, opérateurs et redirections"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-22-t4-s07-c001",
+      "section": "libre-sisr-22-t4-s07-s01",
+      "type": "question",
+      "recto": "Que signifie un code de retour égal à 0 ?",
+      "verso": "La commande s'est terminée avec succès (toute autre valeur indique une erreur). On le lit avec `echo $?`.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t4-s07-c002",
+      "section": "libre-sisr-22-t4-s07-s01",
+      "type": "qcm",
+      "question": "Quelle ligne exécute `echo \"ok\"` seulement si `cd /srv/data` réussit ?",
+      "choix": [
+        "cd /srv/data ; echo \"ok\"",
+        "cd /srv/data && echo \"ok\"",
+        "cd /srv/data || echo \"ok\"",
+        "cd /srv/data | echo \"ok\""
+      ],
+      "bonneReponse": 1,
+      "explication": "`&&` exécute la commande suivante uniquement si la précédente a un code de retour 0.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t4-s07-c003",
+      "section": "libre-sisr-22-t4-s07-s01",
+      "type": "exercice",
+      "enonce": "Le dossier `/srv/inconnu` n'existe pas. Prévois exactement ce qu'affiche la ligne suivante (les messages d'erreur compris), dans l'ordre :\n```bash\ncd /srv/inconnu && echo \"A\" || echo \"B\"; echo \"C\"\n```",
+      "etapes": [
+        "`cd` échoue : un message d'erreur est affiché (sortie d'erreur)",
+        "Avec `&&`, `echo \"A\"` n'est pas exécuté",
+        "Avec `||`, la commande suivante est exécutée car le groupe précédent a échoué : `B` s'affiche",
+        "Après `;`, `echo \"C\"` s'exécute toujours"
+      ],
+      "reponse": "Message d'erreur de `cd` (aucun fichier ou dossier de ce type), puis `B`, puis `C`.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t4-s07-c004",
+      "section": "libre-sisr-22-t4-s07-s02",
+      "type": "question",
+      "recto": "Quelle est la différence entre `>` et `>>` ?",
+      "verso": "`>` crée le fichier ou écrase son contenu ; `>>` ajoute à la fin sans effacer.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t4-s07-c005",
+      "section": "libre-sisr-22-t4-s07-s02",
+      "type": "qcm",
+      "question": "Quelle commande envoie à la fois la sortie standard et les erreurs de `script.sh` dans `journal.log` ?",
+      "choix": [
+        "script.sh 2> journal.log",
+        "script.sh > journal.log 2>&1",
+        "script.sh 1> 2> journal.log",
+        "script.sh | journal.log"
+      ],
+      "bonneReponse": 1,
+      "explication": "`> journal.log` redirige la sortie standard, puis `2>&1` envoie les erreurs au même endroit.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t4-s07-c006",
+      "section": "libre-sisr-22-t4-s07-s02",
+      "type": "exercice",
+      "enonce": "Prévois le contenu de `notes.txt` à la fin de ces commandes :\n```bash\necho \"alpha\" > notes.txt\necho \"beta\" >> notes.txt\necho \"gamma\" > notes.txt\ncat notes.txt\n```",
+      "etapes": [
+        "Ligne 1 : `>` crée le fichier avec `alpha`",
+        "Ligne 2 : `>>` ajoute `beta` : le fichier contient alpha puis beta",
+        "Ligne 3 : `>` écrase tout le contenu : il ne reste que `gamma`"
+      ],
+      "reponse": "Seule la ligne `gamma` s'affiche.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t4-s07-c007",
+      "section": "libre-sisr-22-t4-s07-s03",
+      "type": "question",
+      "recto": "À quoi sert /dev/null ?",
+      "verso": "À jeter une sortie : tout ce qu'on y écrit est supprimé (par exemple `2>/dev/null` masque les erreurs).",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t4-s07-c008",
+      "section": "libre-sisr-22-t4-s07-s03",
+      "type": "qcm",
+      "question": "Que fait `wc -l < noms.txt` ?",
+      "choix": [
+        "il écrit le nombre de lignes dans noms.txt",
+        "il affiche le nombre de lignes de noms.txt, lues sur l'entrée standard",
+        "il supprime noms.txt",
+        "il compte les fichiers du dossier"
+      ],
+      "bonneReponse": 1,
+      "explication": "`<` redirige noms.txt vers l'entrée de `wc -l`, qui compte les lignes.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t4-s07-c009",
+      "section": "libre-sisr-22-t4-s07-s04",
+      "type": "question",
+      "recto": "Pourquoi faut-il trier avec `sort` avant d'utiliser `uniq -c` ?",
+      "verso": "Parce que `uniq` ne regroupe que les lignes identiques consécutives ; sans tri, les doublons éloignés ne sont pas comptés ensemble.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t4-s07-c010",
+      "section": "libre-sisr-22-t4-s07-s04",
+      "type": "exercice",
+      "enonce": "Le fichier `commandes.txt` contient, une par ligne : violon, piano, violon, flute, piano, violon. Prévois la sortie de `sort commandes.txt | uniq -c | sort -rn | head -n 1`, puis de `grep -c piano commandes.txt`, puis de `ls /etc/hostname /etc/inexistant 2>/dev/null`.",
+      "etapes": [
+        "Première ligne : tri alphabétique, comptage des doublons consécutifs, tri décroissant, première ligne gardée",
+        "Deuxième ligne : `grep -c` compte les lignes qui contiennent « piano »",
+        "Troisième ligne : `/etc/inexistant` provoque une erreur qui part dans /dev/null ; `/etc/hostname` s'affiche"
+      ],
+      "reponse": "Première : `3 violon`. Deuxième : `2`. Troisième : `/etc/hostname`.",
+      "difficulte": 3
+    },
+    {
+      "id": "libre-sisr-22-t4-s07-c011",
+      "section": "libre-sisr-22-t4-s07-s04",
+      "type": "qcm",
+      "question": "Que contient `liste.txt` après `ls /etc/hostname /etc/inexistant > liste.txt 2> erreurs.txt` ?",
+      "choix": [
+        "le nom des deux fichiers",
+        "un message d'erreur",
+        "seulement `/etc/hostname`, le message d'erreur étant dans erreurs.txt",
+        "rien du tout"
+      ],
+      "bonneReponse": 2,
+      "explication": "`>` ne capte que la sortie standard (le fichier trouvé) ; `2>` envoie le message d'erreur dans `erreurs.txt`.",
+      "difficulte": 3
+    }
+  ]
+}

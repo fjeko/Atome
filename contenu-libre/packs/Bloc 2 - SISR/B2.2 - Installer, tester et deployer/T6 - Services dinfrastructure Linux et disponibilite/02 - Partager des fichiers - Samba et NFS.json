@@ -1,0 +1,178 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-22-t6-s02",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.2 – Installer, tester et déployer une solution d'infrastructure réseau › Thème 6 – Services d'infrastructure Linux et disponibilité",
+  "sequence": null,
+  "seance": "Partager des fichiers : Samba et NFS",
+  "ordre": 2,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Tu partages des dossiers depuis un serveur Linux avec Samba (pour les clients Windows) ou NFS (pour les clients Linux), tu gères les utilisateurs et tu choisis le bon protocole selon les clients.",
+  "notions": [
+    "Choix SMB ou NFS selon les clients",
+    "Déclaration d'un partage Samba",
+    "Utilisateurs Samba",
+    "Intégration de Samba à un domaine",
+    "Exports NFS",
+    "Montage NFS côté client"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-22-t6-s02-s01",
+      "titre": "Deux protocoles pour deux familles de clients",
+      "contenu": "Un **serveur de fichiers** met des dossiers à disposition sur le réseau. Sous Linux, il existe deux grandes solutions.\n\n| | SMB (Samba) | NFS |\n| --- | --- | --- |\n| Clients typiques | Windows, mais aussi Linux et macOS | Linux et Unix |\n| Authentification | Utilisateurs et mots de passe (ou domaine) | Surtout basée sur l'**adresse IP/le réseau** du client (et sur les UID en NFSv3/NFSv4 simple) |\n| Intégration annuaire | Oui (domaine Active Directory) | Possible avec Kerberos, plus complexe |\n| Logiciel serveur | `samba` | `nfs-kernel-server` |\n\nLa règle de choix est simple : **si des postes Windows doivent accéder au partage, on utilise SMB**. Si tous les clients sont Linux (serveurs, postes de développeurs), NFS est plus léger et plus naturel, car il respecte les droits Unix.\n\nExemple fictif : le réseau de jardineries **Les Jardins du Vallon** a des caisses sous Windows qui lisent un catalogue de prix, et trois serveurs Linux qui s'échangent des sauvegardes. Le catalogue sera partagé par SMB, le dossier de sauvegardes par NFS.\n\nUn même serveur peut proposer les deux en même temps sur des dossiers différents. En revanche, évite d'exporter **le même dossier** en SMB et en NFS avec écriture des deux côtés : les verrouillages de fichiers ne sont pas partagés entre les deux protocoles et cela provoque des conflits.",
+      "notions": [
+        "Choix SMB ou NFS selon les clients"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t6-s02-s02",
+      "titre": "Déclarer un partage Samba",
+      "contenu": "Samba se configure dans `/etc/samba/smb.conf`, en format **ini** : une section `[global]` pour les paramètres généraux, puis une section **par partage**.\n\n```ini\n[global]\n   workgroup = JARDINS\n   server string = Serveur de fichiers Jardins du Vallon\n   security = user\n   map to guest = never\n\n[catalogue]\n   comment = Catalogue des prix (lecture)\n   path = /srv/partages/catalogue\n   read only = yes\n   valid users = @caisses, @direction\n\n[direction]\n   comment = Documents de la direction\n   path = /srv/partages/direction\n   read only = no\n   valid users = @direction\n   create mask = 0660\n   directory mask = 0770\n```\n\n- `[catalogue]` est le **nom du partage** : les clients y accèdent par `\\\\srv-fichiers\\catalogue`.\n- `path` est le dossier réel sur le serveur.\n- `valid users` limite l'accès ; le préfixe `@` désigne un **groupe Linux**.\n- `read only = yes` : les caisses ne peuvent que lire le catalogue.\n\nLes droits finaux sont l'**intersection** des droits du partage et des droits du système de fichiers Linux : même si Samba autorise l'écriture, l'utilisateur doit aussi avoir le droit d'écrire dans le dossier (`chmod`/`chown`).\n\nUn utilisateur Samba doit d'abord **exister comme utilisateur Linux**, puis recevoir un mot de passe Samba (distinct de son mot de passe système) :\n\n```bash\nsudo groupadd direction\nsudo useradd -M -s /usr/sbin/nologin -G direction marie\nsudo smbpasswd -a marie\ntestparm\nsudo systemctl restart smbd\n```\n\n`testparm` vérifie la syntaxe de `smb.conf`. Piège classique : l'utilisateur Linux existe, mais **on a oublié `smbpasswd -a`** : la connexion SMB est alors refusée.",
+      "notions": [
+        "Déclaration d'un partage Samba",
+        "Utilisateurs Samba"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t6-s02-s03",
+      "titre": "Intégrer Samba à un domaine Active Directory",
+      "contenu": "Dans une entreprise qui possède déjà un domaine **Active Directory**, on ne veut pas recréer les comptes à la main. Le serveur Samba peut alors **devenir membre du domaine** : les utilisateurs se connectent avec leur compte de domaine et leur mot de passe habituel.\n\nLes principes :\n\n- le serveur Samba est un **serveur membre**, pas un contrôleur de domaine ;\n- le paramètre central devient `security = ads` et on déclare le domaine avec `realm` et `workgroup` ;\n- l'**horloge** du serveur doit être à moins de 5 minutes de celle du contrôleur (Kerberos), et le DNS du serveur doit pointer vers le DNS du domaine ;\n- un service (**winbind** ou **sssd**) fait le lien entre les comptes du domaine et les UID/GID Linux.\n\nExtrait typique, domaine fictif `jardins.lan` :\n\n```ini\n[global]\n   workgroup = JARDINS\n   realm = JARDINS.LAN\n   security = ads\n   idmap config * : backend = tdb\n   idmap config * : range = 3000-7999\n   idmap config JARDINS : backend = rid\n   idmap config JARDINS : range = 10000-999999\n   winbind use default domain = yes\n```\n\nL'inscription se fait avec un compte administrateur du domaine :\n\n```bash\nsudo net ads join -U administrateur\nsudo systemctl restart smbd nmbd winbind\nwbinfo -u    # liste les utilisateurs du domaine\n```\n\nEnsuite, dans une section de partage, `valid users = @\"JARDINS\\direction\"` autorise un **groupe du domaine**. **Piège** : si le DNS du serveur ne trouve pas le contrôleur de domaine ou si l'heure dérive, l'inscription échoue.",
+      "notions": [
+        "Intégration de Samba à un domaine"
+      ]
+    },
+    {
+      "id": "libre-sisr-22-t6-s02-s04",
+      "titre": "NFS : exporter et monter",
+      "contenu": "Avec NFS, le serveur **exporte** des dossiers, les clients les **montent** dans leur arborescence comme s'ils étaient locaux.\n\nCôté **serveur** (Debian) :\n\n```bash\nsudo apt install nfs-kernel-server\nsudo mkdir -p /srv/sauvegardes\n```\n\nOn déclare l'export dans `/etc/exports` :\n\n```text\n# dossier         clients(options)\n/srv/sauvegardes  10.20.0.0/24(rw,sync,no_subtree_check)\n/srv/docs-publics 10.20.0.0/24(ro,sync,no_subtree_check)\n```\n\n- Chaque ligne : le dossier, puis le **réseau ou la machine autorisée**, puis les options entre parenthèses **collées** au client (pas d'espace avant la parenthèse).\n- `rw` / `ro` : écriture ou lecture seule ; `sync` : le serveur confirme l'écriture après l'avoir réellement enregistrée.\n- Par défaut, l'utilisateur root du client est transformé en utilisateur sans droits (`root_squash`) : c'est une protection, ne l'enlève pas sans raison.\n\nOn applique et on vérifie :\n\n```bash\nsudo exportfs -ra\nsudo exportfs -v\n```\n\nCôté **client** Linux :\n\n```bash\nsudo apt install nfs-common\nsudo mkdir -p /mnt/sauvegardes\nsudo mount -t nfs4 10.20.0.5:/srv/sauvegardes /mnt/sauvegardes\n```\n\nPour que le montage soit permanent, une ligne dans `/etc/fstab` :\n\n```text\n10.20.0.5:/srv/sauvegardes  /mnt/sauvegardes  nfs4  defaults,_netdev  0  0\n```\n\n**Piège** : une ligne `/srv/x 10.20.0.0/24 (rw)` avec un espace avant la parenthèse donne les droits `rw` à **tout le monde**, et pas au réseau indiqué.",
+      "notions": [
+        "Exports NFS",
+        "Montage NFS côté client"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-22-t6-s02-c001",
+      "section": "libre-sisr-22-t6-s02-s01",
+      "type": "question",
+      "recto": "Des postes Windows doivent écrire dans un partage hébergé sur un serveur Linux. Quel protocole et quel logiciel utilises-tu ?",
+      "verso": "SMB, avec Samba (les clients Windows ne parlent pas NFS par défaut).",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t6-s02-c002",
+      "section": "libre-sisr-22-t6-s02-s01",
+      "type": "qcm",
+      "question": "Trois serveurs Debian doivent se partager un dossier de sauvegardes, sans aucun poste Windows. Quel choix est le plus naturel ?",
+      "choix": [
+        "Samba avec un compte par serveur",
+        "NFS, qui respecte les droits Unix et est léger pour des clients Linux",
+        "FTP anonyme",
+        "Un partage SMB ouvert à tous"
+      ],
+      "bonneReponse": 1,
+      "explication": "Entre systèmes Linux, NFS est simple et efficace et reprend le modèle de droits Unix. Samba reste possible mais n'est pas nécessaire sans client Windows.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t6-s02-c003",
+      "section": "libre-sisr-22-t6-s02-s02",
+      "type": "question",
+      "recto": "Que fait la commande smbpasswd -a marie, et quelle condition doit être remplie avant ?",
+      "verso": "Elle crée le compte Samba de marie avec son mot de passe SMB. L'utilisateur marie doit déjà exister comme utilisateur Linux.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t6-s02-c004",
+      "section": "libre-sisr-22-t6-s02-s02",
+      "type": "qcm",
+      "question": "Dans smb.conf, valid users = @direction signifie que :",
+      "choix": [
+        "seul l'utilisateur nommé direction peut se connecter",
+        "les membres du groupe Linux direction peuvent accéder au partage",
+        "le partage est visible uniquement depuis le sous-réseau direction",
+        "le partage est en lecture seule pour tous"
+      ],
+      "bonneReponse": 1,
+      "explication": "Le préfixe @ désigne un groupe. Ici, tous les membres du groupe Linux direction sont autorisés.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t6-s02-c005",
+      "section": "libre-sisr-22-t6-s02-s02",
+      "type": "exercice",
+      "enonce": "Écris, en format smb.conf, un partage nommé photos pointant vers /srv/partages/photos, accessible en lecture et écriture uniquement par le groupe Linux \"communication\" dans le réseau d'un festival. Dis ensuite quels clients peuvent s'y connecter.",
+      "etapes": [
+        "Section [photos] avec path vers /srv/partages/photos.",
+        "read only = no pour autoriser l'écriture, valid users = @communication pour limiter au groupe.",
+        "Les clients : tout poste SMB (Windows, Linux, macOS) dont l'utilisateur est membre du groupe et possède un compte Samba."
+      ],
+      "reponse": "```ini\n[photos]\n   path = /srv/partages/photos\n   read only = no\n   valid users = @communication\n```\nAccès : les membres du groupe communication ayant un compte Samba (smbpasswd -a), depuis Windows, Linux ou macOS.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t6-s02-c006",
+      "section": "libre-sisr-22-t6-s02-s03",
+      "type": "question",
+      "recto": "Pourquoi vérifier l'horloge et le DNS avant d'inscrire un serveur Samba dans un domaine Active Directory ?",
+      "verso": "Kerberos tolère au plus environ 5 minutes d'écart d'horloge, et le serveur doit retrouver le contrôleur de domaine via le DNS du domaine. Sinon, l'inscription échoue.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t6-s02-c007",
+      "section": "libre-sisr-22-t6-s02-s03",
+      "type": "qcm",
+      "question": "Quel paramètre smb.conf place Samba en serveur membre d'un domaine Active Directory ?",
+      "choix": [
+        "security = user",
+        "security = share",
+        "security = ads",
+        "map to guest = ads"
+      ],
+      "bonneReponse": 2,
+      "explication": "security = ads, avec realm et workgroup, déclare Samba comme membre du domaine. security = user gère des comptes locaux au serveur.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t6-s02-c008",
+      "section": "libre-sisr-22-t6-s02-s04",
+      "type": "question",
+      "recto": "Quelle commande applique les modifications faites dans /etc/exports sans redémarrer le serveur NFS ?",
+      "verso": "exportfs -ra (recharge et réexporte la table des exports).",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t6-s02-c009",
+      "section": "libre-sisr-22-t6-s02-s04",
+      "type": "qcm",
+      "question": "Dans /etc/exports, quelle ligne exporte /srv/docs en lecture seule pour 10.20.0.0/24 ?",
+      "choix": [
+        "/srv/docs 10.20.0.0/24 (ro)",
+        "/srv/docs 10.20.0.0/24(ro,sync,no_subtree_check)",
+        "/srv/docs (ro) 10.20.0.0/24",
+        "/srv/docs 10.20.0.0/24:ro"
+      ],
+      "bonneReponse": 1,
+      "explication": "Les options se placent entre parenthèses collées au client. Avec un espace avant la parenthèse, les options s'appliqueraient à tous les clients.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t6-s02-c010",
+      "section": "libre-sisr-22-t6-s02-s04",
+      "type": "exercice",
+      "enonce": "Un serveur NFS 10.30.0.5 doit partager /srv/affiches en lecture seule avec le réseau 10.30.0.0/24. Écris la ligne d'export, puis la commande de montage manuel sur un client Linux dans /mnt/affiches, et la ligne fstab pour la rendre permanente.",
+      "etapes": [
+        "Ligne exports : dossier, réseau, options ro,sync,no_subtree_check.",
+        "Montage : mount -t nfs4 avec serveur:/dossier puis point de montage.",
+        "fstab : serveur:/dossier, point de montage, type nfs4, options defaults,_netdev, 0 0."
+      ],
+      "reponse": "```text\n/srv/affiches 10.30.0.0/24(ro,sync,no_subtree_check)\n```\n```bash\nsudo mount -t nfs4 10.30.0.5:/srv/affiches /mnt/affiches\n```\n```text\n10.30.0.5:/srv/affiches  /mnt/affiches  nfs4  defaults,_netdev  0  0\n```",
+      "difficulte": 2
+    }
+  ]
+}

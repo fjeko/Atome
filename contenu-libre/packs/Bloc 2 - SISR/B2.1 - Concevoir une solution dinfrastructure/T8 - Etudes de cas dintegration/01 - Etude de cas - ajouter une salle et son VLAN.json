@@ -1,0 +1,235 @@
+{
+  "formatVersion": 1,
+  "id": "libre-sisr-21-t8-s01",
+  "matiere": "Bloc 2 – SISR : solutions d'infrastructure, systèmes et réseaux",
+  "bloc": "Bloc 2",
+  "partie": "B2.1 – Concevoir une solution d'infrastructure réseau › Thème 8 – Études de cas d'intégration",
+  "sequence": null,
+  "seance": "Étude de cas : ajouter une salle et son VLAN",
+  "ordre": 1,
+  "source": {
+    "fichier": null
+  },
+  "resume": "Contenu original – licence CC BY-SA 4.0. Le lycée agricole fictif Les Hauts-Vallons ouvre une salle de TP numérique. Tu pars de l'existant, tu choisis un sous-réseau sans chevauchement, tu configures VLAN, passerelle, DHCP, Wi-Fi et isolation, puis tu valides et documentes.",
+  "notions": [
+    "Existant",
+    "Plan d'adressage",
+    "Cahier des charges",
+    "Chevauchement",
+    "VLAN 50",
+    "Dimensionnement",
+    "Trunk allowed vlan add",
+    "Interface VLAN",
+    "ip helper-address",
+    "Étendue DHCP",
+    "SSID et VLAN",
+    "ACL",
+    "Isolation",
+    "Liste de contrôle",
+    "Tests de validation",
+    "Retour arrière",
+    "Documentation"
+  ],
+  "sections": [
+    {
+      "id": "libre-sisr-21-t8-s01-s01",
+      "titre": "L'existant et la demande",
+      "contenu": "Le **lycée agricole Les Hauts-Vallons** (domaine interne `hauts-vallons.lan`) ouvre la **salle 14**, une salle de TP numérique à l'étage du bâtiment A. Besoins : 14 postes fixes, 1 imprimante, une borne Wi-Fi pour des tablettes, accès à Internet, mais **aucun accès** aux postes de l'administration ni aux serveurs, sauf DNS.\n\n**Existant.** Un commutateur de cœur de niveau 3 (CORE) fait le routage inter-VLAN avec des interfaces VLAN. Convention maison : le VLAN N a pour réseau 10.30.N.0/24 et pour passerelle 10.30.N.1.\n\n| VLAN | Usage | Réseau | Passerelle |\n|---|---|---|---|\n| 10 | Administration | 10.30.10.0/24 | 10.30.10.1 |\n| 20 | Salles informatiques | 10.30.20.0/24 | 10.30.20.1 |\n| 30 | Serveurs | 10.30.30.0/24 | 10.30.30.1 |\n| 40 | Wi-Fi invités | 10.30.40.0/24 | 10.30.40.1 |\n| 99 | Management | 10.30.99.0/24 | 10.30.99.1 |\n\nLien CORE vers le pare-feu : 10.30.0.0/30. Le serveur SRV-INFRA (10.30.30.10) assure le DNS et le DHCP. Le commutateur d'étage **SW-A2** (24 ports Fast Ethernet + 2 Gigabit) est relié à CORE par un trunk (Gi0/1 vers Gi1/0/12) qui autorise aujourd'hui les VLAN 10, 20, 40 et 99. Ses ports Fa0/1 à Fa0/8 sont utilisés (salle 12), les ports Fa0/9 à Fa0/24 sont libres.\n\nDémarche : **lire l'existant avant de proposer quoi que ce soit**. Tu dois savoir quels réseaux, quels VLAN, quels trunks et quel serveur DHCP existent.",
+      "notions": [
+        "Existant",
+        "Plan d'adressage",
+        "Cahier des charges"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t8-s01-s02",
+      "titre": "Choisir le sous-réseau et le VLAN",
+      "contenu": "Pour la salle 14, on choisit le **VLAN 50** et le réseau **10.30.50.0/24** : conforme à la convention, absent du tableau (donc **sans chevauchement**), et assez grand (254 adresses pour 14 postes, 1 imprimante, 1 borne et des tablettes avec de la marge).\n\n**Chevauchement** : deux réseaux se chevauchent s'ils partagent au moins une adresse. Exemples de mauvais choix :\n- 10.30.20.128/25 : inclus dans 10.30.20.0/24 (VLAN 20) ;\n- 10.30.0.0/23 : couvre 10.30.0.0 à 10.30.1.255, donc le lien 10.30.0.0/30 ;\n- 10.30.0.0/16 : englobe tout le plan existant.\n\nTest rapide : le préfixe proposé est-il inclus dans un existant, ou contient-il un existant ? Si oui, il y a conflit.\n\n**Répartition des adresses du VLAN 50 :**\n- 10.30.50.1 : passerelle (interface VLAN 50 sur CORE) ;\n- 10.30.50.2 à 10.30.50.19 : adresses fixes (imprimante en .10, borne Wi-Fi en .11) ;\n- 10.30.50.20 à 10.30.50.220 : étendue DHCP ;\n- 10.30.50.221 à 10.30.50.254 : réservé.\n\nUne adresse fixe doit toujours être **hors de l'étendue DHCP** pour éviter les doublons.",
+      "notions": [
+        "Chevauchement",
+        "VLAN 50",
+        "Dimensionnement"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t8-s01-s03",
+      "titre": "VLAN, trunks, passerelle et relais DHCP",
+      "contenu": "**1. Créer le VLAN** sur CORE et SW-A2 :\n\n```text\nCORE(config)# vlan 50\nCORE(config-vlan)# name SALLE14\nSW-A2(config)# vlan 50\nSW-A2(config-vlan)# name SALLE14\n```\n\n**2. Autoriser le VLAN sur le trunk.** Piège classique : sans le mot `add`, la commande **remplace** toute la liste et coupe les autres VLAN.\n\n```text\nSW-A2(config)# interface GigabitEthernet0/1\nSW-A2(config-if)# switchport trunk allowed vlan add 50\nCORE(config)# interface GigabitEthernet1/0/12\nCORE(config-if)# switchport trunk allowed vlan add 50\n```\n\n**3. Ports d'accès** de SW-A2 :\n\n```text\nSW-A2(config)# interface range FastEthernet0/9 - 23\nSW-A2(config-if-range)# switchport mode access\nSW-A2(config-if-range)# switchport access vlan 50\n```\n\n**4. Passerelle et relais DHCP** sur CORE. Une requête DHCP part en diffusion et s'arrête au routeur : `ip helper-address` les transforme en unicast vers le serveur.\n\n```text\nCORE(config)# interface vlan 50\nCORE(config-if)# ip address 10.30.50.1 255.255.255.0\nCORE(config-if)# ip helper-address 10.30.30.10\nCORE(config-if)# no shutdown\n```\n\n**5. Étendue DHCP** sur SRV-INFRA (isc-dhcp-server) :\n\n```text\nsubnet 10.30.50.0 netmask 255.255.255.0 {\n  range 10.30.50.20 10.30.50.220;\n  option routers 10.30.50.1;\n  option domain-name-servers 10.30.30.10;\n  option domain-name \"hauts-vallons.lan\";\n  default-lease-time 28800;\n}\n```\n\nSans cette déclaration du sous-réseau, le serveur ignore les requêtes relayées de ce VLAN.",
+      "notions": [
+        "Trunk allowed vlan add",
+        "Interface VLAN",
+        "ip helper-address",
+        "Étendue DHCP"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t8-s01-s04",
+      "titre": "Wi-Fi et isolation du nouveau VLAN",
+      "contenu": "La borne publie deux réseaux : **HV-SALLE14** (associé au VLAN 50) et **HV-Invites** (VLAN 40, déjà existant). Chaque SSID est lié à un VLAN : la borne étiquette le trafic en 802.1Q, c'est pourquoi son port est un trunk. Son adresse de gestion est une adresse fixe du VLAN 99 (natif).\n\n**Isolation.** Par défaut CORE route tout entre tous les VLAN : la salle 14 pourrait atteindre l'administration. On filtre avec une liste de contrôle d'accès (ACL) placée en entrée de l'interface VLAN 50 :\n\n```text\nCORE(config)# ip access-list extended SALLE14-IN\nCORE(config-ext-nacl)# permit udp any eq 68 any eq 67\nCORE(config-ext-nacl)# permit udp 10.30.50.0 0.0.0.255 host 10.30.30.10 eq 53\nCORE(config-ext-nacl)# deny ip 10.30.50.0 0.0.0.255 10.30.10.0 0.0.0.255\nCORE(config-ext-nacl)# deny ip 10.30.50.0 0.0.0.255 10.30.30.0 0.0.0.255\nCORE(config-ext-nacl)# permit ip 10.30.50.0 0.0.0.255 any\nCORE(config-ext-nacl)# exit\nCORE(config)# interface vlan 50\nCORE(config-if)# ip access-group SALLE14-IN in\n```\n\nLecture :\n- les requêtes DHCP (UDP 68 vers 67) sont autorisées, sinon les postes n'obtiendraient pas d'adresse ;\n- le DNS vers SRV-INFRA est permis ;\n- l'administration (10.30.10.0/24) et les serveurs (10.30.30.0/24) sont refusés ;\n- le reste (Internet, par exemple) est autorisé.\n\nL'ordre compte : une ACL s'évalue de haut en bas, la première règle qui correspond s'applique. Si le `permit ip ... any` était en premier, les `deny` ne serviraient à rien. Le DNS doit donc précéder le `deny` vers les serveurs.",
+      "notions": [
+        "SSID et VLAN",
+        "ACL",
+        "Isolation"
+      ]
+    },
+    {
+      "id": "libre-sisr-21-t8-s01-s05",
+      "titre": "Ordre des modifications, tests et retour arrière",
+      "contenu": "**Liste de contrôle pour ajouter un VLAN de bout en bout :**\n1. Vérifier l'absence de chevauchement et réserver le plan d'adressage.\n2. Sauvegarder les configurations actuelles (plan de retour arrière).\n3. Créer le VLAN sur tous les commutateurs concernés.\n4. Autoriser le VLAN (`add`) sur chaque trunk du chemin.\n5. Affecter les ports d'accès, configurer le trunk de la borne.\n6. Créer l'interface VLAN (passerelle) et le relais DHCP.\n7. Créer l'étendue DHCP, puis l'ACL.\n8. Tester, corriger.\n9. Enregistrer (`copy running-config startup-config`) et mettre à jour la documentation.\n\n**Sauvegarde et retour arrière** :\n\n```text\nCORE# copy running-config flash:avant-vlan50.cfg\n```\nSi tout échoue : `no interface vlan 50`, `switchport trunk allowed vlan remove 50` sur les trunks, `no vlan 50`.\n\n**Tests de validation :**\n- `show vlan brief` : VLAN 50 présent, ports affectés ;\n- `show interfaces trunk` : VLAN 50 autorisé et actif sur les deux trunks ;\n- un poste de la salle reçoit une adresse 10.30.50.x, la bonne passerelle et le DNS ;\n- ping de la passerelle 10.30.50.1, puis d'Internet, résolution d'un nom ;\n- ping vers 10.30.10.x : doit échouer (isolation) ;\n- un client Wi-Fi sur HV-SALLE14 reçoit aussi une adresse en 10.30.50.x.\n\n**Documentation à mettre à jour** : plan d'adressage, schéma, tableau des ports de SW-A2, configuration de la borne. Avant de déployer en réel, on **maquette** (Packet Tracer ou GNS3) pour vérifier la logique.",
+      "notions": [
+        "Liste de contrôle",
+        "Tests de validation",
+        "Retour arrière",
+        "Documentation"
+      ]
+    }
+  ],
+  "cartes": [
+    {
+      "id": "libre-sisr-21-t8-s01-c001",
+      "section": "libre-sisr-21-t8-s01-s01",
+      "type": "qcm",
+      "question": "Avant d'ajouter un VLAN dans un réseau existant, quelle est la première action ?",
+      "choix": [
+        "Créer le VLAN sur le premier commutateur venu",
+        "Relever l'existant : réseaux, VLAN, trunks, serveur DHCP, convention d'adressage",
+        "Acheter une borne Wi-Fi",
+        "Configurer le DHCP"
+      ],
+      "bonneReponse": 1,
+      "explication": "On commence par l'existant pour choisir un sous-réseau cohérent et ne rien chevaucher.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t8-s01-c002",
+      "section": "libre-sisr-21-t8-s01-s01",
+      "type": "question",
+      "recto": "Quel est l'intérêt de la convention « VLAN N = réseau 10.30.N.0/24, passerelle 10.30.N.1 » ?",
+      "verso": "Elle rend le plan prévisible : en voyant un numéro de VLAN, on connaît son réseau et sa passerelle. Cela réduit les erreurs et facilite la documentation.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t8-s01-c003",
+      "section": "libre-sisr-21-t8-s01-s02",
+      "type": "qcm",
+      "question": "Existant : 10.30.10.0/24, 10.30.20.0/24, 10.30.30.0/24, 10.30.40.0/24, 10.30.99.0/24 et 10.30.0.0/30. Quel nouveau sous-réseau est valable pour un nouveau VLAN ?",
+      "choix": [
+        "10.30.20.128/25",
+        "10.30.0.0/23",
+        "10.30.50.0/24",
+        "10.30.0.0/16"
+      ],
+      "bonneReponse": 2,
+      "explication": "10.30.50.0/24 n'inclut aucun réseau existant et n'est inclus dans aucun. Les autres chevauchent le VLAN 20, le lien pare-feu ou tout le plan.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t8-s01-c004",
+      "section": "libre-sisr-21-t8-s01-s02",
+      "type": "exercice",
+      "enonce": "Le lycée veut un VLAN 60 de 100 postes. Existant : 10.30.10.0/24, 10.30.20.0/24, 10.30.30.0/24, 10.30.40.0/24, 10.30.50.0/24, 10.30.99.0/24, 10.30.0.0/30. Propose le réseau, la passerelle et justifie la taille.",
+      "etapes": [
+        "Appliquer la convention : VLAN 60, réseau 10.30.60.0/24.",
+        "Vérifier l'absence de chevauchement avec la liste.",
+        "Compter les adresses : un /24 offre 254 hôtes."
+      ],
+      "reponse": "Réseau 10.30.60.0/24, passerelle 10.30.60.1. 254 adresses suffisent pour 100 postes avec une marge. Aucun chevauchement.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t8-s01-c005",
+      "section": "libre-sisr-21-t8-s01-s03",
+      "type": "question",
+      "recto": "Que se passe-t-il si on tape « switchport trunk allowed vlan 50 » (sans add) sur un trunk qui transportait déjà les VLAN 10, 20, 40 et 99 ?",
+      "verso": "La liste est remplacée : seul le VLAN 50 reste autorisé et les autres VLAN sont coupés sur ce trunk. Il faut écrire « switchport trunk allowed vlan add 50 ».",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t8-s01-c006",
+      "section": "libre-sisr-21-t8-s01-s03",
+      "type": "qcm",
+      "question": "Pourquoi faut-il « ip helper-address 10.30.30.10 » sur l'interface VLAN 50, alors que le serveur DHCP est dans le VLAN 30 ?",
+      "choix": [
+        "Pour donner une adresse IP à l'interface",
+        "Pour relayer les diffusions DHCP des postes vers le serveur situé dans un autre réseau",
+        "Pour activer le routage",
+        "Pour créer le VLAN 50"
+      ],
+      "bonneReponse": 1,
+      "explication": "Les requêtes DHCP des clients sont des diffusions limitées à leur réseau. Le relais les transmet en unicast au serveur 10.30.30.10.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t8-s01-c007",
+      "section": "libre-sisr-21-t8-s01-s03",
+      "type": "exercice",
+      "enonce": "Écris les commandes qui font de la borne Wi-Fi (branchée sur SW-A2 Fa0/24) un port trunk autorisant les VLAN 40, 50 et 99 avec le VLAN natif 99.",
+      "etapes": [
+        "Se placer sur l'interface Fa0/24.",
+        "Passer le port en trunk.",
+        "Définir la liste autorisée et le VLAN natif."
+      ],
+      "reponse": "```text\ninterface FastEthernet0/24\n switchport mode trunk\n switchport trunk allowed vlan 40,50,99\n switchport trunk native vlan 99\n```",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t8-s01-c008",
+      "section": "libre-sisr-21-t8-s01-s04",
+      "type": "qcm",
+      "question": "Pourquoi la règle « permit udp ... host 10.30.30.10 eq 53 » est-elle placée avant « deny ip ... 10.30.30.0 0.0.0.255 » ?",
+      "choix": [
+        "Parce que le DNS est en UDP",
+        "Parce que l'ACL s'évalue de haut en bas : le deny l'aurait sinon bloqué",
+        "Pour accélérer le routage",
+        "Pour que le DHCP fonctionne"
+      ],
+      "bonneReponse": 1,
+      "explication": "La première règle qui correspond s'applique. Le DNS vise le serveur 10.30.30.10, qui est dans le réseau refusé : il doit être autorisé avant le deny.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t8-s01-c009",
+      "section": "libre-sisr-21-t8-s01-s04",
+      "type": "question",
+      "recto": "Pourquoi le port de la borne Wi-Fi est-il un trunk et pas un port d'accès ?",
+      "verso": "Parce que la borne publie plusieurs SSID, chacun dans un VLAN différent (40 et 50) : elle doit étiqueter ses trames en 802.1Q.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t8-s01-c010",
+      "section": "libre-sisr-21-t8-s01-s05",
+      "type": "question",
+      "recto": "Quelle sauvegarde et quel plan prépares-tu avant de modifier CORE pour le VLAN 50 ?",
+      "verso": "Une copie de la configuration courante (par exemple copy running-config flash:avant-vlan50.cfg) et la liste des commandes inverses (no interface vlan 50, trunk allowed vlan remove 50, no vlan 50).",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t8-s01-c011",
+      "section": "libre-sisr-21-t8-s01-s05",
+      "type": "exercice",
+      "enonce": "Un poste de la salle 14 obtient l'adresse 169.254.12.7 au lieu d'une adresse 10.30.50.x. En te servant de la liste de contrôle, cite dans l'ordre trois maillons à vérifier.",
+      "etapes": [
+        "169.254.x.x signifie qu'aucune réponse DHCP n'est arrivée.",
+        "Vérifier le chemin : VLAN et trunks.",
+        "Vérifier le relais et le serveur."
+      ],
+      "reponse": "1) le port est en VLAN 50 et le VLAN 50 est autorisé sur les deux trunks (show interfaces trunk) ; 2) l'interface VLAN 50 existe avec ip helper-address 10.30.30.10 ; 3) l'étendue 10.30.50.0/24 existe sur le serveur DHCP.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t8-s01-c012",
+      "section": "libre-sisr-21-t8-s01-s05",
+      "type": "qcm",
+      "question": "Après l'ajout du VLAN 50, les postes de la salle n'obtiennent aucune adresse, le trunk CORE vers SW-A2 autorise 10,20,40,99. Quelle est la cause la plus probable ?",
+      "choix": [
+        "Le masque du VLAN 50 est trop petit",
+        "Le VLAN 50 n'a pas été ajouté (add) à la liste autorisée du trunk",
+        "Le serveur DNS est arrêté",
+        "La borne Wi-Fi est en trunk"
+      ],
+      "bonneReponse": 1,
+      "explication": "Sans le VLAN 50 dans la liste autorisée du trunk, les trames de la salle n'atteignent pas CORE : le maillon oublié est le trunk.",
+      "difficulte": 2
+    }
+  ]
+}
