@@ -1,10 +1,11 @@
 # Cours libres BTS SIO – 1re année
 
-513 séances de cours avec leurs cartes de révision (questions, QCM, exercices), **originales** et sous licence
+537 séances de cours avec leurs cartes de révision (questions, QCM, exercices), **originales** et sous licence
 **CC BY-SA 4.0**. Elles sont livrées avec Atome pour que tu aies de quoi réviser dès l'installation.
 
 Programme couvert (BTS SIO, 1re année) : Bloc 1 (support et services), Bloc 2 **option SLAM** (70 séances) et
-**option SISR** (73 séances, 673 cartes : B2.1 conception et B2.2 installation d'une infrastructure réseau), Bloc 3
+**option SISR** (97 séances, 905 cartes : B2.1 conception, B2.2 installation, B2.3 exploitation, dépannage et
+supervision d'une infrastructure réseau), Bloc 3
 (cybersécurité), algorithmique appliquée, mathématiques, anglais, CEJM (culture économique, juridique et managériale).
 
 ## Comment ces cours ont été écrits (méthode « salle blanche »)
@@ -22,9 +23,9 @@ Le but : des cours que n'importe qui peut réutiliser, **sans reprendre le texte
    Premier contrôle : 457 suites dans 108 packs ; environ 175 passages réécrits ; au dernier contrôle, il ne reste
    que 181 suites (dans 38 packs), toutes examinées et gardées pour une raison valable : textes de loi cités avec
    leur référence, intitulés officiels du référentiel, définitions mathématiques standard, noms d'interface
-   imposés, énumérations banales. Bloc 2 SISR (contrôle séparé) : 642 suites au premier passage, environ 85
-   passages de texte réécrits ; il ne reste aucune phrase rédigée en commun, seulement des commandes,
-   configurations, adresses IP et sorties d'équipements standard, et l'intitulé officiel de la compétence B2.2.
+   imposés, énumérations banales. Bloc 2 SISR (contrôle séparé) : environ 105 passages de texte réécrits ;
+   il ne reste que des commandes, configurations, adresses IP et sorties d'équipements standard, les
+   intitulés officiels des compétences et le nom d'un réglage de stratégie de groupe Windows.
 
 Les cours d'origine, les fiches intermédiaires et les rapports de contrôle ne sont **pas** publiés.
 
