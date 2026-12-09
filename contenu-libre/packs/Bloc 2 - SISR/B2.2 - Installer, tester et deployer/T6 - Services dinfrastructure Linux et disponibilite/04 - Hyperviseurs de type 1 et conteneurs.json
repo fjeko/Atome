@@ -75,10 +75,10 @@
         "Proxmox VE",
         "VMware ESXi",
         "VirtualBox",
-        "Hyper-V en rôle sur Windows Server cœur"
+        "Xen"
       ],
       "bonneReponse": 2,
-      "explication": "VirtualBox s'exécute comme une application dans un système hôte existant. Les autres s'installent comme hyperviseurs de type 1.",
+      "explication": "VirtualBox s'exécute comme une application dans un système hôte existant. Les autres (Proxmox VE, ESXi, Xen) s'installent directement sur le matériel : ce sont des hyperviseurs de type 1.",
       "difficulte": 1
     },
     {

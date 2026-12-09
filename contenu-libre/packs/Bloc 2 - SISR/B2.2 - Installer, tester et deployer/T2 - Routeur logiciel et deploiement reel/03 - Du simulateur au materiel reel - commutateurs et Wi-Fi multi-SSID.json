@@ -110,6 +110,18 @@
     {
       "id": "libre-sisr-22-t2-s03-c006",
       "section": "libre-sisr-22-t2-s03-s03",
+      "type": "exercice",
+      "enonce": "Un point d'accès diffuse `Velo-Staff` (VLAN 20) et `Velo-Invites` (VLAN 30), et se gère en VLAN 99. Il est branché sur le port `GigabitEthernet0/12` d'un commutateur Cisco. Écris la configuration de ce port.",
+      "etapes": [
+        "Un seul câble pour plusieurs VLAN : le port doit être en trunk.",
+        "Autoriser les VLAN 20 et 30 (SSID) et 99 (gestion)."
+      ],
+      "reponse": "```text\ninterface GigabitEthernet0/12\n switchport mode trunk\n switchport trunk allowed vlan 20,30,99\n```",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t2-s03-c007",
+      "section": "libre-sisr-22-t2-s03-s03",
       "type": "qcm",
       "question": "Un point d'accès diffuse deux SSID liés aux VLAN 20 et 30. Comment configurer le port du commutateur ?",
       "choix": [
@@ -123,7 +135,7 @@
       "difficulte": 1
     },
     {
-      "id": "libre-sisr-22-t2-s03-c007",
+      "id": "libre-sisr-22-t2-s03-c008",
       "section": "libre-sisr-22-t2-s03-s03",
       "type": "question",
       "recto": "Les invités du SSID VLAN 30 n'obtiennent pas d'adresse alors que le SSID VLAN 20 fonctionne. Quelle est la cause la plus probable sur le port du point d'accès ?",

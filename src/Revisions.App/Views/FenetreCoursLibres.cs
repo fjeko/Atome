@@ -8,7 +8,7 @@ namespace Revisions.App.Views;
 /// </summary>
 public sealed class FenetreCoursLibres(int nombreDeCours) : FenetreDialogue(
     "Bienvenue dans Atome",
-    $"Charger les cours libres BTS SIO SLAM – 1re année ? ({nombreDeCours} cours, licence libre)\n\n" +
+    $"Charger les cours libres BTS SIO – 1re année ? ({nombreDeCours} cours, licence libre)\n\n" +
     "Ce sont des cours originaux livrés avec Atome, avec leurs cartes de révision. Tu pourras les masquer ou les remettre " +
     "à tout moment dans Réglages → Mes collections.",
     [new ChoixDialogue("Plus tard", "non", Annulation: true), new ChoixDialogue("Oui, les charger", "oui", Principal: true)],

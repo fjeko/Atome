@@ -36,7 +36,7 @@
     {
       "id": "libre-sisr-21-t5-s05-s02",
       "titre": "Router on a stick : sous-interfaces 802.1Q",
-      "contenu": "Dans le montage **router on a stick** (« routeur sur un bras »), un seul câble relie le commutateur au routeur. Ce câble est un **trunk 802.1Q** qui transporte tous les VLAN. Sur le routeur, l'interface physique est découpée en **sous-interfaces**, une par VLAN.\n\nRouteur :\n\n```text\nR(config)# interface GigabitEthernet0/0\nR(config-if)# no shutdown\nR(config-if)# exit\nR(config)# interface GigabitEthernet0/0.10\nR(config-subif)# description VLAN 10 Gestion\nR(config-subif)# encapsulation dot1Q 10\nR(config-subif)# ip address 172.20.10.1 255.255.255.0\nR(config-subif)# exit\nR(config)# interface GigabitEthernet0/0.20\nR(config-subif)# description VLAN 20 Compta\nR(config-subif)# encapsulation dot1Q 20\nR(config-subif)# ip address 172.20.20.1 255.255.255.0\nR(config-subif)# exit\nR(config)# interface GigabitEthernet0/0.30\nR(config-subif)# description VLAN 30 Serveurs\nR(config-subif)# encapsulation dot1Q 30\nR(config-subif)# ip address 172.20.30.1 255.255.255.0\n```\n\nCommutateur (port relié au routeur) :\n\n```text\nSW(config)# vlan 10\nSW(config-vlan)# name Gestion\nSW(config-vlan)# vlan 20\nSW(config-vlan)# name Compta\nSW(config-vlan)# vlan 30\nSW(config-vlan)# name Serveurs\nSW(config-vlan)# exit\nSW(config)# interface GigabitEthernet0/1\nSW(config-if)# switchport mode trunk\nSW(config-if)# switchport trunk allowed vlan 10,20,30\n```\n\nPoints importants :\n- l'interface physique porte `no shutdown` mais **pas d'adresse IP** ;\n- le numéro après `dot1Q` doit être **le numéro du VLAN** ; le nom de la sous-interface (.10) n'est qu'une étiquette, mais on prend le même nombre par convention ;\n- une sous-interface **sans `encapsulation dot1Q`** n'a pas de VLAN associé et son adresse IP ne peut pas être appliquée ;\n- tous les VLAN doivent être créés et autorisés sur le trunk.\n\nLimite : tout le trafic inter-VLAN passe par un seul lien physique : c'est un goulot d'étranglement.\n\nVérification : `show ip interface brief` (les sous-interfaces doivent être up/up), `show interfaces trunk` sur le commutateur, `show ip route` sur le routeur (une route C par VLAN).",
+      "contenu": "Dans le montage **router on a stick** (« routeur sur un bras »), un seul câble relie le commutateur au routeur. Ce câble est un **trunk 802.1Q** qui transporte tous les VLAN. Sur le routeur, l'interface physique est découpée en **sous-interfaces**, une par VLAN.\n\nRouteur :\n\n```text\nR(config)# interface GigabitEthernet0/0\nR(config-if)# no shutdown\nR(config-if)# exit\nR(config)# interface GigabitEthernet0/0.10\nR(config-subif)# description VLAN 10 Gestion\nR(config-subif)# encapsulation dot1Q 10\nR(config-subif)# ip address 172.20.10.1 255.255.255.0\nR(config-subif)# exit\nR(config)# interface GigabitEthernet0/0.20\nR(config-subif)# description VLAN 20 Compta\nR(config-subif)# encapsulation dot1Q 20\nR(config-subif)# ip address 172.20.20.1 255.255.255.0\nR(config-subif)# exit\nR(config)# interface GigabitEthernet0/0.30\nR(config-subif)# description VLAN 30 Serveurs\nR(config-subif)# encapsulation dot1Q 30\nR(config-subif)# ip address 172.20.30.1 255.255.255.0\n```\n\nCommutateur (port relié au routeur) :\n\n```text\nSW(config)# vlan 10\nSW(config-vlan)# name Gestion\nSW(config-vlan)# vlan 20\nSW(config-vlan)# name Compta\nSW(config-vlan)# vlan 30\nSW(config-vlan)# name Serveurs\nSW(config-vlan)# exit\nSW(config)# interface GigabitEthernet0/1\nSW(config-if)# switchport mode trunk\nSW(config-if)# switchport trunk allowed vlan 10,20,30\n```\n\nPoints importants :\n- l'interface physique porte `no shutdown` mais **pas d'adresse IP** ;\n- le numéro après `dot1Q` doit être **le numéro du VLAN** ; le nom de la sous-interface (.10) n'est qu'une étiquette, mais on prend le même nombre par convention ;\n- une sous-interface **sans `encapsulation dot1Q`** n'a pas de VLAN associé et son adresse IP ne peut pas être appliquée ;\n- tous les VLAN doivent être créés et autorisés sur le trunk ;\n- sur certains modèles de commutateur, il faut d'abord taper `switchport trunk encapsulation dot1q` avant `switchport mode trunk`.\n\nLimite : tout le trafic inter-VLAN passe par un seul lien physique : c'est un goulot d'étranglement.\n\nVérification : `show ip interface brief` (les sous-interfaces doivent être up/up), `show interfaces trunk` sur le commutateur, `show ip route` sur le routeur (une route C par VLAN).",
       "notions": [
         "Sous-interface",
         "encapsulation dot1Q",
@@ -46,7 +46,7 @@
     {
       "id": "libre-sisr-21-t5-s05-s03",
       "titre": "Commutateur de niveau 3",
-      "contenu": "Un **commutateur de niveau 3** peut commuter et router. Il fait le routage inter-VLAN lui-même, en matériel, sans passer par un lien unique : c'est plus rapide qu'un routeur sur un bras. Chaque VLAN reçoit une **interface virtuelle** (SVI) qui sert de passerelle.\n\n```text\nSW3(config)# ip routing\nSW3(config)# vlan 10\nSW3(config-vlan)# name Gestion\nSW3(config-vlan)# vlan 20\nSW3(config-vlan)# name Compta\nSW3(config-vlan)# exit\nSW3(config)# interface vlan 10\nSW3(config-if)# ip address 172.20.10.1 255.255.255.0\nSW3(config-if)# no shutdown\nSW3(config-if)# exit\nSW3(config)# interface vlan 20\nSW3(config-if)# ip address 172.20.20.1 255.255.255.0\nSW3(config-if)# no shutdown\n```\n\nPoints de vigilance :\n- `ip routing` doit être activé, sinon le commutateur ne route pas ;\n- une SVI ne passe à l'état **up** que si le VLAN existe **et** si au moins un port actif est dans ce VLAN (ou un trunk qui le transporte) ;\n- les postes utilisent l'adresse de la SVI comme passerelle ;\n- pour sortir du réseau, ajoute une route par défaut vers le routeur ou le pare-feu : `ip route 0.0.0.0 0.0.0.0 172.20.0.2`.\n\n| Critère | Router on a stick | Commutateur L3 |\n|---|---|---|\n| Performance | Limitée par un seul lien | Élevée (matériel) |\n| Coût | Faible (un routeur suffit) | Plus élevé |\n| Usage | Petit réseau, peu de trafic inter-VLAN | Réseau d'entreprise, cœur de réseau |",
+      "contenu": "Un **commutateur de niveau 3** peut commuter et router. Il fait le routage inter-VLAN lui-même, en matériel, sans passer par un lien unique : c'est plus rapide qu'un routeur sur un bras. Chaque VLAN reçoit une **interface virtuelle** (SVI) qui sert de passerelle.\n\n```text\nSW3(config)# ip routing\nSW3(config)# vlan 10\nSW3(config-vlan)# name Gestion\nSW3(config-vlan)# vlan 20\nSW3(config-vlan)# name Compta\nSW3(config-vlan)# exit\nSW3(config)# interface vlan 10\nSW3(config-if)# ip address 172.20.10.1 255.255.255.0\nSW3(config-if)# no shutdown\nSW3(config-if)# exit\nSW3(config)# interface vlan 20\nSW3(config-if)# ip address 172.20.20.1 255.255.255.0\nSW3(config-if)# no shutdown\n```\n\nPoints de vigilance :\n- `ip routing` doit être activé, sinon le commutateur ne route pas ;\n- une SVI ne passe à l'état **up** que si le VLAN existe **et** si au moins un port actif est dans ce VLAN (ou un trunk qui le transporte) ;\n- les postes utilisent l'adresse de la SVI comme passerelle ;\n- pour sortir du réseau, ajoute une route par défaut vers le routeur ou le pare-feu. Son adresse doit être dans un réseau directement connecté au commutateur : par exemple un VLAN de transit 172.20.0.0/30 (SVI du commutateur en 172.20.0.1, pare-feu en 172.20.0.2), puis `ip route 0.0.0.0 0.0.0.0 172.20.0.2`.\n\n| Critère | Router on a stick | Commutateur L3 |\n|---|---|---|\n| Performance | Limitée par un seul lien | Élevée (matériel) |\n| Coût | Faible (un routeur suffit) | Plus élevé |\n| Usage | Petit réseau, peu de trafic inter-VLAN | Réseau d'entreprise, cœur de réseau |",
       "notions": [
         "Commutateur de niveau 3",
         "Interface VLAN (SVI)",
@@ -66,6 +66,14 @@
     {
       "id": "libre-sisr-21-t5-s05-c002",
       "section": "libre-sisr-21-t5-s05-s02",
+      "type": "question",
+      "recto": "Dans un montage « router on a stick », pourquoi l'interface physique G0/0 du routeur ne porte-t-elle pas d'adresse IP, et quel type de port faut-il côté commutateur ?",
+      "verso": "Les adresses IP (les passerelles) sont portées par les sous-interfaces, une par VLAN ; l'interface physique doit seulement être activée (no shutdown). Côté commutateur, le port est en trunk 802.1Q, car un seul câble transporte plusieurs VLAN.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t5-s05-c003",
+      "section": "libre-sisr-21-t5-s05-s02",
       "type": "qcm",
       "question": "Sur un routeur, la sous-interface G0/0.20 est configurée avec « encapsulation dot1Q 10 » et l'adresse 172.20.20.1/24. Que se passe-t-il pour les postes du VLAN 20 ?",
       "choix": [
@@ -79,7 +87,7 @@
       "difficulte": 2
     },
     {
-      "id": "libre-sisr-21-t5-s05-c003",
+      "id": "libre-sisr-21-t5-s05-c004",
       "section": "libre-sisr-21-t5-s05-s02",
       "type": "exercice",
       "enonce": "Le routeur R est relié à un commutateur par G0/0 (trunk). VLAN 10 : 172.20.10.0/24, VLAN 20 : 172.20.20.0/24, passerelles en .1. Écris la configuration du routeur pour le routage entre ces deux VLAN.",
@@ -92,7 +100,7 @@
       "difficulte": 2
     },
     {
-      "id": "libre-sisr-21-t5-s05-c004",
+      "id": "libre-sisr-21-t5-s05-c005",
       "section": "libre-sisr-21-t5-s05-s03",
       "type": "qcm",
       "question": "Sur un commutateur de niveau 3, la commande « interface vlan 30 » est configurée avec une adresse IP et « no shutdown » mais reste down/down. Quelle cause est la plus probable ?",
@@ -107,7 +115,15 @@
       "difficulte": 2
     },
     {
-      "id": "libre-sisr-21-t5-s05-c005",
+      "id": "libre-sisr-21-t5-s05-c006",
+      "section": "libre-sisr-21-t5-s05-s03",
+      "type": "question",
+      "recto": "Un poste du VLAN 30 (172.20.30.0/24) est configuré avec la passerelle 172.20.10.1, qui est l'adresse de la SVI du VLAN 10. Peut-il joindre le VLAN 20 ? Que corriges-tu ?",
+      "verso": "Non : une passerelle doit être dans le sous-réseau du poste, sinon il ne peut pas lui envoyer la trame. Corrige la passerelle en 172.20.30.1, l'adresse de la SVI du VLAN 30.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t5-s05-c007",
       "section": "libre-sisr-21-t5-s05-s03",
       "type": "question",
       "recto": "Quelle commande active le routage IP sur un commutateur Cisco de niveau 3 ?",
@@ -115,7 +131,7 @@
       "difficulte": 1
     },
     {
-      "id": "libre-sisr-21-t5-s05-c006",
+      "id": "libre-sisr-21-t5-s05-c008",
       "section": "libre-sisr-21-t5-s05-s03",
       "type": "exercice",
       "enonce": "Pour une petite agence, un routeur à sous-interfaces relie 3 VLAN. Les utilisateurs se plaignent de lenteurs quand ils échangent entre VLAN, alors que les ports sont tous en Gigabit. Explique le point faible du montage et propose une solution.",

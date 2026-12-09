@@ -39,7 +39,7 @@
     {
       "id": "libre-sisr-22-t5-s03-s03",
       "titre": "Empreinte de la clé d'hôte et known_hosts",
-      "contenu": "À la première connexion, le client affiche l'empreinte de la clé du serveur :\n\n```text\nThe authenticity of host '192.168.10.20' can't be established.\nED25519 key fingerprint is SHA256:Xq3...kL0.\nAre you sure you want to continue connecting (yes/no)?\n```\n\nNe réponds pas « yes » sans réfléchir : compare cette empreinte avec celle du serveur, obtenue en passant par un canal sûr :\n\n```bash\nssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub\n```\n\nSi tu acceptes, le client mémorise la clé dans `~/.ssh/known_hosts`. Aux connexions suivantes, il vérifie que la clé n'a pas changé. Si elle diffère, tu vois :\n\n```text\nWARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!\n```\n\nCela peut venir d'une réinstallation légitime du serveur, mais aussi d'une **attaque de l'homme du milieu**. Piège : ignorer l'avertissement ou supprimer la ligne sans vérifier. On contacte l'administrateur, et seulement si le changement est confirmé on supprime l'ancienne entrée : `ssh-keygen -R 192.168.10.20`.",
+      "contenu": "À la première connexion, le client affiche l'empreinte de la clé du serveur :\n\n```text\nThe authenticity of host '192.168.10.20' can't be established.\nED25519 key fingerprint is SHA256:Xq3...kL0.\nThis key is not known by any other names.\nAre you sure you want to continue connecting (yes/no/[fingerprint])?\n```\n\nNe réponds pas « yes » sans réfléchir : compare cette empreinte avec celle du serveur, obtenue en passant par un canal sûr :\n\n```bash\nssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub\n```\n\nSi tu acceptes, le client mémorise la clé dans `~/.ssh/known_hosts`. Aux connexions suivantes, il vérifie que la clé n'a pas changé. Si elle diffère, tu vois :\n\n```text\nWARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!\n```\n\nCela peut venir d'une réinstallation légitime du serveur, mais aussi d'une **attaque de l'homme du milieu**. Piège : ignorer l'avertissement ou supprimer la ligne sans vérifier. On contacte l'administrateur, et seulement si le changement est confirmé on supprime l'ancienne entrée : `ssh-keygen -R 192.168.10.20`.",
       "notions": [
         "Empreinte de la clé d'hôte",
         "Fichier known_hosts"
@@ -58,6 +58,14 @@
     {
       "id": "libre-sisr-22-t5-s03-c002",
       "section": "libre-sisr-22-t5-s03-s01",
+      "type": "question",
+      "recto": "Quelle commande permet de vérifier que le serveur SSH écoute bien sur le port 22 d'une machine Debian ?",
+      "verso": "`ss -tlnp | grep :22` : elle liste les ports TCP en écoute et le processus (sshd) qui les utilise.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t5-s03-c003",
+      "section": "libre-sisr-22-t5-s03-s01",
       "type": "qcm",
       "question": "Pourquoi préfère-t-on SSH à Telnet ?",
       "choix": [
@@ -71,7 +79,7 @@
       "difficulte": 1
     },
     {
-      "id": "libre-sisr-22-t5-s03-c003",
+      "id": "libre-sisr-22-t5-s03-c004",
       "section": "libre-sisr-22-t5-s03-s02",
       "type": "exercice",
       "enonce": "Écris les lignes de `sshd_config` pour : écoute sur le port 2222, interdire la connexion de root, et n'autoriser que les comptes `admin` et `labo`. Donne ensuite les deux commandes pour vérifier et appliquer.",
@@ -86,7 +94,22 @@
       "difficulte": 2
     },
     {
-      "id": "libre-sisr-22-t5-s03-c004",
+      "id": "libre-sisr-22-t5-s03-c005",
+      "section": "libre-sisr-22-t5-s03-s02",
+      "type": "qcm",
+      "question": "Que fait la commande `sudo sshd -t` après une modification de sshd_config ?",
+      "choix": [
+        "Elle redémarre le service SSH",
+        "Elle ferme toutes les sessions ouvertes",
+        "Elle vérifie la syntaxe du fichier sans rien appliquer",
+        "Elle affiche les clés des clients connus"
+      ],
+      "bonneReponse": 2,
+      "explication": "`sshd -t` teste la configuration : silence si elle est correcte, message d'erreur sinon. Il ne redémarre rien : c'est `systemctl restart ssh` qui applique.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t5-s03-c006",
       "section": "libre-sisr-22-t5-s03-s02",
       "type": "question",
       "recto": "Pourquoi interdire la connexion directe de root par SSH ?",
@@ -94,7 +117,7 @@
       "difficulte": 1
     },
     {
-      "id": "libre-sisr-22-t5-s03-c005",
+      "id": "libre-sisr-22-t5-s03-c007",
       "section": "libre-sisr-22-t5-s03-s03",
       "type": "qcm",
       "question": "Tu vois « REMOTE HOST IDENTIFICATION HAS CHANGED » alors que personne n'a touché au serveur. Que fais-tu ?",
@@ -109,7 +132,7 @@
       "difficulte": 2
     },
     {
-      "id": "libre-sisr-22-t5-s03-c006",
+      "id": "libre-sisr-22-t5-s03-c008",
       "section": "libre-sisr-22-t5-s03-s03",
       "type": "question",
       "recto": "À quoi sert le fichier `~/.ssh/known_hosts` ?",

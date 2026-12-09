@@ -38,7 +38,7 @@
     {
       "id": "libre-sisr-22-t5-s02-s02",
       "titre": "Chiffrement asymétrique",
-      "contenu": "En **asymétrique**, chaque personne possède une **paire de clés** : une **clé publique**, diffusable à tous, et une **clé privée**, gardée secrète. Ce qui est chiffré avec l'une se déchiffre avec l'autre.\n\n| Besoin | On chiffre / signe avec | On déchiffre / vérifie avec |\n| --- | --- | --- |\n| Confidentialité (envoyer à Alice) | clé publique d'Alice | clé privée d'Alice |\n| Authentification / signature | clé privée de l'émetteur | clé publique de l'émetteur |\n\nPour N personnes, il suffit de **$2N$ clés** (N paires). Pour 100 personnes : 200 clés au lieu de 4 950.\n\nLes clés asymétriques sont plus longues pour une sécurité équivalente : RSA demande 2048 bits au minimum, 3072 de préférence ; une clé de 128 bits suffit en symétrique (AES-128 ou 256). Les courbes elliptiques (Ed25519) offrent la même sécurité avec des clés beaucoup plus courtes.\n\nPiège : on ne donne **jamais** sa clé privée. On diffuse uniquement la publique.",
+      "contenu": "En **asymétrique**, chaque personne possède une **paire de clés** : une **clé publique**, diffusable à tous, et une **clé privée**, gardée secrète. Ce qui est chiffré avec l'une se déchiffre avec l'autre.\n\n| Besoin | On chiffre / signe avec | On déchiffre / vérifie avec |\n| --- | --- | --- |\n| Confidentialité (envoyer à Alice) | clé publique d'Alice | clé privée d'Alice |\n| Authentification / signature | clé privée de l'émetteur | clé publique de l'émetteur |\n\nPour N personnes, il suffit de **$2N$ clés** (N paires). Pour 100 personnes : 200 clés au lieu de 4 950.\n\nLes clés asymétriques sont plus longues pour une sécurité équivalente : RSA demande 2048 bits au minimum, 3072 de préférence ; en symétrique, une clé de 128 bits suffit (AES-128 ; AES-256 pour plus de marge). Les courbes elliptiques (Ed25519) offrent la même sécurité avec des clés beaucoup plus courtes.\n\nPiège : on ne donne **jamais** sa clé privée. On diffuse uniquement la publique.",
       "notions": [
         "Chiffrement asymétrique",
         "Qui chiffre avec quoi",
@@ -48,7 +48,7 @@
     {
       "id": "libre-sisr-22-t5-s02-s03",
       "titre": "Signature numérique et chiffrement hybride",
-      "contenu": "La **signature numérique** prouve qui a émis un document et qu'il n'a pas été modifié : on calcule l'empreinte du document, puis on la chiffre avec la **clé privée** de l'émetteur. Le destinataire utilise la **clé publique** pour déchiffrer la signature et compare avec l'empreinte qu'il recalcule. Si tout correspond : authentification, intégrité et non-répudiation.\n\nLe chiffrement asymétrique est lent. On utilise donc le **chiffrement hybride** : une clé symétrique aléatoire (clé de session) chiffre les données, et cette petite clé de session est chiffrée avec la clé publique du destinataire. C'est ce que font TLS et SSH.\n\nManipulations openssl :\n\n```bash\nopenssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out prive.pem\nopenssl pkey -in prive.pem -pubout -out public.pem\nopenssl dgst -sha256 -sign prive.pem -out rapport.sig rapport.pdf\nopenssl dgst -sha256 -verify public.pem -signature rapport.sig rapport.pdf\n```\n\nLa dernière commande affiche `Verified OK` si le fichier est authentique et intact. Si le fichier change d'un seul octet, elle affiche un échec.",
+      "contenu": "La **signature numérique** prouve qui a émis un document et qu'il n'a pas été modifié : on calcule l'empreinte du document, puis on la chiffre avec la **clé privée** de l'émetteur. Le destinataire utilise la **clé publique** pour déchiffrer la signature et compare avec l'empreinte qu'il recalcule. Si tout correspond : authentification, intégrité et non-répudiation. (« Chiffrer l'empreinte » est une image : en pratique, c'est une opération de signature, mais la règle des clés est bien celle-là.)\n\n**Règle à retenir.** Pour la **confidentialité**, on chiffre avec la clé **publique du destinataire**. Pour **signer**, on utilise sa **propre clé privée**. Pour envoyer un message à la fois secret et signé, Bob signe avec sa clé privée **et** chiffre avec la clé publique d'Alice.\n\nLe chiffrement asymétrique est lent. On utilise donc le **chiffrement hybride** : une clé symétrique aléatoire (clé de session) chiffre les données, et cette petite clé de session est chiffrée avec la clé publique du destinataire. C'est ce que font TLS et SSH.\n\nManipulations openssl :\n\n```bash\nopenssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out prive.pem\nopenssl pkey -in prive.pem -pubout -out public.pem\nopenssl dgst -sha256 -sign prive.pem -out rapport.sig rapport.pdf\nopenssl dgst -sha256 -verify public.pem -signature rapport.sig rapport.pdf\n```\n\nLa dernière commande affiche `Verified OK` si le fichier est authentique et intact. Si le fichier change d'un seul octet, elle affiche un échec. La clé privée `prive.pem` reste sur ton poste (droits stricts) ; seule `public.pem` se diffuse.",
       "notions": [
         "Signature numérique",
         "Chiffrement hybride"
@@ -57,7 +57,7 @@
     {
       "id": "libre-sisr-22-t5-s02-s04",
       "titre": "Certificats et autorité de certification",
-      "contenu": "Une clé publique seule ne dit pas à qui elle appartient. Un **certificat X.509** associe une clé publique à une identité, avec une signature d'une **autorité de certification (AC)**.\n\nUn certificat contient notamment : le **sujet** (nom du serveur ou de la personne), la **clé publique**, l'**émetteur** (l'AC), les **dates de validité**, un numéro de série et la **signature** de l'AC.\n\nLa **chaîne de confiance** : le navigateur ou le système connaît des AC racines. Le certificat d'un site est signé par une AC intermédiaire, elle-même signée par une racine. Si chaque signature est valide, le certificat est accepté. Un certificat expiré, au mauvais nom ou signé par une AC inconnue déclenche un avertissement.\n\n```bash\nopenssl x509 -in serveur.crt -noout -subject -issuer -dates\n```\n\nCette commande affiche le sujet, l'émetteur et les dates de validité.",
+      "contenu": "Une clé publique seule ne dit pas à qui elle appartient. Un **certificat X.509** associe une clé publique à une identité, avec une signature d'une **autorité de certification (AC)**.\n\nUn certificat contient notamment : le **sujet** (nom du serveur ou de la personne), la **clé publique**, l'**émetteur** (l'AC), les **dates de validité**, un numéro de série et la **signature** de l'AC. Cette signature est calculée avec la **clé privée de l'AC** et se vérifie avec la **clé publique de l'AC**, que le navigateur possède déjà.\n\nLa **chaîne de confiance** : le navigateur ou le système connaît des AC racines. Le certificat d'un site est signé par une AC intermédiaire, elle-même signée par une racine. Si chaque signature est valide, le certificat est accepté. Un certificat expiré, au mauvais nom ou signé par une AC inconnue déclenche un avertissement.\n\n```bash\nopenssl x509 -in serveur.crt -noout -subject -issuer -dates\n```\n\nCette commande affiche le sujet, l'émetteur et les dates de validité.",
       "notions": [
         "Autorité de certification",
         "Certificat X.509",
@@ -135,13 +135,28 @@
     {
       "id": "libre-sisr-22-t5-s02-c006",
       "section": "libre-sisr-22-t5-s02-s03",
+      "type": "qcm",
+      "question": "Bob veut envoyer à Alice un message à la fois secret et signé par lui. Quelles clés utilise-t-il ?",
+      "choix": [
+        "Il signe avec la clé publique d'Alice et chiffre avec sa propre clé privée",
+        "Il signe avec la clé publique de Bob et chiffre avec la clé privée d'Alice",
+        "Il signe avec sa propre clé privée et chiffre avec la clé publique d'Alice",
+        "Il signe et chiffre avec la clé privée d'Alice"
+      ],
+      "bonneReponse": 2,
+      "explication": "La signature utilise la clé privée de l'émetteur (Bob) ; la confidentialité utilise la clé publique du destinataire (Alice), seule à pouvoir déchiffrer avec sa clé privée.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-22-t5-s02-c007",
+      "section": "libre-sisr-22-t5-s02-s03",
       "type": "question",
       "recto": "Pourquoi utilise-t-on le chiffrement hybride plutôt que de tout chiffrer en asymétrique ?",
       "verso": "L'asymétrique est lent : on chiffre les données avec une clé symétrique de session, et on protège seulement cette clé avec la clé publique.",
       "difficulte": 2
     },
     {
-      "id": "libre-sisr-22-t5-s02-c007",
+      "id": "libre-sisr-22-t5-s02-c008",
       "section": "libre-sisr-22-t5-s02-s04",
       "type": "question",
       "recto": "À quoi sert une autorité de certification ?",
@@ -149,7 +164,7 @@
       "difficulte": 1
     },
     {
-      "id": "libre-sisr-22-t5-s02-c008",
+      "id": "libre-sisr-22-t5-s02-c009",
       "section": "libre-sisr-22-t5-s02-s04",
       "type": "qcm",
       "question": "Un navigateur affiche une alerte car le certificat d'un site est expiré. Quel élément du certificat est en cause ?",

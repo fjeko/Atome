@@ -59,7 +59,7 @@ révisions de 1re année de BTS SIO option SLAM, en formation à distance, et je
 - **Option SLAM / SISR** : Atome te demande une fois ton option (modifiable dans Réglages → Révision) et masque le Bloc 2 de l'autre, sans rien effacer.
 - **Collections** : tu choisis ce qui est affiché et révisé (cours libres, mes packs, contenus importés), sans perdre ta progression.
 - **Mise à jour automatique** : Atome propose lui-même les nouvelles versions (sans toucher à tes données).
-- **Cours libres intégrés** : 440 cours originaux du programme de 1re année, livrés avec l'application.
+- **Cours libres intégrés** : 537 cours originaux du programme de 1re année (options SLAM **et SISR**), livrés avec l'application.
 - **Calme et ludique** : thème sombre par défaut (clair et six thèmes colorés au choix), une couleur et une icône fixes
   par matière, une mascotte (un petit atome souriant) qui encourage sans jamais culpabiliser, taille du texte réglable,
   animations réductibles, sons facultatifs.
@@ -100,8 +100,10 @@ Licences du moteur et des voix : [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md
 
 ## Cours libres intégrés
 
-Atome embarque **440 cours originaux** (séances de cours + cartes de révision) pour le programme de 1re année du BTS SIO
-option SLAM : Bloc 1, Bloc 2, Bloc 3, algorithmique, mathématiques, anglais et CEJM.
+Atome embarque **537 cours originaux** (séances de cours + cartes de révision) pour le programme de 1re année du BTS SIO :
+Bloc 1, **Bloc 2 SLAM** (70 cours) **et Bloc 2 SISR** (97 cours : réseau, VLAN, routage, Windows Server, Linux,
+scripts, dépannage, supervision), Bloc 3, algorithmique, mathématiques, anglais et CEJM. Atome n'affiche que le Bloc 2
+de ton option.
 
 - Ils ont été écrits en **« salle blanche »** : à partir de fiches abstraites (notions et savoir-faire seulement),
   sans jamais avoir sous les yeux les cours d'un organisme de formation, puis vérifiés par un contrôle de similarité.
@@ -264,7 +266,7 @@ app/
       Web/              Page de rendu locale + markdown-it, KaTeX, highlight.js (hors ligne).
   tests/Revisions.Tests/  Tests xUnit.
   samples/exemple.json    Petit pack de démonstration (à importer depuis la Bibliothèque).
-  contenu-libre/         440 cours libres (CC BY-SA 4.0), copiés à côté de l'exe à la compilation ; DepotCoursLibres les charge ou les masque.
+  contenu-libre/         537 cours libres (CC BY-SA 4.0), copiés à côté de l'exe à la compilation ; DepotCoursLibres les charge ou les masque.
 ```
 
 Sens des dépendances : `App → Data → Core`. Le Core ne dépend de rien.

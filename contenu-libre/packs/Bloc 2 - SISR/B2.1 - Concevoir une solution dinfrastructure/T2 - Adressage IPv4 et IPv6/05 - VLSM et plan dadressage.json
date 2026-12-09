@@ -56,7 +56,7 @@
     {
       "id": "libre-sisr-21-t2-s05-s04",
       "titre": "Un second plan et le plan d'adressage documenté",
-      "contenu": "Un plan VLSM ne se garde pas dans la tête : on le **documente** dans un tableau, utile pour la configuration comme pour le dépannage. Colonnes recommandées : service, réseau (CIDR), masque, passerelle, plage utilisable, diffusion et usage.\n\nPar convention, on place la **passerelle sur la première adresse utilisable** (ou la dernière, mais toujours la même convention partout). Pour la clinique :\n\n| Service | Réseau | Masque | Passerelle | Plage utilisable |\n| --- | --- | --- | --- | --- |\n| Salles de soins | 192.168.20.0/25 | 255.255.255.128 | 192.168.20.1 | .1 à .126 |\n| Administration | 192.168.20.128/26 | 255.255.255.192 | 192.168.20.129 | .129 à .190 |\n| Laboratoire | 192.168.20.192/27 | 255.255.255.224 | 192.168.20.193 | .193 à .222 |\n| Wi-Fi invités | 192.168.20.224/28 | 255.255.255.240 | 192.168.20.225 | .225 à .238 |\n\nSecond exemple, avec le centre de loisirs fictif « Les Tilleuls » qui reçoit `172.16.8.0/24` : animateurs 40 hôtes, salle informatique enfants 25, direction 10, un lien de routeur.\n\n- 40 → $2^{6} - 2 = 62$ donc /26 : `172.16.8.0/26` (de .0 à .63) ;\n- 25 → $2^{5} - 2 = 30$ donc /27 : `172.16.8.64/27` (de .64 à .95) ;\n- 10 → $2^{4} - 2 = 14$ donc /28 : `172.16.8.96/28` (de .96 à .111) ;\n- lien → /30 : `172.16.8.112/30` (de .112 à .115, hôtes .113 et .114).\n\nLe prochain bloc libre commence en `172.16.8.116`.",
+      "contenu": "Un plan VLSM ne se garde pas dans la tête : on le **documente** dans un tableau, utile pour la configuration comme pour le dépannage. Colonnes recommandées : service, réseau (CIDR), masque, passerelle, plage utilisable, diffusion et usage.\n\nPar convention, on place la **passerelle sur la première adresse utilisable** (ou la dernière, mais toujours la même convention partout). Pour la clinique :\n\n| Service | Réseau | Masque | Passerelle | Plage utilisable |\n| --- | --- | --- | --- | --- |\n| Salles de soins | 192.168.20.0/25 | 255.255.255.128 | 192.168.20.1 | .1 à .126 |\n| Administration | 192.168.20.128/26 | 255.255.255.192 | 192.168.20.129 | .129 à .190 |\n| Laboratoire | 192.168.20.192/27 | 255.255.255.224 | 192.168.20.193 | .193 à .222 |\n| Wi-Fi invités | 192.168.20.224/28 | 255.255.255.240 | 192.168.20.225 | .225 à .238 |\n\nSecond exemple, avec le centre de loisirs fictif « Les Tilleuls » qui reçoit `172.16.8.0/24` : animateurs 40 hôtes, salle informatique enfants 25, direction 10, un lien de routeur (passerelles comprises, cela ne change pas les masques).\n\n- 40 → $2^{6} - 2 = 62$ donc /26 : `172.16.8.0/26` (de .0 à .63) ;\n- 25 → $2^{5} - 2 = 30$ donc /27 : `172.16.8.64/27` (de .64 à .95) ;\n- 10 → $2^{4} - 2 = 14$ donc /28 : `172.16.8.96/28` (de .96 à .111) ;\n- lien → /30 : `172.16.8.112/30` (de .112 à .115, hôtes .113 et .114).\n\nLe prochain bloc libre commence en `172.16.8.116`.",
       "notions": [
         "Plan d'adressage documenté",
         "Passerelle"
@@ -119,6 +119,14 @@
     },
     {
       "id": "libre-sisr-21-t2-s05-c005",
+      "section": "libre-sisr-21-t2-s05-s02",
+      "type": "question",
+      "recto": "Donne l'adresse de réseau, les deux adresses utilisables et la diffusion du lien 10.0.5.8/30.",
+      "verso": "Un /30 forme des blocs de 4 : réseau 10.0.5.8, hôtes 10.0.5.9 et 10.0.5.10, diffusion 10.0.5.11.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t2-s05-c006",
       "section": "libre-sisr-21-t2-s05-s03",
       "type": "exercice",
       "enonce": "La clinique dispose de 192.168.20.0/24. Besoins (passerelle comprise) : salles de soins 101 adresses, administration 51, laboratoire 21, Wi-Fi invités 11, plus deux liens routeur à routeur. Donne pour chaque besoin le réseau en CIDR, la plage utilisable et la diffusion.",
@@ -134,10 +142,10 @@
       "difficulte": 3
     },
     {
-      "id": "libre-sisr-21-t2-s05-c006",
+      "id": "libre-sisr-21-t2-s05-c007",
       "section": "libre-sisr-21-t2-s05-s04",
       "type": "exercice",
-      "enonce": "Le centre de loisirs reçoit 172.16.8.0/24. Besoins : animateurs 40 hôtes, salle informatique 25, direction 10, un lien entre routeurs. Établis le plan VLSM (réseau en CIDR, plage utilisable, diffusion) en respectant l'ordre d'allocation.",
+      "enonce": "Le centre de loisirs reçoit 172.16.8.0/24. Besoins (passerelles comprises) : animateurs 40 hôtes, salle informatique 25, direction 10, un lien entre routeurs. Établis le plan VLSM (réseau en CIDR, plage utilisable, diffusion) en respectant l'ordre d'allocation.",
       "etapes": [
         "Tri décroissant : 40, 25, 10, lien. Masques : 40 → 2^6 - 2 = 62 donc /26 ; 25 → 2^5 - 2 = 30 donc /27 ; 10 → 2^4 - 2 = 14 donc /28 ; lien → /30.",
         "Animateurs : 172.16.8.0/26, plage .1 à .62, diffusion .63.",
@@ -149,7 +157,7 @@
       "difficulte": 3
     },
     {
-      "id": "libre-sisr-21-t2-s05-c007",
+      "id": "libre-sisr-21-t2-s05-c008",
       "section": "libre-sisr-21-t2-s05-s04",
       "type": "qcm",
       "question": "Dans le plan de la clinique, quelle est la passerelle par convention (première adresse utilisable) du sous-réseau 192.168.20.128/26 ?",

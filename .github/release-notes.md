@@ -14,11 +14,9 @@ L'application n'est pas encore signée numériquement, donc Windows se méfie. C
 Le code est entièrement visible dans ce dépôt si tu veux vérifier.
 
 ## Pour commencer
-Atome est livré avec **440 cours libres**, basés sur le référentiel officiel du programme de 1ère année de BTS SIO option SLAM, pour commencer tout de suite (voir « Nouveautés »). Pour réviser tes propres cours, lis la section « Créer ses propres packs » du README ; le pack d’exemple (`samples/exemple.json`) permet aussi d’essayer l’application.
+Atome est livré avec **537 cours libres**, basés sur le référentiel officiel du programme de 1ère année de BTS SIO, **option SLAM et option SISR**, pour commencer tout de suite. Pour réviser tes propres cours, lis la section « Créer ses propres packs » du README ; le pack d’exemple (`samples/exemple.json`) permet aussi d’essayer l’application.
 
 ## Nouveautés
-- **L'anglais général du A1 au C1 est inclus dans Atome**, avec un test de niveau (questions à écouter) et ton niveau affiché dans la matière.
-- **Voix anglaises naturelles** (Cori et Norman) et boutons 🔊 dans les cours et les cartes d'anglais. Les voix sont téléchargées une seule fois au premier lancement (environ 200 Mo), puis tout fonctionne hors ligne. Réglages → Voix.
-- **Bibliothèque** : matière « Anglais » dans la catégorie « Langue », et grille de tuiles en pleine largeur.
-- Sur un petit écran, Atome s'ouvre agrandi.
-- La base de données évolue un peu : tes données et ta progression sont conservées.
+- **Le Bloc 2 SISR est inclus** : 97 cours libres et 926 cartes, entièrement relus (commandes et calculs vérifiés). Au programme : câblage, adressage IPv4 et IPv6, DHCP et DNS, VLAN, routage, NAT et pare-feu, Windows Server et Active Directory, GPO, VyOS, stockage et administration Linux, SSH, PowerShell, scripts bash, dépannage, supervision et sauvegarde.
+- **Option SLAM / SISR** : Atome te demande une fois ton option et n'affiche que le Bloc 2 qui te concerne. Tu peux la changer dans Réglages → Révision, sans rien perdre.
+- Tes données et ta progression sont conservées.

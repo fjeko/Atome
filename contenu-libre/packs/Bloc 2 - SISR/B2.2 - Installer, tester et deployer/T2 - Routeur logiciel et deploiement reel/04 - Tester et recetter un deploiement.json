@@ -22,7 +22,7 @@
     {
       "id": "libre-sisr-22-t2-s04-s01",
       "titre": "Pourquoi une recette et que tester",
-      "contenu": "La **recette** est la phase où l'on prouve au client que le réseau livré fait ce qui était demandé. Sans plan de tests écrit, on oublie des cas et on ne peut pas prouver ce qui marchait à la livraison.\n\nPour le laboratoire « Analys-Ouest », on teste au minimum :\n\n| Test | Exemple de commande |\n| --- | --- |\n| Connectivité locale et passerelle | `ping 192.168.10.1` |\n| DHCP | le poste reçoit une adresse dans la plage, `ipconfig /all` |\n| DNS | `nslookup www.exemple.test` |\n| Accès Internet | `ping 203.0.113.1` puis un site |\n| Isolement entre VLAN | un poste invité ne joint pas le VLAN interne |\n\nTest d'isolement : depuis le VLAN invité, un `ping` vers un poste interne doit **échouer**. Un test réussi peut donc être un échec de ping. Chaque test doit avoir un résultat attendu. Test de DNS et test de ping d'adresse IP séparés : si `ping 203.0.113.1` marche mais pas `ping nom`, le problème vient du DNS.",
+      "contenu": "La **recette** est la phase où l'on prouve au client que le réseau livré fait ce qui était demandé. Sans plan de tests écrit, on oublie des cas et on ne peut pas prouver ce qui marchait à la livraison.\n\nPour le laboratoire « Analys-Ouest », on teste au minimum :\n\n| Test | Exemple de commande |\n| --- | --- |\n| Connectivité locale et passerelle | `ping 192.168.10.1` |\n| DHCP | le poste reçoit une adresse dans la plage, `ipconfig /all` |\n| DNS | `nslookup www.exemple.test` |\n| Accès Internet | `ping 203.0.113.1` puis un site |\n| Isolement entre VLAN | un poste invité ne joint pas le VLAN interne |\n\nTest d'isolement : depuis le VLAN invité, un `ping` vers un poste interne doit **échouer**. Un test réussi peut donc être un échec de ping. Attention : un ping peut aussi échouer parce que le poste visé bloque lui-même les pings (son pare-feu). Vérifie donc d'abord que ce poste répond depuis son propre VLAN ; sinon l'échec ne prouve rien. Chaque test doit avoir un résultat attendu. Sépare le test DNS et le test d'une adresse IP : si `ping 203.0.113.1` marche mais pas `ping nom`, le problème vient du DNS.",
       "notions": [
         "Plan de tests",
         "Isolement entre VLAN"
@@ -88,12 +88,20 @@
       "id": "libre-sisr-22-t2-s04-c004",
       "section": "libre-sisr-22-t2-s04-s02",
       "type": "question",
+      "recto": "Quelles colonnes comporte un plan de recette (tableau de tests) ?",
+      "verso": "Numéro, objectif (test), procédure, résultat attendu, résultat obtenu et statut (réussi ou échec).",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t2-s04-c005",
+      "section": "libre-sisr-22-t2-s04-s02",
+      "type": "question",
       "recto": "Pourquoi chaque test d'un plan de recette doit-il comporter un résultat attendu précis ?",
       "verso": "Pour pouvoir dire sans ambiguïté si le test est réussi ou non, et le faire refaire par quelqu'un d'autre.",
       "difficulte": 1
     },
     {
-      "id": "libre-sisr-22-t2-s04-c005",
+      "id": "libre-sisr-22-t2-s04-c006",
       "section": "libre-sisr-22-t2-s04-s03",
       "type": "question",
       "recto": "Que contient un procès-verbal de recette ?",
@@ -101,7 +109,15 @@
       "difficulte": 1
     },
     {
-      "id": "libre-sisr-22-t2-s04-c006",
+      "id": "libre-sisr-22-t2-s04-c007",
+      "section": "libre-sisr-22-t2-s04-s03",
+      "type": "question",
+      "recto": "Cite trois éléments de la documentation remise au client après un déploiement réseau.",
+      "verso": "Par exemple : le plan d'adressage et la liste des VLAN, le schéma du réseau, les sauvegardes des configurations, les comptes d'administration remis de façon sécurisée, la procédure de restauration.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-22-t2-s04-c008",
       "section": "libre-sisr-22-t2-s04-s03",
       "type": "qcm",
       "question": "Un test d'isolement VLAN échoue : le poste invité joint un serveur interne. Que fais-tu ?",

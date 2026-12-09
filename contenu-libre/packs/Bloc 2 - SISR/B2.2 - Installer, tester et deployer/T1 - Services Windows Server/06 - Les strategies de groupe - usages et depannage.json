@@ -37,7 +37,7 @@
     {
       "id": "libre-sisr-22-t1-s06-s02",
       "titre": "Mapper des lecteurs par préférences",
-      "contenu": "Les **préférences de stratégie de groupe** (GPP) offrent une alternative aux scripts de connexion : **Configuration utilisateur > Préférences > Paramètres Windows > Mappages de lecteurs**.\n\nChaque mappage définit une lettre, un chemin UNC et une action (**Créer**, **Remplacer**, **Mettre à jour**, **Supprimer**). L'onglet **Commun** permet le **ciblage au niveau de l'élément** : le lecteur n'est mappé que si une condition est vraie.\n\nExemple pour la chaîne d'auto-écoles Trio Conduite :\n\n| Lecteur | Chemin | Ciblage |\n| --- | --- | --- |\n| `P:` | `\\\\SRV-SIEGE\\Planning` | Groupe de sécurité `GG_Moniteurs` |\n| `C:` | `\\\\SRV-SIEGE\\Compta` | Groupe de sécurité `GG_Secretariat` |\n| `H:` | Dossier personnel | Tout le monde |\n\nPas de cmdlet dédiée dans le module GroupPolicy pour **créer** un mappage : on le fait par la console GPMC. En PowerShell, on pourra lier la GPO, vérifier le résultat avec `gpresult`, ou utiliser un script de connexion (séance 7).\n\nCiblage ou script ? Les préférences sont **centralisées**, sans fichier à maintenir ; un script reste utile pour des conditions complexes ou si on doit faire autre chose que mapper (imprimantes, nettoyage).\n\n**Piège** : après modification d'un mappage, l'utilisateur doit **fermer et rouvrir sa session** (ou lancer `gpupdate`) ; un lecteur déjà mappé n'est pas toujours retiré automatiquement, sauf action **Remplacer** ou **Supprimer**.",
+      "contenu": "Les **préférences de stratégie de groupe** (GPP) offrent une alternative aux scripts de connexion : **Configuration utilisateur > Préférences > Paramètres Windows > Mappages de lecteurs**.\n\nChaque mappage définit une lettre, un chemin UNC et une action (**Créer**, **Remplacer**, **Mettre à jour**, **Supprimer**). L'onglet **Commun** permet le **ciblage au niveau de l'élément** : le lecteur n'est mappé que si une condition est vraie.\n\nExemple pour la chaîne d'auto-écoles Trio Conduite :\n\n| Lecteur | Chemin | Ciblage |\n| --- | --- | --- |\n| `P:` | `\\\\SRV-SIEGE\\Planning` | Groupe de sécurité `GG_Moniteurs` |\n| `K:` | `\\\\SRV-SIEGE\\Compta` | Groupe de sécurité `GG_Secretariat` |\n| `H:` | Dossier personnel | Tout le monde |\n\nPas de cmdlet dédiée dans le module GroupPolicy pour **créer** un mappage : on le fait par la console GPMC. En PowerShell, on pourra lier la GPO, vérifier le résultat avec `gpresult`, ou utiliser un script de connexion (séance 7).\n\nCiblage ou script ? Les préférences sont **centralisées**, sans fichier à maintenir ; un script reste utile pour des conditions complexes ou si on doit faire autre chose que mapper (imprimantes, nettoyage).\n\n**Piège** : après modification d'un mappage, l'utilisateur doit **fermer et rouvrir sa session** (ou lancer `gpupdate`) ; un lecteur déjà mappé n'est pas toujours retiré automatiquement, sauf action **Remplacer** ou **Supprimer**.",
       "notions": [
         "Mappage de lecteurs par préférences",
         "Ciblage"
@@ -56,7 +56,7 @@
     {
       "id": "libre-sisr-22-t1-s06-s04",
       "titre": "Diagnostiquer une GPO qui ne s'applique pas",
-      "contenu": "Quand « ma GPO ne marche pas », on suit toujours la même démarche. Les causes courantes sont presque toutes dans la liste :\n\n1. **Où est la liaison ?** L'OU liée contient-elle l'objet (**compte** pour la partie utilisateur, **ordinateur** pour la partie ordinateur) ?\n2. **Le filtrage de sécurité** : l'objet a-t-il les droits *Lecture* **et** *Appliquer la stratégie de groupe* ?\n3. **L'héritage** : une OU intermédiaire **bloque**-t-elle l'héritage ? Une autre GPO **forcée** écrase-t-elle le réglage ?\n4. **Le bon moment** : GPO ordinateur au démarrage, GPO utilisateur à la connexion ; a-t-on fait `gpupdate /force` puis redémarré ou reconnecté ?\n5. **La réplication** : la GPO existe-t-elle sur le contrôleur interrogé par le poste ?\n6. **L'état** : la liaison est-elle activée ? La GPO est-elle désactivée en partie ?\n\nSur le poste concerné :\n\n```powershell\ngpupdate /force\ngpresult /r /scope computer      # GPO ordinateur appliquées / filtrées\ngpresult /r /scope user          # GPO utilisateur appliquées / filtrées\n```\n\nLa rubrique **« Objets de stratégie de groupe refusés »** de `gpresult` indique pourquoi une GPO a été écartée (« Filtrage de sécurité », « Vide »...). C'est un indice direct.",
+      "contenu": "Quand « ma GPO ne marche pas », on suit toujours la même démarche. Les causes courantes sont presque toutes dans la liste :\n\n1. **Où est la liaison ?** L'OU liée contient-elle l'objet (**compte** pour la partie utilisateur, **ordinateur** pour la partie ordinateur) ?\n2. **Le filtrage de sécurité** : l'objet a-t-il les droits *Lecture* **et** *Appliquer la stratégie de groupe* ?\n3. **L'héritage** : une OU intermédiaire **bloque**-t-elle l'héritage ? Une autre GPO **forcée** écrase-t-elle le réglage ?\n4. **Le bon moment** : GPO ordinateur au démarrage, GPO utilisateur à la connexion ; a-t-on fait `gpupdate /force` puis redémarré ou reconnecté ?\n5. **La réplication** : la GPO existe-t-elle sur le contrôleur interrogé par le poste ?\n6. **L'état** : la liaison est-elle activée ? La GPO est-elle désactivée en partie ?\n\nSur le poste concerné :\n\n```powershell\ngpupdate /force\ngpresult /r /scope computer      # GPO ordinateur appliquées / filtrées\ngpresult /r /scope user          # GPO utilisateur appliquées / filtrées\n```\n\nLa rubrique des GPO **filtrées** (« n'ont pas été appliqués ») de `gpresult` indique pourquoi une GPO a été écartée : « Refusé (sécurité) » (droits insuffisants), « Non appliqué (vide) »... C'est un indice direct. Pour la partie ordinateur, ouvre l'invite de commandes en administrateur.",
       "notions": [
         "Diagnostic d'une GPO",
         "Résultat effectif"
@@ -69,14 +69,14 @@
       "section": "libre-sisr-22-t1-s06-s01",
       "type": "question",
       "recto": "Pourquoi faut-il tester une GPO de restriction avec un compte standard et non avec un compte administrateur ?",
-      "verso": "Le compte administrateur peut contourner ou ne pas recevoir les restrictions (par exemple selon le filtrage ou la façon dont il est connecté) : le test ne serait pas représentatif de l'utilisateur final.",
+      "verso": "Un compte administrateur est souvent dans une autre OU ou exclu par filtrage, et il peut lever lui-même certaines restrictions : le test ne reflèterait pas ce que vit l'utilisateur final.",
       "difficulte": 2
     },
     {
       "id": "libre-sisr-22-t1-s06-c002",
       "section": "libre-sisr-22-t1-s06-s01",
       "type": "qcm",
-      "question": "Un fond d'écran imposé par GPO est une réglage de quelle partie ?",
+      "question": "Un fond d'écran imposé par GPO est un réglage de quelle partie ?",
       "choix": [
         "Configuration ordinateur",
         "Configuration utilisateur",
@@ -150,7 +150,7 @@
       "id": "libre-sisr-22-t1-s06-c008",
       "section": "libre-sisr-22-t1-s06-s04",
       "type": "qcm",
-      "question": "`gpresult` indique la GPO dans « Objets de stratégie de groupe refusés : Filtrage de sécurité ». Que contrôler ?",
+      "question": "`gpresult` classe une GPO parmi celles qui n'ont pas été appliquées, avec le motif « Refusé (sécurité) ». Que contrôler ?",
       "choix": [
         "Le serveur DHCP",
         "Les droits Lecture et Appliquer de l'utilisateur ou de l'ordinateur sur la GPO",
@@ -158,7 +158,7 @@
         "Le quota du dossier personnel"
       ],
       "bonneReponse": 1,
-      "explication": "Un refus pour « filtrage de sécurité » signifie que l'objet n'a pas l'autorisation Appliquer la stratégie de groupe (ou Lecture) sur la GPO.",
+      "explication": "Le motif « Refusé (sécurité) » signifie que l'objet n'a pas l'autorisation Appliquer la stratégie de groupe (ou Lecture) sur la GPO.",
       "difficulte": 2
     }
   ]

@@ -50,7 +50,7 @@
     {
       "id": "libre-sisr-21-t2-s03-s04",
       "titre": "Découper sur le 3e octet (du /16 au /19)",
-      "contenu": "Quand le réseau de départ est plus grand, la coupure tombe plus tôt dans l'adresse. Exemple : une chaîne de boulangeries fictive « Pain des Collines » reçoit `172.16.0.0/16` et veut **6 sous-réseaux** (un par secteur géographique).\n\n- $2^{2} = 4 < 6$ ; $2^{3} = 8 \\geq 6$ : on emprunte **3 bits**.\n- Masque : /16 + 3 = **/19** = `255.255.224.0` (3e octet = 11100000 = 224).\n- L'octet de coupure est le **3e**, pas = 256 - 224 = **32**.\n- Hôtes par sous-réseau : 32 - 19 = 13 bits, $2^{13} - 2 = 8190$.\n\nLes réseaux avancent de 32 en 32 sur le **3e octet** (le 4e reste à 0) :\n\n| Secteur | Réseau | Plage utilisable | Diffusion |\n| --- | --- | --- | --- |\n| 1 | 172.16.0.0/19 | 172.16.0.1 à 172.16.31.254 | 172.16.31.255 |\n| 2 | 172.16.32.0/19 | 172.16.32.1 à 172.16.63.254 | 172.16.63.255 |\n| 3 | 172.16.64.0/19 | 172.16.64.1 à 172.16.95.254 | 172.16.95.255 |\n| 4 | 172.16.96.0/19 | 172.16.96.1 à 172.16.127.254 | 172.16.127.255 |\n| 5 | 172.16.128.0/19 | 172.16.128.1 à 172.16.159.254 | 172.16.159.255 |\n| 6 | 172.16.160.0/19 | 172.16.160.1 à 172.16.191.254 | 172.16.191.255 |\n\nLes deux derniers blocs (172.16.192.0 et 172.16.224.0) restent libres pour l'avenir. Piège : sur les plages qui couvrent plusieurs valeurs du 3e octet, la plage utilisable finit à `.254` du dernier octet de bloc, pas à `.255`.",
+      "contenu": "Quand le réseau de départ est plus grand, la coupure tombe plus tôt dans l'adresse. Exemple : une chaîne de boulangeries fictive « Pain des Collines » reçoit `172.16.0.0/16` et veut **6 sous-réseaux** (un par secteur géographique).\n\n- $2^{2} = 4 < 6$ ; $2^{3} = 8 \\geq 6$ : on emprunte **3 bits**.\n- Masque : /16 + 3 = **/19** = `255.255.224.0` (3e octet = 11100000 = 224).\n- L'octet de coupure est le **3e**, pas = 256 - 224 = **32**.\n- Hôtes par sous-réseau : 32 - 19 = 13 bits, $2^{13} - 2 = 8190$.\n\nLes réseaux avancent de 32 en 32 sur le **3e octet** (le 4e reste à 0) :\n\n| Secteur | Réseau | Plage utilisable | Diffusion |\n| --- | --- | --- | --- |\n| 1 | 172.16.0.0/19 | 172.16.0.1 à 172.16.31.254 | 172.16.31.255 |\n| 2 | 172.16.32.0/19 | 172.16.32.1 à 172.16.63.254 | 172.16.63.255 |\n| 3 | 172.16.64.0/19 | 172.16.64.1 à 172.16.95.254 | 172.16.95.255 |\n| 4 | 172.16.96.0/19 | 172.16.96.1 à 172.16.127.254 | 172.16.127.255 |\n| 5 | 172.16.128.0/19 | 172.16.128.1 à 172.16.159.254 | 172.16.159.255 |\n| 6 | 172.16.160.0/19 | 172.16.160.1 à 172.16.191.254 | 172.16.191.255 |\n\nLes deux derniers blocs (172.16.192.0 et 172.16.224.0) restent libres pour l'avenir. Piège : sur les plages qui couvrent plusieurs valeurs du 3e octet, la dernière adresse utilisable est la diffusion moins 1 : elle se termine par `.254` (ex. 172.16.31.254), et la diffusion par `.255`.",
       "notions": [
         "Découpage sur plusieurs octets",
         "Masque en octet de coupure"
@@ -137,6 +137,14 @@
     },
     {
       "id": "libre-sisr-21-t2-s03-c007",
+      "section": "libre-sisr-21-t2-s03-s04",
+      "type": "question",
+      "recto": "On veut au moins 5 sous-réseaux égaux à partir de 192.168.60.0/24. Combien de bits faut-il emprunter, quel est le masque et quel est le pas ?",
+      "verso": "$2^{2} = 4 < 5$ et $2^{3} = 8 \\geq 5$ : 3 bits empruntés, masque /27 (255.255.255.224), pas 256 - 224 = 32.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t2-s03-c008",
       "section": "libre-sisr-21-t2-s03-s04",
       "type": "qcm",
       "question": "On a besoin de 10 sous-réseaux égaux dans 192.168.100.0/24. Combien de bits faut-il emprunter et quel est le masque obtenu ?",

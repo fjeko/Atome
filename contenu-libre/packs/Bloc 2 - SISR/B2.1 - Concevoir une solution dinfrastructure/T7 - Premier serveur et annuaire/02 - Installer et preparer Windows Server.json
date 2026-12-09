@@ -38,7 +38,7 @@
     {
       "id": "libre-sisr-21-t7-s02-s02",
       "titre": "Renommer et fixer l'adresse IP",
-      "contenu": "Juste après l'installation, deux réglages s'imposent avant tout rôle.\n\n**1. Renommer le serveur.** Le nom généré est aléatoire (type `WIN-XXXX`). Donne un nom explicite et conforme à ta convention (`SRV-DC1`, `SRV-FICHIERS`). Un redémarrage est nécessaire.\n\n**2. Adresse IP fixe.** Un serveur doit toujours être joignable à la même adresse : les postes, le DNS et les règles de pare-feu s'appuient dessus. Un serveur en **adresse dynamique** (DHCP) peut changer d'IP et tout casser.\n\n```powershell\n# Renommer puis redémarrer\nRename-Computer -NewName \"SRV-DC1\" -Restart\n\n# Fixer l'adresse IP, la passerelle et le DNS\nNew-NetIPAddress -InterfaceAlias \"Ethernet\" -IPAddress 192.168.50.10 -PrefixLength 24 -DefaultGateway 192.168.50.1\nSet-DnsClientServerAddress -InterfaceAlias \"Ethernet\" -ServerAddresses 192.168.50.10\n```\n\nRemarque : pour un futur contrôleur de domaine, le serveur DNS est **lui-même** (ou `127.0.0.1`). Vérifie la configuration avec `ipconfig /all`.",
+      "contenu": "Juste après l'installation, deux réglages s'imposent avant tout rôle.\n\n**1. Renommer le serveur.** Le nom généré est aléatoire (type `WIN-XXXX`). Donne un nom explicite et conforme à ta convention (`SRV-DC1`, `SRV-FICHIERS`). Un redémarrage est nécessaire.\n\n**2. Adresse IP fixe.** Un serveur doit toujours être joignable à la même adresse : les postes, le DNS et les règles de pare-feu s'appuient dessus. Un serveur en **adresse dynamique** (DHCP) peut changer d'IP et tout casser.\n\n```powershell\n# Renommer puis redémarrer\nRename-Computer -NewName \"SRV-DC1\" -Restart\n\n# Fixer l'adresse IP, la passerelle et le DNS\n# (si la carte était en DHCP, on le désactive d'abord)\nSet-NetIPInterface -InterfaceAlias \"Ethernet\" -Dhcp Disabled\nNew-NetIPAddress -InterfaceAlias \"Ethernet\" -IPAddress 192.168.50.10 -PrefixLength 24 -DefaultGateway 192.168.50.1\nSet-DnsClientServerAddress -InterfaceAlias \"Ethernet\" -ServerAddresses 192.168.50.10\n```\n\nRemarque : pour un futur contrôleur de domaine, le serveur DNS est **lui-même** (ou `127.0.0.1`). Vérifie la configuration avec `ipconfig /all`.",
       "notions": [
         "Renommage",
         "Adresse IP fixe",
@@ -126,6 +126,14 @@
     },
     {
       "id": "libre-sisr-21-t7-s02-c007",
+      "section": "libre-sisr-21-t7-s02-s03",
+      "type": "question",
+      "recto": "Quelle commande PowerShell installe le rôle serveur de fichiers avec ses outils de gestion ?",
+      "verso": "`Install-WindowsFeature -Name FS-FileServer -IncludeManagementTools`",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t7-s02-c008",
       "section": "libre-sisr-21-t7-s02-s03",
       "type": "qcm",
       "question": "Quelle commande PowerShell liste les rôles et fonctionnalités déjà installés ?",

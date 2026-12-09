@@ -4,7 +4,7 @@
 **CC BY-SA 4.0**. Elles sont livrées avec Atome pour que tu aies de quoi réviser dès l'installation.
 
 Programme couvert (BTS SIO, 1re année) : Bloc 1 (support et services), Bloc 2 **option SLAM** (70 séances) et
-**option SISR** (97 séances, 905 cartes : B2.1 conception, B2.2 installation, B2.3 exploitation, dépannage et
+**option SISR** (97 séances, 926 cartes : B2.1 conception, B2.2 installation, B2.3 exploitation, dépannage et
 supervision d'une infrastructure réseau), Bloc 3
 (cybersécurité), algorithmique appliquée, mathématiques, anglais, CEJM (culture économique, juridique et managériale).
 

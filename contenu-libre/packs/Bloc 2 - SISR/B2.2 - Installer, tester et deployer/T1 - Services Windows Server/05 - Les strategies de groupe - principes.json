@@ -130,7 +130,7 @@
         "Elle s'applique au prochain démarrage du poste"
       ],
       "bonneReponse": 1,
-      "explication": "Les paramètres utilisateur suivent l'OU du compte utilisateur, pas celle du poste. Il faudrait lier la GPO à l'OU des comptes (ou activer le traitement en boucle).",
+      "explication": "Les paramètres utilisateur suivent l'OU du compte utilisateur, pas celle du poste. Il faudrait lier la GPO à l'OU des comptes (ou activer le traitement en boucle, « loopback », qui applique les réglages utilisateur selon le poste).",
       "difficulte": 2
     },
     {

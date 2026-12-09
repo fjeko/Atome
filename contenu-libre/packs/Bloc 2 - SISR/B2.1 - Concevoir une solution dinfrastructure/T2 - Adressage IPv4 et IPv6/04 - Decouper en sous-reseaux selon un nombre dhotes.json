@@ -23,7 +23,7 @@
     {
       "id": "libre-sisr-21-t2-s04-s01",
       "titre": "Partir du besoin en hôtes",
-      "contenu": "Ici, c'est l'inverse du séance précédente : on connaît le nombre de machines à loger. On cherche le plus petit nombre de bits d'hôte $h$ tel que :\n\n$$2^{h} - 2 \\geq \\text{nombre d'hôtes}$$\n\nOn garde ensuite 32 - $h$ bits pour la partie réseau : le masque est /(32 - h).\n\nTable à connaître :\n\n| Bits d'hôte h | Hôtes utilisables | CIDR |\n| --- | --- | --- |\n| 2 | 2 | /30 |\n| 3 | 6 | /29 |\n| 4 | 14 | /28 |\n| 5 | 30 | /27 |\n| 6 | 62 | /26 |\n| 7 | 126 | /25 |\n| 8 | 254 | /24 |\n| 9 | 510 | /23 |\n| 10 | 1022 | /22 |\n\n**Important : compte les adresses réellement utilisées.** Le routeur (passerelle) occupe lui aussi une adresse du sous-réseau. Si le service compte 30 postes plus la passerelle, il faut 31 adresses, donc 6 bits d'hôte (/26) et non 5 (/27).\n\nIl y a toujours deux adresses perdues (réseau, diffusion) : un besoin de 30 hôtes tient pile dans un /27 ; un besoin de 31 impose le /26.",
+      "contenu": "Ici, c'est l'inverse de la séance précédente : on connaît le nombre de machines à loger. On cherche le plus petit nombre de bits d'hôte $h$ tel que :\n\n$$2^{h} - 2 \\geq \\text{nombre d'hôtes}$$\n\nOn garde ensuite 32 - $h$ bits pour la partie réseau : le masque est /(32 - h).\n\nTable à connaître :\n\n| Bits d'hôte h | Hôtes utilisables | CIDR |\n| --- | --- | --- |\n| 2 | 2 | /30 |\n| 3 | 6 | /29 |\n| 4 | 14 | /28 |\n| 5 | 30 | /27 |\n| 6 | 62 | /26 |\n| 7 | 126 | /25 |\n| 8 | 254 | /24 |\n| 9 | 510 | /23 |\n| 10 | 1022 | /22 |\n\n**Important : compte les adresses réellement utilisées.** Le routeur (passerelle) occupe lui aussi une adresse du sous-réseau. Si le service compte 30 postes plus la passerelle, il faut 31 adresses, donc 6 bits d'hôte (/26) et non 5 (/27).\n\nIl y a toujours deux adresses perdues par sous-réseau (réseau, diffusion) : un besoin de 30 hôtes tient pile dans un /27 ; un besoin de 31 impose le /26.",
       "notions": [
         "Découpage selon le nombre d'hôtes",
         "Bits d'hôte"
@@ -88,6 +88,14 @@
     },
     {
       "id": "libre-sisr-21-t2-s04-c003",
+      "section": "libre-sisr-21-t2-s04-s01",
+      "type": "question",
+      "recto": "Un service compte 60 postes plus une passerelle. Quel masque minimal faut-il ?",
+      "verso": "Il faut 61 adresses d'hôtes. $2^{5} - 2 = 30$ est trop petit, $2^{6} - 2 = 62 \\geq 61$ : 6 bits d'hôte, donc /26.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t2-s04-c004",
       "section": "libre-sisr-21-t2-s04-s02",
       "type": "exercice",
       "enonce": "Découpe 192.168.30.0/24 en sous-réseaux de 25 hôtes. Donne le masque, le pas, le nombre de sous-réseaux et les trois premiers réseaux avec plage et diffusion.",
@@ -103,7 +111,7 @@
       "difficulte": 2
     },
     {
-      "id": "libre-sisr-21-t2-s04-c004",
+      "id": "libre-sisr-21-t2-s04-c005",
       "section": "libre-sisr-21-t2-s04-s03",
       "type": "exercice",
       "enonce": "Un site de la chaîne de boulangeries doit loger 500 hôtes. On dispose de 10.8.0.0/16. Donne le masque minimal, le pas, la plage et la diffusion des deux premiers sous-réseaux.",
@@ -117,7 +125,7 @@
       "difficulte": 3
     },
     {
-      "id": "libre-sisr-21-t2-s04-c005",
+      "id": "libre-sisr-21-t2-s04-c006",
       "section": "libre-sisr-21-t2-s04-s03",
       "type": "exercice",
       "enonce": "On dispose de 172.20.0.0/16 et chaque sous-réseau doit loger 1000 hôtes. Donne le masque, le pas, le nombre de sous-réseaux et la plage du premier.",
@@ -131,7 +139,7 @@
       "difficulte": 3
     },
     {
-      "id": "libre-sisr-21-t2-s04-c006",
+      "id": "libre-sisr-21-t2-s04-c007",
       "section": "libre-sisr-21-t2-s04-s04",
       "type": "qcm",
       "question": "Dans 192.168.40.0/24, on veut au moins 9 sous-réseaux de 25 hôtes chacun. Est-ce possible ?",
@@ -146,7 +154,7 @@
       "difficulte": 2
     },
     {
-      "id": "libre-sisr-21-t2-s04-c007",
+      "id": "libre-sisr-21-t2-s04-c008",
       "section": "libre-sisr-21-t2-s04-s04",
       "type": "exercice",
       "enonce": "Dans 192.168.40.0/24, on veut au moins 6 sous-réseaux et au moins 20 hôtes par sous-réseau. Est-ce possible ? Si oui, donne le masque et le pas.",

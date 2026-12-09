@@ -46,7 +46,7 @@
     {
       "id": "libre-sisr-21-t1-s04-s02",
       "titre": "Bandes de fréquences, canaux et recouvrement",
-      "contenu": "Le Wi-Fi utilise deux bandes principales :\n\n| | 2,4 GHz | 5 GHz |\n| --- | --- | --- |\n| Portée | meilleure (traverse mieux les murs) | plus courte |\n| Débit | plus faible | plus élevé |\n| Encombrement | très encombré (Bluetooth, micro-ondes, voisins) | beaucoup plus de canaux libres |\n\nChaque bande est découpée en **canaux**. En 2,4 GHz, on compte 13 canaux en Europe, mais ils sont larges (environ 20 MHz) et espacés de 5 MHz seulement : ils se **recouvrent** presque tous. Seuls les canaux **1, 6 et 11** sont deux à deux **non recouvrants**.\n\n**Règle de placement** : deux points d'accès voisins ne doivent jamais partager le même canal (ni deux canaux qui se chevauchent). On alterne :\n\n```text\nPoint d'accès A : canal 1\nPoint d'accès B : canal 6\nPoint d'accès C : canal 11\nPoint d'accès D : canal 1   (assez loin de A)\n```\n\nSi deux points d'accès voisins sont sur le même canal, les appareils doivent attendre leur tour pour parler : le débit s'effondre.\n\n**Couverture** : on place les points d'accès pour que les zones de couverture se **chevauchent un peu** (pour l'itinérance), mais sans que les canaux voisins soient identiques. On fait idéalement une **étude de couverture** (relevé des niveaux de signal).\n\nLe piège : mettre tous les points d'accès sur le canal par défaut, souvent le même (par exemple le 6).",
+      "contenu": "Le Wi-Fi utilise deux bandes principales :\n\n| | 2,4 GHz | 5 GHz |\n| --- | --- | --- |\n| Portée | meilleure (traverse mieux les murs) | plus courte |\n| Débit | plus faible | plus élevé |\n| Encombrement | très encombré (Bluetooth, micro-ondes, voisins) | beaucoup plus de canaux libres |\n\nChaque bande est découpée en **canaux**. En 2,4 GHz, on compte 13 canaux en Europe, mais ils sont larges (environ 20 MHz) et espacés de 5 MHz seulement : ils se **recouvrent** presque tous. Par convention, on utilise les canaux **1, 6 et 11**, qui sont deux à deux **non recouvrants**.\n\n**Règle de placement** : deux points d'accès voisins ne doivent jamais partager le même canal (ni deux canaux qui se chevauchent). On alterne :\n\n```text\nPoint d'accès A : canal 1\nPoint d'accès B : canal 6\nPoint d'accès C : canal 11\nPoint d'accès D : canal 1   (assez loin de A)\n```\n\nSi deux points d'accès voisins sont sur le même canal, les appareils doivent attendre leur tour pour parler : le débit s'effondre.\n\n**Couverture** : on place les points d'accès pour que les zones de couverture se **chevauchent un peu** (pour l'itinérance), mais sans que les canaux voisins soient identiques. On fait idéalement une **étude de couverture** (relevé des niveaux de signal).\n\nLe piège : mettre tous les points d'accès sur le canal par défaut, souvent le même (par exemple le 6).",
       "notions": [
         "Bandes 2,4 GHz et 5 GHz",
         "Canaux",
@@ -109,7 +109,7 @@
       "id": "libre-sisr-21-t1-s04-c003",
       "section": "libre-sisr-21-t1-s04-s02",
       "type": "question",
-      "recto": "Quels canaux 2,4 GHz sont deux à deux non recouvrants en Europe ?",
+      "recto": "Quel trio de canaux 2,4 GHz, deux à deux non recouvrants, utilise-t-on classiquement en Europe ?",
       "verso": "Les canaux 1, 6 et 11.",
       "difficulte": 1
     },

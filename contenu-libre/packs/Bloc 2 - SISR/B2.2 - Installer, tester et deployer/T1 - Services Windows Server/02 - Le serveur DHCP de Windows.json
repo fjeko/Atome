@@ -35,7 +35,7 @@
     {
       "id": "libre-sisr-22-t1-s02-s02",
       "titre": "Créer une étendue à partir d'un plan d'adressage",
-      "contenu": "Une **étendue** (scope) décrit un réseau à servir : plage, masque, exclusions, durée du bail. Voici le plan du siège Trio Conduite :\n\n| Élément | Valeur |\n| --- | --- |\n| Réseau | 192.168.20.0 / 255.255.255.0 |\n| Plage de l'étendue | 192.168.20.1 à 192.168.20.230 |\n| Adresses fixes (serveurs, imprimantes) | 192.168.20.1 à 192.168.20.29 |\n| Bail | 8 jours (postes fixes de bureau) |\n\nOn définit donc une plage large, puis on **exclut** ce qui est configuré à la main. Une adresse exclue n'est jamais proposée : c'est ce qui évite les conflits avec les machines à adresse fixe.\n\n```powershell\nAdd-DhcpServerv4Scope -Name \"Siege\" -StartRange 192.168.20.1 -EndRange 192.168.20.230 `\n    -SubnetMask 255.255.255.0 -LeaseDuration 8.00:00:00 -State InActive\n\nAdd-DhcpServerv4ExclusionRange -ScopeId 192.168.20.0 `\n    -StartRange 192.168.20.1 -EndRange 192.168.20.29\n```\n\nLe nombre d'adresses distribuables est : $230 - 30 + 1 = 201$ (plage totale de 230 moins les 29 exclues). La durée du bail se règle selon l'usage : courte (quelques heures) pour un Wi-Fi invités à fort renouvellement, longue pour des postes fixes.",
+      "contenu": "Une **étendue** (scope) décrit un réseau à servir : plage, masque, exclusions, durée du bail. Voici le plan du siège Trio Conduite :\n\n| Élément | Valeur |\n| --- | --- |\n| Réseau | 192.168.20.0 / 255.255.255.0 |\n| Plage de l'étendue | 192.168.20.1 à 192.168.20.230 |\n| Adresses fixes (serveurs, imprimantes) | 192.168.20.1 à 192.168.20.29 |\n| Bail | 8 jours (postes fixes de bureau) |\n\nOn définit donc une plage large, puis on **exclut** ce qui est configuré à la main. Une adresse exclue n'est jamais proposée : c'est ce qui évite les conflits avec les machines à adresse fixe.\n\n```powershell\nAdd-DhcpServerv4Scope -Name \"Siege\" -StartRange 192.168.20.1 -EndRange 192.168.20.230 `\n    -SubnetMask 255.255.255.0 -LeaseDuration 8.00:00:00 -State InActive\n\nAdd-DhcpServerv4ExclusionRange -ScopeId 192.168.20.0 `\n    -StartRange 192.168.20.1 -EndRange 192.168.20.29\n```\n\nLe nombre d'adresses distribuables est : $230 - 29 = 201$ (la plage compte 230 adresses, de .1 à .230, dont on retire les 29 exclues, de .1 à .29). La durée du bail se règle selon l'usage : courte (quelques heures) pour un Wi-Fi invités à fort renouvellement, longue pour des postes fixes.",
       "notions": [
         "Étendue DHCP",
         "Plage et exclusions",
@@ -55,7 +55,7 @@
     {
       "id": "libre-sisr-22-t1-s02-s04",
       "titre": "Tester depuis un client",
-      "contenu": "Côté client, quatre commandes suffisent :\n\n```bat\nipconfig /release\nipconfig /renew\nipconfig /all\n```\n\n- `ipconfig /release` abandonne le bail actuel.\n- `ipconfig /renew` demande un nouveau bail (DORA ou renouvellement direct).\n- `ipconfig /all` montre l'adresse, le masque, la passerelle, les DNS, le **serveur DHCP** et les dates du bail.\n\nCôté serveur, on contrôle les baux distribués :\n\n```powershell\nGet-DhcpServerv4Lease -ScopeId 192.168.20.0\nGet-DhcpServerv4Scope | Format-Table Name, State\n```\n\n**Lire le résultat.** Une adresse `169.254.x.x` (APIPA) signifie que le poste n'a trouvé **aucun** serveur DHCP : câble, VLAN, serveur non autorisé ou étendue inactive. Une adresse sans DNS ou sans passerelle signale des options oubliées. Une adresse hors plage trahit un deuxième serveur DHCP « sauvage ».",
+      "contenu": "Côté client, trois commandes suffisent :\n\n```bat\nipconfig /release\nipconfig /renew\nipconfig /all\n```\n\n- `ipconfig /release` abandonne le bail actuel.\n- `ipconfig /renew` demande un nouveau bail (DORA ou renouvellement direct).\n- `ipconfig /all` montre l'adresse, le masque, la passerelle, les DNS, le **serveur DHCP** et les dates du bail.\n\nCôté serveur, on contrôle les baux distribués :\n\n```powershell\nGet-DhcpServerv4Lease -ScopeId 192.168.20.0\nGet-DhcpServerv4Scope | Format-Table Name, State\n```\n\n**Lire le résultat.** Une adresse `169.254.x.x` (APIPA) signifie que le poste n'a trouvé **aucun** serveur DHCP : câble, VLAN, serveur non autorisé ou étendue inactive. Une adresse sans DNS ou sans passerelle signale des options oubliées. Une adresse hors plage trahit un deuxième serveur DHCP « sauvage ».",
       "notions": [
         "Libération et renouvellement du bail"
       ]
@@ -148,7 +148,7 @@
       "id": "libre-sisr-22-t1-s02-c008",
       "section": "libre-sisr-22-t1-s02-s04",
       "type": "exercice",
-      "enonce": "Un poste de l'auto-école n'obtient plus d'adresse : il affiche 169.254.4.9. Le serveur est à jour, l'étendue 192.168.20.0 existe. Donne trois vérifications dans l'ordre et les commandes ou consoles utiles.",
+      "enonce": "Un poste de l'auto-école n'obtient plus d'adresse : il affiche 169.254.4.9. Le serveur DHCP est allumé, l'étendue 192.168.20.0 existe. Donne trois vérifications dans l'ordre et les commandes ou consoles utiles.",
       "etapes": [
         "Vérifier l'autorisation du serveur : `Get-DhcpServerInDC` doit lister SRV-SIEGE.",
         "Vérifier que l'étendue est active : `Get-DhcpServerv4Scope`, état Active.",

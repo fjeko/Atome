@@ -37,7 +37,7 @@
     {
       "id": "libre-sisr-21-t4-s03-s02",
       "titre": "Sécuriser l'accès : mots de passe",
-      "contenu": "Un commutateur non protégé permet à n'importe qui de le reconfigurer. On sécurise trois accès.\n\n```text\nSW-ENTREPOT-1(config)# enable secret Priv#2026\nSW-ENTREPOT-1(config)# line console 0\nSW-ENTREPOT-1(config-line)# password Cons0le!\nSW-ENTREPOT-1(config-line)# login\nSW-ENTREPOT-1(config-line)# exit\nSW-ENTREPOT-1(config)# line vty 0 15\nSW-ENTREPOT-1(config-line)# password Vty!2026\nSW-ENTREPOT-1(config-line)# login\nSW-ENTREPOT-1(config-line)# exit\nSW-ENTREPOT-1(config)# service password-encryption\n```\n\n- `enable secret` protège le mode privilégié et le stocke **haché** (fort). L'ancienne commande `enable password` stocke en clair : à éviter.\n- `line console 0` : accès par le câble console. `login` exige le mot de passe ; sans `login`, le mot de passe n'est jamais demandé.\n- `line vty 0 15` : les 16 lignes **virtuelles** (accès distant Telnet/SSH).\n- `service password-encryption` chiffre (faiblement, chiffrement réversible) les mots de passe de la console et des vty qui apparaîtraient en clair dans la configuration.\n\nCes mots de passe sont des exemples fictifs. Un vrai mot de passe est long et unique. En production, on préfère SSH (avec comptes utilisateurs) à Telnet, car Telnet transmet tout en clair.",
+      "contenu": "Un commutateur non protégé permet à n'importe qui de le reconfigurer. On sécurise trois accès.\n\n```text\nSW-ENTREPOT-1(config)# enable secret Priv#2026\nSW-ENTREPOT-1(config)# line console 0\nSW-ENTREPOT-1(config-line)# password Cons0le!\nSW-ENTREPOT-1(config-line)# login\nSW-ENTREPOT-1(config-line)# exit\nSW-ENTREPOT-1(config)# line vty 0 15\nSW-ENTREPOT-1(config-line)# password Vty!2026\nSW-ENTREPOT-1(config-line)# login\nSW-ENTREPOT-1(config-line)# exit\nSW-ENTREPOT-1(config)# service password-encryption\n```\n\n- `enable secret` protège le mode privilégié et le stocke **haché** (fort). L'ancienne commande `enable password` stocke en clair : à éviter.\n- `line console 0` : accès par le câble console. `login` exige le mot de passe ; si tu l'oublies sur la ligne console, personne ne te le demandera (on entre directement). Sur les lignes vty, `login` est actif par défaut : écris-le quand même, pour que la configuration soit explicite.\n- `line vty 0 15` : les 16 lignes **virtuelles** (accès distant Telnet/SSH).\n- `service password-encryption` chiffre (faiblement, chiffrement réversible) les mots de passe de la console et des vty qui apparaîtraient en clair dans la configuration.\n\nCes mots de passe sont des exemples fictifs. Un vrai mot de passe est long et unique. En production, on préfère SSH (avec comptes utilisateurs) à Telnet, car Telnet transmet tout en clair.",
       "notions": [
         "Mot de passe du mode privilégié",
         "Mot de passe console",
@@ -101,8 +101,8 @@
       "id": "libre-sisr-21-t4-s03-c004",
       "section": "libre-sisr-21-t4-s03-s02",
       "type": "question",
-      "recto": "Dans line vty 0 15, que se passe-t-il si tu oublies la commande « login » ?",
-      "verso": "Le mot de passe n'est jamais demandé : la ligne est ouverte (ou refusée selon la version) alors que tu pensais la protéger. « login » déclenche la demande du mot de passe configuré.",
+      "recto": "Sur la ligne console d'un commutateur Cisco (line console 0), tu configures « password Cons0le! » mais tu oublies la commande « login ». Que se passe-t-il à la connexion ?",
+      "verso": "Le mot de passe n'est jamais demandé : on entre directement, alors que tu pensais protéger la console. « login » déclenche la demande du mot de passe configuré.",
       "difficulte": 2
     },
     {

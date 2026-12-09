@@ -28,7 +28,7 @@
     {
       "id": "libre-sisr-21-t7-s05-s01",
       "titre": "Partage, chemin UNC et lecteur réseau",
-      "contenu": "Un **partage** rend un dossier du serveur accessible par le réseau (protocole SMB). On l'atteint par un **chemin UNC** (*Universal Naming Convention*) :\n\n```text\n\\\\SRV-FICHIERS\\Graphismes\n\\\\192.168.50.20\\Compta\n```\n\nForme : `\\\\serveur\\nom_du_partage`. On peut ajouter des sous-dossiers : `\\\\SRV-FICHIERS\\Graphismes\\Textures`.\n\nUn **lecteur réseau** associe une lettre à ce chemin (`G:`), pour y accéder comme à un disque local. En PowerShell :\n\n```powershell\n# Créer le partage sur le serveur\nNew-SmbShare -Name \"Graphismes\" -Path \"D:\\Partages\\Graphismes\" -FullAccess \"DL_Graphismes_Modif\"\n# Mapper un lecteur réseau sur un poste\nNew-PSDrive -Name \"G\" -PSProvider FileSystem -Root \"\\\\SRV-FICHIERS\\Graphismes\" -Persist\n```\n\nOn peut aussi publier un **partage d'imprimante** : l'imprimante est installée sur le serveur, partagée, et les postes s'y connectent via `\\\\SRV-IMPRIM\\Imprimante-Atelier`. Avantage : un seul pilote à gérer et des droits d'impression par groupe.\n\nLe nom du partage n'est pas forcément celui du dossier. Un partage suffixé par `$` (par exemple `Compta$`) est **masqué** de l'exploration réseau.",
+      "contenu": "Un **partage** rend un dossier du serveur accessible par le réseau (protocole SMB). On l'atteint par un **chemin UNC** (*Universal Naming Convention*) :\n\n```text\n\\\\SRV-FICHIERS\\Graphismes\n\\\\192.168.50.20\\Compta\n```\n\nForme : `\\\\serveur\\nom_du_partage`. On peut ajouter des sous-dossiers : `\\\\SRV-FICHIERS\\Graphismes\\Textures`.\n\nUn **lecteur réseau** associe une lettre à ce chemin (`G:`), pour y accéder comme à un disque local. En PowerShell :\n\n```powershell\n# Créer le partage sur le serveur\nNew-SmbShare -Name \"Graphismes\" -Path \"D:\\Partages\\Graphismes\" -FullAccess \"STUDIO\\DL_Graphismes_Modif\"\n# Mapper un lecteur réseau sur un poste\nNew-SmbMapping -LocalPath \"G:\" -RemotePath \"\\\\SRV-FICHIERS\\Graphismes\" -Persistent $true\n```\n\nOn peut aussi publier un **partage d'imprimante** : l'imprimante est installée sur le serveur, partagée, et les postes s'y connectent via `\\\\SRV-IMPRIM\\Imprimante-Atelier`. Avantage : un seul pilote à gérer et des droits d'impression par groupe.\n\nLe nom du partage n'est pas forcément celui du dossier. Un partage suffixé par `$` (par exemple `Compta$`) est **masqué** de l'exploration réseau.",
       "notions": [
         "Partage",
         "Chemin UNC",
@@ -109,7 +109,7 @@
       "id": "libre-sisr-21-t7-s05-c005",
       "section": "libre-sisr-21-t7-s05-s02",
       "type": "exercice",
-      "enonce": "Dans une imprimerie, Sara appartient aux groupes GG_Maquette et GG_Stagiaires. Sur le partage `\\\\SRV1\\Maquettes` : partage = « Modifier » pour GG_Maquette et « Lecture » pour GG_Stagiaires. NTFS : GG_Maquette = Modification, GG_Stagiaires = Lecture. Quels sont les droits effectifs de Sara par le réseau ?",
+      "enonce": "Dans une imprimerie, Sara appartient aux groupes GG_Maquette et GG_Stagiaires. Sur le partage `\\\\SRV1\\Maquettes` : partage = « Modifier » pour GG_Maquette et « Lecture » pour GG_Stagiaires. NTFS : GG_Maquette = Modification, GG_Stagiaires = Lecture. Quels sont les droits effectifs de Sara par le réseau ? (Une autorisation s'ajoute aux autres : les droits de plusieurs groupes se cumulent.)",
       "etapes": [
         "Partage cumulé de Sara : Modifier (Modifier + Lecture = Modifier).",
         "NTFS cumulé de Sara : Modification (Modification + Lecture = Modification).",
@@ -161,10 +161,10 @@
       "enonce": "Une association d'aide à domicile veut un dossier `Dossiers-Patients` lisible par GG_Aides et modifiable par GG_Coordinateurs. Les groupes de domaine local sont DL_Patients_Lecture et DL_Patients_Modif. Écris la matrice des permissions (partage et NTFS) et les imbrications, en suivant AGDLP et la bonne pratique « partage large, NTFS fin ».",
       "etapes": [
         "Imbrication : GG_Aides dans DL_Patients_Lecture ; GG_Coordinateurs dans DL_Patients_Modif.",
-        "Partage : un seul accès large (Modifier) pour les deux groupes locaux, sans finesse.",
+        "Partage : un seul accès large (Contrôle total) pour les deux groupes locaux, sans finesse.",
         "NTFS : DL_Patients_Lecture = Lecture ; DL_Patients_Modif = Modification."
       ],
-      "reponse": "Partage : Modifier pour les deux groupes de domaine local. NTFS : Lecture pour DL_Patients_Lecture, Modification pour DL_Patients_Modif. Droits effectifs : les aides lisent, les coordinateurs modifient.",
+      "reponse": "Partage : Contrôle total pour les deux groupes de domaine local. NTFS : Lecture pour DL_Patients_Lecture, Modification pour DL_Patients_Modif. Droits effectifs : les aides lisent, les coordinateurs modifient.",
       "difficulte": 3
     }
   ]

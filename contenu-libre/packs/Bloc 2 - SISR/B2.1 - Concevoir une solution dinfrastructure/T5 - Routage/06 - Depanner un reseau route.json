@@ -36,7 +36,7 @@
     {
       "id": "libre-sisr-21-t5-s06-s02",
       "titre": "Lire les messages et le ping étendu",
-      "contenu": "Les messages du ping donnent un indice sur l'endroit de la panne.\n\n| Message Windows | Sens probable |\n|---|---|\n| Réponse de 192.168.10.1 : Impossible de joindre l'hôte de destination | Un routeur (ici 192.168.10.1) répond qu'il n'a pas de route vers la destination |\n| Délai d'attente de la demande dépassé | Le paquet est perdu : route de retour absente, filtrage, interface en panne… |\n| Réponse de 192.168.30.10 | Fonctionne |\n\nLe premier cas est très précieux : **l'adresse qui répond est celle du routeur où la route manque**.\n\n**Ping étendu depuis un routeur.** Un ping simple d'un routeur prend comme source l'adresse de l'interface de sortie (ici 10.0.12.1). Il peut donc réussir alors que le LAN, lui, ne passe pas. Pour tester le chemin comme le ferait un poste du LAN, impose la source :\n\n```text\nR1# ping 192.168.30.1 source GigabitEthernet0/0\nType escape sequence to abort.\nSending 5, 100-byte ICMP Echos to 192.168.30.1, timeout is 2 seconds:\nPacket sent with a source address of 192.168.10.1\n.....\nSuccess rate is 0 percent (0/5)\n```\n\nIci le ping « normal » de R1 vers 192.168.30.1 réussit (source 10.0.12.1, réseau connu de R3) mais le ping source LAN échoue : **R3 n'a pas de route vers 192.168.10.0/24**. Les points `.` signifient « pas de réponse », les `!` des réponses reçues.\n\nAutres indices : `tracert` qui s'arrête à un routeur désigne le routeur suivant (ou son retour) comme suspect.",
+      "contenu": "Les messages du ping donnent un indice sur l'endroit de la panne.\n\n| Message Windows | Sens probable |\n|---|---|\n| Réponse de 192.168.10.1 : Impossible de joindre l'hôte de destination | Un routeur (ici 192.168.10.1) répond qu'il n'a pas de route vers la destination |\n| Délai d'attente de la demande dépassé | Le paquet est perdu : route de retour absente, filtrage, interface en panne… |\n| Réponse de 192.168.30.10 | Fonctionne |\n\nLe premier cas est très précieux : **l'adresse qui répond est celle du routeur où la route manque**.\n\n**Ping étendu depuis un routeur.** Un ping simple d'un routeur prend comme source l'adresse de l'interface de sortie (ici 10.0.12.1). Il peut donc réussir alors que le LAN, lui, ne passe pas. Pour tester le chemin comme le ferait un poste du LAN, impose la source :\n\n```text\nR1# ping 192.168.30.1 source GigabitEthernet0/0\nType escape sequence to abort.\nSending 5, 100-byte ICMP Echos to 192.168.30.1, timeout is 2 seconds:\nPacket sent with a source address of 192.168.10.1\n.....\nSuccess rate is 0 percent (0/5)\n```\n\nIci le ping « normal » de R1 vers 192.168.30.1 réussit (source 10.0.12.1, réseau d'interconnexion que R3 connaît) mais le ping source LAN échoue : **R3 n'a pas de route vers 192.168.10.0/24** (et pas de route par défaut qui le couvrirait). Les points `.` signifient « pas de réponse », les `!` des réponses reçues.\n\nAutres indices : `tracert` qui s'arrête à un routeur désigne le routeur suivant (ou son retour) comme suspect.",
       "notions": [
         "Destination host unreachable",
         "Délai d'attente dépassé",
@@ -46,7 +46,7 @@
     {
       "id": "libre-sisr-21-t5-s06-s03",
       "titre": "Pannes courantes : interface, boucle, poste",
-      "contenu": "Voici les pannes les plus classiques.\n\n**1. Interface désactivée.** Dans `show ip interface brief`, une ligne « administratively down » : l'interface est en `shutdown`. Conséquence : les routes connectées et les routes statiques qui en dépendent **disparaissent** de la table. Correction : `no shutdown`.\n\n**2. Route manquante ou incorrecte.** Une faute de frappe dans le saut suivant (par exemple 10.0.12.22 au lieu de 10.0.12.2) ne génère aucune erreur : la route est écrite mais inutilisable. Compare toujours `show ip route` avec ce que tu attendais.\n\n**3. Boucle de routage.** R1 pense que le chemin passe par R2, et R2 renvoie vers R1 : le paquet fait des allers-retours jusqu'à ce que son TTL tombe à 0. Un `tracert` l'affiche :\n\n```text\n  1    <1 ms    <1 ms    192.168.10.1\n  2     2 ms     2 ms    10.0.12.2\n  3     3 ms     2 ms    10.0.12.1\n  4     3 ms     3 ms    10.0.12.2\n  5     4 ms     3 ms    10.0.12.1\n```\n\nLa même paire d'adresses se répète : c'est une boucle. Cause fréquente : deux routes statiques mal écrites qui se renvoient le trafic.\n\n**4. Erreur sur le poste.** Mauvais masque, mauvaise passerelle (192.168.10.254 au lieu de 192.168.10.1), ou DNS absent : le poste joint son LAN mais rien d'autre.\n\n**5. Annonce RIP/OSPF incorrecte.** `network` qui ne couvre pas la bonne interface, oubli de `version 2` ou de `no auto-summary`, interfaces dans des zones OSPF différentes.\n\n**6. Inter-VLAN.** Sous-interface sans `encapsulation dot1Q` ou avec le mauvais numéro, trunk qui n'autorise pas un VLAN, passerelle de poste hors de son sous-réseau.\n\nBonne pratique : une fois la panne corrigée, **retester l'ensemble**, puis noter la cause et la correction.",
+      "contenu": "Voici les pannes les plus classiques.\n\n**1. Interface désactivée.** Dans `show ip interface brief`, une ligne « administratively down » : l'interface est en `shutdown`. Conséquence : les routes connectées et les routes statiques qui en dépendent **disparaissent** de la table. Correction : `no shutdown`.\n\n**2. Route manquante ou incorrecte.** Une faute de frappe dans le saut suivant (par exemple 10.0.12.22 au lieu de 10.0.12.2) ne génère aucune erreur : la route est écrite dans la configuration, mais comme ce saut suivant n'est joignable par aucun réseau connecté, elle n'est pas installée dans la table. Compare toujours `show ip route` avec ce que tu attendais.\n\n**3. Boucle de routage.** R1 pense que le chemin passe par R2, et R2 renvoie vers R1 : le paquet fait des allers-retours jusqu'à ce que son TTL tombe à 0. Un `tracert` l'affiche :\n\n```text\n  1    <1 ms    <1 ms    192.168.10.1\n  2     2 ms     2 ms    10.0.12.2\n  3     3 ms     2 ms    10.0.12.1\n  4     3 ms     3 ms    10.0.12.2\n  5     4 ms     3 ms    10.0.12.1\n```\n\nLa même paire d'adresses se répète : c'est une boucle. Cause fréquente : deux routes statiques mal écrites qui se renvoient le trafic.\n\n**4. Erreur sur le poste.** Mauvais masque, mauvaise passerelle (192.168.10.254 au lieu de 192.168.10.1), ou DNS absent : le poste joint son LAN mais rien d'autre.\n\n**5. Annonce RIP/OSPF incorrecte.** `network` qui ne couvre pas la bonne interface, oubli de `version 2` ou de `no auto-summary`, interfaces dans des zones OSPF différentes.\n\n**6. Inter-VLAN.** Sous-interface sans `encapsulation dot1Q` ou avec le mauvais numéro, trunk qui n'autorise pas un VLAN, passerelle de poste hors de son sous-réseau.\n\nBonne pratique : une fois la panne corrigée, **retester l'ensemble**, puis noter la cause et la correction.",
       "notions": [
         "Interface désactivée",
         "Boucle de routage",
@@ -57,6 +57,14 @@
   "cartes": [
     {
       "id": "libre-sisr-21-t5-s06-c001",
+      "section": "libre-sisr-21-t5-s06-s01",
+      "type": "question",
+      "recto": "À quoi sert la commande « ping 127.0.0.1 » quand on dépanne un poste qui n'accède à aucun réseau ?",
+      "verso": "Elle teste la pile réseau (TCP/IP) du poste lui-même, sans sortir de la machine. Si elle échoue, le problème est dans le système du poste, pas dans le câble, le commutateur ou les routeurs.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t5-s06-c002",
       "section": "libre-sisr-21-t5-s06-s01",
       "type": "qcm",
       "question": "Un poste ne joint pas une machine distante. Que faire en premier ?",
@@ -71,7 +79,7 @@
       "difficulte": 1
     },
     {
-      "id": "libre-sisr-21-t5-s06-c002",
+      "id": "libre-sisr-21-t5-s06-c003",
       "section": "libre-sisr-21-t5-s06-s01",
       "type": "question",
       "recto": "Pourquoi faut-il vérifier l'aller et le retour quand un ping échoue ?",
@@ -79,7 +87,7 @@
       "difficulte": 2
     },
     {
-      "id": "libre-sisr-21-t5-s06-c003",
+      "id": "libre-sisr-21-t5-s06-c004",
       "section": "libre-sisr-21-t5-s06-s02",
       "type": "qcm",
       "question": "Un ping depuis PC1 affiche « Réponse de 192.168.10.1 : Impossible de joindre l'hôte de destination ». Que peut-on en déduire ?",
@@ -94,10 +102,10 @@
       "difficulte": 2
     },
     {
-      "id": "libre-sisr-21-t5-s06-c004",
+      "id": "libre-sisr-21-t5-s06-c005",
       "section": "libre-sisr-21-t5-s06-s02",
       "type": "exercice",
-      "enonce": "Depuis R1, « ping 192.168.30.1 » réussit mais « ping 192.168.30.1 source GigabitEthernet0/0 » échoue (G0/0 = 192.168.10.1). Les postes de Nantes ne joignent pas Rennes. Quelle est la cause probable et quelle commande la corrige sur R3 (saut suivant 10.0.23.1) ?",
+      "enonce": "Depuis R1, « ping 192.168.30.1 » réussit mais « ping 192.168.30.1 source GigabitEthernet0/0 » échoue (G0/0 = 192.168.10.1). Les postes de Nantes ne joignent pas Rennes. R3 connaît 10.0.12.0/30 mais n'a pas de route par défaut. Quelle est la cause probable et quelle commande la corrige sur R3 (saut suivant 10.0.23.1) ?",
       "etapes": [
         "Le ping simple a pour source 10.0.12.1 : R3 sait y répondre.",
         "Le ping avec source 192.168.10.1 échoue : R3 ne sait pas répondre à 192.168.10.0/24.",
@@ -107,7 +115,7 @@
       "difficulte": 2
     },
     {
-      "id": "libre-sisr-21-t5-s06-c005",
+      "id": "libre-sisr-21-t5-s06-c006",
       "section": "libre-sisr-21-t5-s06-s03",
       "type": "qcm",
       "question": "Un tracert affiche en alternance 10.0.12.2 puis 10.0.12.1 sur plusieurs lignes, sans jamais atteindre la destination. De quoi s'agit-il ?",
@@ -122,7 +130,7 @@
       "difficulte": 2
     },
     {
-      "id": "libre-sisr-21-t5-s06-c006",
+      "id": "libre-sisr-21-t5-s06-c007",
       "section": "libre-sisr-21-t5-s06-s03",
       "type": "question",
       "recto": "Un poste 192.168.10.10/24 joint le LAN mais pas les autres réseaux ; sa passerelle est 192.168.10.254, alors que le routeur est en 192.168.10.1. Quelle est la cause et la correction ?",
@@ -130,7 +138,7 @@
       "difficulte": 2
     },
     {
-      "id": "libre-sisr-21-t5-s06-c007",
+      "id": "libre-sisr-21-t5-s06-c008",
       "section": "libre-sisr-21-t5-s06-s03",
       "type": "exercice",
       "enonce": "Sur R1, « show ip interface brief » affiche G0/1 (10.0.12.1, lien vers R2) « administratively down / down », et « show ip route » ne contient plus la route statique vers 192.168.20.0/24 via 10.0.12.2. Explique le lien entre les deux symptômes et donne la correction.",

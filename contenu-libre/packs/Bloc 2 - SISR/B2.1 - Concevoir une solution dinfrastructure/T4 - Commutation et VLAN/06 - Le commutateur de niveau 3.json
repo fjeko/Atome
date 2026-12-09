@@ -22,7 +22,7 @@
     {
       "id": "libre-sisr-21-t4-s06-s01",
       "titre": "Pourquoi router entre VLAN ?",
-      "contenu": "Les VLAN sont isolés. Pour que le poste d'un conseiller du VLAN 10 joigne le serveur du VLAN 20, il faut un équipement de **niveau 3**. Chez la société de transport **FrigoTrans Ouest**, trois VLAN existent : EXPLOITATION (10), FLOTTE (20) et DIRECTION (30). L'exploitation doit consulter les serveurs de la flotte ; la direction doit accéder aux deux ; mais la flotte n'a pas à joindre la direction.\n\nTrois solutions :\n1. **Un routeur par VLAN** (un câble et une interface physique par VLAN) : lourd.\n2. **« Router on a stick »** : un seul câble en trunk vers un routeur, avec des sous-interfaces. Simple, mais tout passe par un seul lien.\n3. **Un commutateur de niveau 3** : il fait la commutation **et** le routage en matériel, très rapide. C'est la solution des réseaux d'entreprise.\n\nDans les trois cas, la **passerelle** des machines d'un VLAN est une adresse du sous-réseau de ce VLAN, portée par l'équipement qui route.",
+      "contenu": "Les VLAN sont isolés. Pour qu'un poste du VLAN 10 joigne le serveur du VLAN 20, il faut un équipement de **niveau 3**. Chez la société de transport **FrigoTrans Ouest**, trois VLAN existent : EXPLOITATION (10), FLOTTE (20) et DIRECTION (30). L'exploitation doit consulter les serveurs de la flotte ; la direction doit accéder aux deux ; mais la flotte n'a pas à joindre la direction.\n\nTrois solutions :\n1. **Un routeur par VLAN** (un câble et une interface physique par VLAN) : lourd.\n2. **« Router on a stick »** : un seul câble en trunk vers un routeur, avec des sous-interfaces. Simple, mais tout passe par un seul lien.\n3. **Un commutateur de niveau 3** : il fait la commutation **et** le routage en matériel, très rapide. C'est la solution des réseaux d'entreprise.\n\nDans les trois cas, la **passerelle** des machines d'un VLAN est une adresse du sous-réseau de ce VLAN, portée par l'équipement qui route.",
       "notions": [
         "Routage inter-VLAN"
       ]
@@ -39,7 +39,7 @@
     {
       "id": "libre-sisr-21-t4-s06-s03",
       "titre": "Vérifier le routage et comparer avec un routeur",
-      "contenu": "Une fois configuré, on vérifie.\n\n```text\nSW-CORE# show ip interface brief\nInterface              IP-Address      OK? Method Status                Protocol\nVlan10                 192.168.10.1    YES manual up                    up\nVlan20                 192.168.20.1    YES manual up                    up\nSW-CORE# show ip route\nC    192.168.10.0/24 is directly connected, Vlan10\nC    192.168.20.0/24 is directly connected, Vlan20\nC    192.168.30.0/24 is directly connected, Vlan30\n```\n\nTest : depuis un poste du VLAN 10 (`192.168.10.20`, passerelle `192.168.10.1`), un `ping 192.168.20.5` doit répondre. Si le ping échoue, vérifie dans l'ordre : passerelle du poste, état de la SVI, `ip routing`, VLAN autorisé sur le trunk vers le cœur.\n\n**Commutateur de niveau 3 ou routeur ?**\n\n| | Commutateur de niveau 3 | Routeur |\n| --- | --- | --- |\n| Routage entre VLAN | Très rapide, en matériel | Plus lent (sous-interfaces) |\n| Nombre de ports | Beaucoup (24, 48) | Peu |\n| Fonctions avancées (NAT, VPN, pare-feu) | Limitées | Complètes |\n| Usage typique | Cœur de réseau local | Frontière avec Internet ou autre site |\n\nLes deux sont complémentaires : le niveau 3 route le trafic interne entre VLAN, le routeur relie l'entreprise à l'extérieur.",
+      "contenu": "Une fois configuré, on vérifie.\n\n```text\nSW-CORE# show ip interface brief\nInterface              IP-Address      OK? Method Status                Protocol\nVlan10                 192.168.10.1    YES manual up                    up\nVlan20                 192.168.20.1    YES manual up                    up\nVlan30                 192.168.30.1    YES manual up                    up\nSW-CORE# show ip route\nC    192.168.10.0/24 is directly connected, Vlan10\nC    192.168.20.0/24 is directly connected, Vlan20\nC    192.168.30.0/24 is directly connected, Vlan30\n```\n\nTest : depuis un poste du VLAN 10 (`192.168.10.20`, passerelle `192.168.10.1`), un `ping 192.168.20.5` doit répondre. Si le ping échoue, vérifie dans l'ordre : passerelle du poste, état de la SVI, `ip routing`, VLAN autorisé sur le trunk vers le cœur.\n\n**Commutateur de niveau 3 ou routeur ?**\n\n| | Commutateur de niveau 3 | Routeur |\n| --- | --- | --- |\n| Routage entre VLAN | Très rapide, en matériel | Plus lent (sous-interfaces) |\n| Nombre de ports | Beaucoup (24, 48) | Peu |\n| Fonctions avancées (NAT, VPN, pare-feu) | Limitées | Complètes |\n| Usage typique | Cœur de réseau local | Frontière avec Internet ou autre site |\n\nLes deux sont complémentaires : le niveau 3 route le trafic interne entre VLAN, le routeur relie l'entreprise à l'extérieur.",
       "notions": [
         "Table de routage",
         "Comparaison avec un routeur"
@@ -122,6 +122,14 @@
       "recto": "Quelle commande affiche la table de routage d'un commutateur de niveau 3 ?",
       "verso": "show ip route",
       "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t4-s06-c008",
+      "section": "libre-sisr-21-t4-s06-s03",
+      "type": "question",
+      "recto": "Un commutateur de niveau 3 a une SVI VLAN 10 en 192.168.10.1/24 et une SVI VLAN 20 en 192.168.20.1/24, avec « ip routing » actif. Quelle passerelle configures-tu sur un poste en 192.168.20.30 ?",
+      "verso": "192.168.20.1 : la passerelle d'un poste est l'adresse de la SVI de son propre VLAN (même sous-réseau que le poste), pas celle d'un autre VLAN.",
+      "difficulte": 2
     }
   ]
 }

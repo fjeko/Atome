@@ -37,7 +37,7 @@
     {
       "id": "libre-sisr-21-t5-s02-s02",
       "titre": "La route par défaut",
-      "contenu": "La **route par défaut** s'écrit avec le réseau 0.0.0.0 et le masque 0.0.0.0 : elle correspond à toute adresse (préfixe de longueur 0, donc la moins précise).\n\n```text\nR1(config)# ip route 0.0.0.0 0.0.0.0 10.0.12.2\n```\n\nElle est idéale pour un **réseau d'extrémité** (stub) : un site qui n'a qu'une seule sortie. R1 (Nantes) n'a qu'un voisin, R2 ; plutôt que d'écrire une route par réseau lointain, une seule ligne suffit : « tout ce que je ne connais pas, envoie-le à R2 ». C'est le cas de R1 et de R3.\n\nR2, lui, est au centre et possède une sortie vers Internet. Sa configuration :\n\n```text\nR2(config)# ip route 192.168.10.0 255.255.255.0 10.0.12.1\nR2(config)# ip route 192.168.30.0 255.255.255.0 10.0.23.2\nR2(config)# ip route 0.0.0.0 0.0.0.0 203.0.113.2\n```\n\nIci 203.0.113.2 est l'adresse (fictive, plage de documentation) du routeur du fournisseur d'accès. Les routes précises vers Nantes et Rennes l'emportent sur la route par défaut grâce à la correspondance la plus longue ; tout le reste part vers Internet.\n\nDans la table, la route par défaut apparaît avec une étoile et la mention « Gateway of last resort » :\n\n```text\nGateway of last resort is 10.0.12.2 to network 0.0.0.0\nS*    0.0.0.0/0 [1/0] via 10.0.12.2\n```",
+      "contenu": "La **route par défaut** s'écrit avec le réseau 0.0.0.0 et le masque 0.0.0.0 : elle correspond à toute adresse (préfixe de longueur 0, donc la moins précise).\n\n```text\nR1(config)# ip route 0.0.0.0 0.0.0.0 10.0.12.2\n```\n\nElle est idéale pour un **réseau d'extrémité** (stub) : un site qui n'a qu'une seule sortie. R1 (Nantes) n'a qu'un voisin, R2 ; plutôt que d'écrire une route par réseau lointain, une seule ligne suffit : « tout ce que je ne connais pas, envoie-le à R2 ». C'est le cas de R1 et de R3.\n\nR2, lui, est au centre et possède une sortie vers Internet par son interface G0/3 (203.0.113.1/30). Sa configuration :\n\n```text\nR2(config)# ip route 192.168.10.0 255.255.255.0 10.0.12.1\nR2(config)# ip route 192.168.30.0 255.255.255.0 10.0.23.2\nR2(config)# ip route 0.0.0.0 0.0.0.0 203.0.113.2\n```\n\nIci 203.0.113.2 est l'adresse (fictive, plage de documentation) du routeur du fournisseur d'accès. Les routes précises vers Nantes et Rennes l'emportent sur la route par défaut grâce à la correspondance la plus longue ; tout le reste part vers Internet.\n\nDans la table, la route par défaut apparaît avec une étoile et la mention « Gateway of last resort » :\n\n```text\nGateway of last resort is 10.0.12.2 to network 0.0.0.0\nS*    0.0.0.0/0 [1/0] via 10.0.12.2\n```",
       "notions": [
         "Route par défaut",
         "0.0.0.0/0",
@@ -56,7 +56,7 @@
     {
       "id": "libre-sisr-21-t5-s02-s04",
       "titre": "Avantages et limites du routage statique",
-      "contenu": "Le routage statique a de réels avantages :\n- il **consomme peu** : pas de messages entre routeurs, pas de calcul ;\n- il est **prévisible** et sûr : aucun voisin ne peut t'envoyer une fausse route ;\n- il est **simple** à comprendre sur un petit réseau.\n\nSes limites apparaissent vite :\n- il faut **tout saisir à la main**, sur chaque routeur : avec 3 routeurs c'est facile, avec 30 c'est une source d'erreurs ;\n- il ne s'adapte pas : si un lien tombe, les routes **ne basculent pas** toutes seules vers un autre chemin (sauf route de secours prévue) ;\n- chaque nouveau réseau demande une intervention sur plusieurs équipements.\n\nPour limiter ce dernier point, on peut ajouter une **route de secours** (route statique flottante) : même destination, mais avec une distance administrative plus grande, placée en fin de commande.\n\n```text\nR1(config)# ip route 192.168.30.0 255.255.255.0 10.0.12.2\nR1(config)# ip route 192.168.30.0 255.255.255.0 10.0.13.2 200\n```\n\nLa première (AD 1) est utilisée tant qu'elle existe. Si elle disparaît, la seconde (AD 200) prend le relais. Ici 10.0.13.2 serait un second lien, fictif, vers un autre routeur.\n\nRègle pratique : statique pour les petits réseaux et les sites d'extrémité ; protocole dynamique dès que le réseau grandit ou possède plusieurs chemins.",
+      "contenu": "Le routage statique a de réels avantages :\n- il **consomme peu** : pas de messages entre routeurs, pas de calcul ;\n- il est **prévisible** et sûr : aucun voisin ne peut t'envoyer une fausse route ;\n- il est **simple** à comprendre sur un petit réseau.\n\nSes limites apparaissent vite :\n- il faut **tout saisir à la main**, sur chaque routeur : avec 3 routeurs c'est facile, avec 30 c'est une source d'erreurs ;\n- il ne s'adapte pas : si un lien tombe, les routes **ne basculent pas** toutes seules vers un autre chemin (sauf route de secours prévue) ;\n- chaque nouveau réseau demande une intervention sur plusieurs équipements.\n\nPour limiter le deuxième point (pas de bascule automatique), on peut ajouter une **route de secours** (route statique flottante) : même destination, mais avec une distance administrative plus grande, placée en fin de commande.\n\n```text\nR1(config)# ip route 192.168.30.0 255.255.255.0 10.0.12.2\nR1(config)# ip route 192.168.30.0 255.255.255.0 10.0.13.2 200\n```\n\nLa première (AD 1) est utilisée tant qu'elle existe. Si elle disparaît, la seconde (AD 200) prend le relais. Ici 10.0.13.2 serait un second lien, fictif, vers un autre routeur.\n\nRègle pratique : statique pour les petits réseaux et les sites d'extrémité ; protocole dynamique dès que le réseau grandit ou possède plusieurs chemins.",
       "notions": [
         "Avantages et limites",
         "Route de secours"
@@ -114,7 +114,7 @@
       "id": "libre-sisr-21-t5-s02-c005",
       "section": "libre-sisr-21-t5-s02-s03",
       "type": "qcm",
-      "question": "PC1 (192.168.10.10) envoie un ping vers PC3 (192.168.30.10) : la requête arrive à R3, mais PC1 affiche « Délai d'attente dépassé ». Quelle est la cause la plus probable ?",
+      "question": "PC1 (192.168.10.10) envoie un ping vers PC3 (192.168.30.10) : la requête arrive bien jusqu'à PC3 (visible dans ses journaux), mais PC1 affiche « Délai d'attente dépassé ». Quelle est la cause la plus probable ?",
       "choix": [
         "La route aller sur R1 est fausse",
         "Le câble de PC3 est débranché",
@@ -122,7 +122,7 @@
         "Le masque de PC1 est en /24"
       ],
       "bonneReponse": 2,
-      "explication": "Si la requête est arrivée, l'aller fonctionne. L'absence de réponse vient en général d'une route de retour manquante, ici sur R3 ou R2.",
+      "explication": "Si la requête est arrivée jusqu'à PC3, l'aller fonctionne (donc ni R1, ni le câble de PC3 ne sont en cause). L'absence de réponse vient en général d'une route de retour manquante, ici sur R3 ou R2.",
       "difficulte": 2
     },
     {

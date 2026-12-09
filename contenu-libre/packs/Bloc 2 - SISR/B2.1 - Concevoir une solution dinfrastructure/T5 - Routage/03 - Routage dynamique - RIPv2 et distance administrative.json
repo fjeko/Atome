@@ -44,7 +44,7 @@
     {
       "id": "libre-sisr-21-t5-s03-s02",
       "titre": "RIPv2 : fonctionnement",
-      "contenu": "**RIP** (Routing Information Protocol) est un protocole à vecteur de distance, simple et ancien. Sa métrique est le **nombre de sauts** (routeurs traversés).\n\nSes caractéristiques :\n- une annonce de la table complète est envoyée toutes les **30 secondes** ;\n- limite à **15 sauts** : une métrique de 16 signifie « inaccessible » ; RIP ne convient donc pas aux grands réseaux ;\n- **RIPv2** utilise le multicast **224.0.0.9** (UDP 520) et transporte les **masques** ; la version 1 est « classful » (sans masque) et ne gère pas les sous-réseaux de tailles différentes ;\n- distance administrative **120**.\n\nUn piège central : le **résumé automatique** (auto-summary). Quand il est actif, un routeur annonce un réseau sous sa forme « classful » à la frontière entre deux classes. Exemple : R1 possède 172.16.1.0/24, R3 possède 172.16.2.0/24, et ils sont séparés par des liens en 10.0.0.0/8. Chacun annonce 172.16.0.0/16 : R2 reçoit deux fois la même route et ne sait plus où envoyer. Selon la version d'IOS le résumé automatique peut être actif par défaut : écris toujours `no auto-summary`.\n\nAutre piège : oublier `version 2`. Par défaut, IOS envoie en version 1 et accepte les deux ; les voisins qui n'envoient que de la v2 sont alors mal compris.",
+      "contenu": "**RIP** (Routing Information Protocol) est un protocole à vecteur de distance, simple et ancien. Sa métrique est le **nombre de sauts** (routeurs traversés).\n\nSes caractéristiques :\n- une annonce de la table complète est envoyée toutes les **30 secondes** ;\n- limite à **15 sauts** : une métrique de 16 signifie « inaccessible » ; RIP ne convient donc pas aux grands réseaux ;\n- **RIPv2** utilise le multicast **224.0.0.9** (UDP 520) et transporte les **masques** ; la version 1 est « classful » (sans masque) et ne gère pas les sous-réseaux de tailles différentes ;\n- distance administrative **120**.\n\nUn piège central : le **résumé automatique** (auto-summary). Quand il est actif, un routeur annonce un réseau sous sa forme « classful » à la frontière entre deux classes. Exemple : R1 possède 172.16.1.0/24, R3 possède 172.16.2.0/24, et ils sont séparés par des liens en 10.0.0.0/8. Chacun annonce 172.16.0.0/16 : R2 reçoit deux fois la même route et ne sait plus où envoyer. Selon la version d'IOS le résumé automatique peut être actif par défaut : écris toujours `no auto-summary`.\n\nAutre piège : oublier `version 2`. Par défaut, IOS envoie en version 1 et accepte les deux ; un voisin réglé en v2 uniquement ignore alors ses annonces v1.",
       "notions": [
         "RIPv2",
         "15 sauts",
@@ -56,7 +56,7 @@
     {
       "id": "libre-sisr-21-t5-s03-s03",
       "titre": "Configurer RIPv2 et les interfaces passives",
-      "contenu": "Configuration RIPv2 sur R1 (Nantes). La commande `network` désigne les réseaux **classful** (au niveau de la classe A, B ou C) dont les interfaces participent à RIP. L'adresse 10.0.12.0 est donc normalisée en 10.0.0.0.\n\n```text\nR1(config)# router rip\nR1(config-router)# version 2\nR1(config-router)# no auto-summary\nR1(config-router)# network 192.168.10.0\nR1(config-router)# network 10.0.0.0\nR1(config-router)# passive-interface GigabitEthernet0/0\n```\n\nLa commande `network` fait deux choses : elle active RIP sur les interfaces dont l'adresse appartient à ce réseau, et elle annonce ces réseaux. Un `network` qui ne correspond à **aucune interface** du routeur ne fait rien : annoncer un réseau inexistant est une erreur silencieuse.\n\n**Interface passive.** G0/0 est le LAN d'utilisateurs : il n'y a aucun routeur de l'autre côté. `passive-interface` empêche d'y envoyer des annonces RIP (inutile, et un poste malveillant pourrait y répondre), mais le réseau du LAN reste annoncé via les autres interfaces. Seules les interfaces face à d'autres routeurs doivent parler RIP.\n\nVérification :\n\n```text\nR1# show ip protocols\nRouting Protocol is \"rip\"\n  Sending updates every 30 seconds, next due in 12 seconds\n  Default version control: send version 2, receive version 2\n  Automatic network summarization is not in effect\n  Routing for Networks:\n    10.0.0.0\n    192.168.10.0\n  Passive Interface(s):\n    GigabitEthernet0/0\n  Routing Information Sources:\n    Gateway         Distance      Last Update\n    10.0.12.2            120      00:00:21\nR1# show ip route rip\nR     192.168.20.0/24 [120/1] via 10.0.12.2, 00:00:14, GigabitEthernet0/1\nR     192.168.30.0/24 [120/2] via 10.0.12.2, 00:00:14, GigabitEthernet0/1\n```\n\nLa métrique est de 1 vers le LAN d'Angers (un routeur à passer) et de 2 vers celui de Rennes (R2 puis R3).",
+      "contenu": "Configuration RIPv2 sur R1 (Nantes). La commande `network` désigne les réseaux **classful** (au niveau de la classe A, B ou C) dont les interfaces participent à RIP. L'adresse 10.0.12.0 est donc normalisée en 10.0.0.0.\n\n```text\nR1(config)# router rip\nR1(config-router)# version 2\nR1(config-router)# no auto-summary\nR1(config-router)# network 192.168.10.0\nR1(config-router)# network 10.0.0.0\nR1(config-router)# passive-interface GigabitEthernet0/0\n```\n\nLa commande `network` fait deux choses : elle active RIP sur les interfaces dont l'adresse appartient à ce réseau, et elle annonce ces réseaux. Un `network` qui ne correspond à **aucune interface** du routeur ne fait rien : annoncer un réseau inexistant est une erreur silencieuse.\n\n**Interface passive.** G0/0 est le LAN d'utilisateurs : il n'y a aucun routeur de l'autre côté. `passive-interface` empêche d'y envoyer des annonces RIP (inutile, et un poste malveillant pourrait y répondre), mais le réseau du LAN reste annoncé via les autres interfaces. Seules les interfaces face à d'autres routeurs doivent parler RIP.\n\nVérification :\n\n```text\nR1# show ip protocols\nRouting Protocol is \"rip\"\n  Sending updates every 30 seconds, next due in 12 seconds\n  Default version control: send version 2, receive version 2\n  Automatic network summarization is not in effect\n  Routing for Networks:\n    10.0.0.0\n    192.168.10.0\n  Passive Interface(s):\n    GigabitEthernet0/0\n  Routing Information Sources:\n    Gateway         Distance      Last Update\n    10.0.12.2            120      00:00:21\nR1# show ip route rip\nR     10.0.23.0/30 [120/1] via 10.0.12.2, 00:00:14, GigabitEthernet0/1\nR     192.168.20.0/24 [120/1] via 10.0.12.2, 00:00:14, GigabitEthernet0/1\nR     192.168.30.0/24 [120/2] via 10.0.12.2, 00:00:14, GigabitEthernet0/1\n```\n\nLa métrique est de 1 vers le LAN d'Angers et vers le lien R2-R3 (un seul routeur à passer, R2) et de 2 vers le LAN de Rennes (R2 puis R3).",
       "notions": [
         "router rip",
         "network",
@@ -95,12 +95,20 @@
       "id": "libre-sisr-21-t5-s03-c002",
       "section": "libre-sisr-21-t5-s03-s02",
       "type": "question",
+      "recto": "Quelle est l'adresse de multicast utilisée par RIPv2 et à quel intervalle envoie-t-il la table complète à ses voisins ?",
+      "verso": "Il utilise l'adresse 224.0.0.9 (UDP 520) et envoie l'annonce de sa table toutes les 30 secondes. Sa distance administrative est 120 et sa limite de 15 sauts.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t5-s03-c003",
+      "section": "libre-sisr-21-t5-s03-s02",
+      "type": "question",
       "recto": "Pourquoi faut-il écrire « no auto-summary » dans la configuration RIPv2 ?",
       "verso": "Sinon le routeur annonce des réseaux résumés à leur classe (par exemple 172.16.0.0/16), ce qui crée des routes ambiguës quand des sous-réseaux d'un même réseau sont séparés par d'autres réseaux.",
       "difficulte": 1
     },
     {
-      "id": "libre-sisr-21-t5-s03-c003",
+      "id": "libre-sisr-21-t5-s03-c004",
       "section": "libre-sisr-21-t5-s03-s02",
       "type": "qcm",
       "question": "Que signifie une métrique RIP de 16 ?",
@@ -115,7 +123,7 @@
       "difficulte": 2
     },
     {
-      "id": "libre-sisr-21-t5-s03-c004",
+      "id": "libre-sisr-21-t5-s03-c005",
       "section": "libre-sisr-21-t5-s03-s03",
       "type": "question",
       "recto": "Quel est l'intérêt de « passive-interface GigabitEthernet0/0 » sur un routeur dont G0/0 est un LAN de postes utilisateurs ?",
@@ -123,7 +131,7 @@
       "difficulte": 1
     },
     {
-      "id": "libre-sisr-21-t5-s03-c005",
+      "id": "libre-sisr-21-t5-s03-c006",
       "section": "libre-sisr-21-t5-s03-s03",
       "type": "exercice",
       "enonce": "R3 (Rennes) a G0/0 = 192.168.30.1/24 (LAN) et G0/1 = 10.0.23.2/30 (lien vers R2). Écris la configuration RIPv2 complète, sans résumé automatique, avec l'interface du LAN passive.",
@@ -137,7 +145,7 @@
       "difficulte": 2
     },
     {
-      "id": "libre-sisr-21-t5-s03-c006",
+      "id": "libre-sisr-21-t5-s03-c007",
       "section": "libre-sisr-21-t5-s03-s04",
       "type": "qcm",
       "question": "Un routeur apprend 192.168.50.0/24 par RIP et par OSPF, avec les distances administratives par défaut. Laquelle est installée dans la table ?",
@@ -152,7 +160,7 @@
       "difficulte": 2
     },
     {
-      "id": "libre-sisr-21-t5-s03-c007",
+      "id": "libre-sisr-21-t5-s03-c008",
       "section": "libre-sisr-21-t5-s03-s04",
       "type": "exercice",
       "enonce": "Un routeur possède trois sources pour 192.168.50.0/24 : une route statique avec AD 130, une route RIP (AD 120) et une route OSPF (AD 110). Quelle est installée ? Laquelle prend le relais si OSPF disparaît, puis si RIP disparaît aussi ?",

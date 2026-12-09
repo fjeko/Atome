@@ -50,7 +50,7 @@
     {
       "id": "libre-sisr-21-t6-s04-s03",
       "titre": "VPN et pare-feu : bien intégrer le tunnel",
-      "contenu": "Un VPN ne remplace pas le pare-feu : il **s'y ajoute**. Le tunnel doit lui-même pouvoir s'établir, donc le pare-feu de bordure autorise le **port du protocole VPN** vers l'équipement concerné : par exemple UDP 51820 pour WireGuard (port par défaut), UDP 1194 pour OpenVPN (par défaut), UDP 500 et 4500 pour IPsec.\n\nUne fois le tunnel monté, les flux qui le traversent doivent **aussi** être filtrés avec le principe du moindre privilège. Un commercial nomade n'a pas besoin d'atteindre tout le réseau : on ne lui ouvre que l'intranet, par exemple.\n\nQuelques bonnes pratiques :\n\n- N'autoriser que les sous-réseaux nécessaires dans le tunnel, pas « tout le LAN ».\n- Utiliser des clés ou certificats **individuels** par utilisateur, révocables un par un.\n- Garder les logiciels à jour : un VPN vulnérable est une porte d'entrée directe.\n- Journaliser les connexions pour détecter les accès anormaux.\n\n**Piège** : croire qu'une fois dans le tunnel, un poste est « de confiance » : un portable nomade infecté peut ramener un logiciel malveillant dans le réseau.",
+      "contenu": "Un VPN ne remplace pas le pare-feu : il **s'y ajoute**. Le tunnel doit lui-même pouvoir s'établir, donc le pare-feu de bordure autorise le **port du protocole VPN** vers l'équipement concerné : par exemple UDP 51820 pour WireGuard (port par défaut), UDP 1194 pour OpenVPN (par défaut), UDP 500 et 4500 pour IPsec (plus le protocole ESP, numéro 50, qui transporte les données chiffrées).\n\nUne fois le tunnel monté, les flux qui le traversent doivent **aussi** être filtrés avec le principe du moindre privilège. Un commercial nomade n'a pas besoin d'atteindre tout le réseau : on ne lui ouvre que l'intranet, par exemple.\n\nQuelques bonnes pratiques :\n\n- N'autoriser que les sous-réseaux nécessaires dans le tunnel, pas « tout le LAN ».\n- Utiliser des clés ou certificats **individuels** par utilisateur, révocables un par un.\n- Garder les logiciels à jour : un VPN vulnérable est une porte d'entrée directe.\n- Journaliser les connexions pour détecter les accès anormaux.\n\n**Piège** : croire qu'une fois dans le tunnel, un poste est « de confiance » : un portable nomade infecté peut ramener un logiciel malveillant dans le réseau.",
       "notions": [
         "Tunnel et filtrage",
         "Ports VPN",
@@ -122,12 +122,20 @@
       "id": "libre-sisr-21-t6-s04-c006",
       "section": "libre-sisr-21-t6-s04-s03",
       "type": "question",
+      "recto": "Quels ports ou protocoles un pare-feu de bordure doit-il laisser passer pour un tunnel IPsec ?",
+      "verso": "UDP 500 et UDP 4500 (négociation, traversée de NAT) et le protocole ESP (numéro 50) pour les données chiffrées.",
+      "difficulte": 2
+    },
+    {
+      "id": "libre-sisr-21-t6-s04-c007",
+      "section": "libre-sisr-21-t6-s04-s03",
+      "type": "question",
       "recto": "Pourquoi faut-il encore filtrer les flux à l'intérieur d'un VPN ?",
       "verso": "Le tunnel ne rend pas le poste de confiance ; on applique le moindre privilège pour que l'utilisateur n'atteigne que les ressources nécessaires.",
       "difficulte": 2
     },
     {
-      "id": "libre-sisr-21-t6-s04-c007",
+      "id": "libre-sisr-21-t6-s04-c008",
       "section": "libre-sisr-21-t6-s04-s03",
       "type": "qcm",
       "question": "Quel port UDP est utilisé par défaut par WireGuard ?",

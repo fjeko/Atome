@@ -107,6 +107,14 @@
     },
     {
       "id": "libre-sisr-21-t4-s02-c005",
+      "section": "libre-sisr-21-t4-s02-s02",
+      "type": "question",
+      "recto": "Sur un commutateur Cisco, tu es à l'invite Switch(config-if)#. Quelle est la différence entre les commandes « exit » et « end » ?",
+      "verso": "« exit » recule d'un seul cran (ici vers Switch(config)#). « end » (ou Ctrl+Z) revient directement au mode privilégié (Switch#), quel que soit le niveau de configuration.",
+      "difficulte": 1
+    },
+    {
+      "id": "libre-sisr-21-t4-s02-c006",
       "section": "libre-sisr-21-t4-s02-s03",
       "type": "qcm",
       "question": "Que fait la commande « show ? » (avec un espace avant le point d'interrogation) ?",
@@ -121,7 +129,7 @@
       "difficulte": 1
     },
     {
-      "id": "libre-sisr-21-t4-s02-c006",
+      "id": "libre-sisr-21-t4-s02-c007",
       "section": "libre-sisr-21-t4-s02-s03",
       "type": "question",
       "recto": "Que signifie le message « % Incomplete command. » ?",
@@ -129,7 +137,7 @@
       "difficulte": 2
     },
     {
-      "id": "libre-sisr-21-t4-s02-c007",
+      "id": "libre-sisr-21-t4-s02-c008",
       "section": "libre-sisr-21-t4-s02-s04",
       "type": "question",
       "recto": "À quoi sert le mode simulation d'un simulateur de réseau, par opposition au mode temps réel ?",

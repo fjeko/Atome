@@ -33,7 +33,7 @@
     {
       "id": "libre-sisr-22-t2-s01-s02",
       "titre": "Installer sur une machine virtuelle",
-      "contenu": "Dans l'hyperviseur, tu crées une VM Linux 64 bits avec 2 vCPU, 2 Go de RAM, un disque de 8 Go et **plusieurs cartes réseau** : un routeur sert à relier des réseaux, il lui en faut au moins deux. Tu associes chaque carte à un réseau virtuel distinct (par exemple « réseau pont » côté Internet, « réseau interne » côté LAN).\n\nAu premier démarrage, la VM boote sur l'ISO en mode **live** (rien n'est écrit sur le disque). Tu te connectes avec le compte d'usine, puis tu lances l'installation sur le disque.\n\n```text\nvyos login: vyos\nPassword: vyos\nvyos@vyos:~$ install image\n```\n\nL'assistant pose quelques questions (partition du disque, mot de passe du compte `vyos`). À la fin, tu retires l'ISO de la VM virtuelle et tu redémarres : le routeur démarre maintenant depuis son disque. Si tu oublies de retirer l'ISO, tu retombes sur le mode live et tu perds ta configuration à chaque redémarrage.\n\nChange toujours le mot de passe par défaut : `vyos/vyos` est connu de tout le monde.",
+      "contenu": "Dans l'hyperviseur, tu crées une VM Linux 64 bits avec 2 vCPU, 2 Go de RAM, un disque de 8 Go et **plusieurs cartes réseau** : un routeur sert à relier des réseaux, il lui en faut au moins deux. Tu associes chaque carte à un réseau virtuel distinct (par exemple « réseau pont » côté Internet, « réseau interne » côté LAN).\n\nAu premier démarrage, la VM boote sur l'ISO en mode **live** (rien n'est écrit sur le disque). Tu te connectes avec le compte d'usine, puis tu lances l'installation sur le disque.\n\n```text\nvyos login: vyos\nPassword: vyos\nvyos@vyos:~$ install image\n```\n\nL'assistant pose quelques questions (partition du disque, mot de passe du compte `vyos`). À la fin, tu retires l'ISO de la VM et tu redémarres : le routeur démarre maintenant depuis son disque. Si tu oublies de retirer l'ISO, tu retombes sur le mode live et tu perds ta configuration à chaque redémarrage.\n\nChange toujours le mot de passe par défaut : `vyos/vyos` est connu de tout le monde.",
       "notions": [
         "Installation sur une machine virtuelle"
       ]
@@ -41,7 +41,7 @@
     {
       "id": "libre-sisr-22-t2-s01-s03",
       "titre": "Mode opérationnel et mode configuration",
-      "contenu": "VyOS a deux modes. Le **mode opérationnel** (invite `$`) sert à observer : `show interfaces`, `show ip route`, `ping`. Le **mode configuration** (invite `#`) sert à modifier : on y entre avec `configure` et on en sort avec `exit`.\n\nLe point crucial est le cycle en trois temps :\n\n1. **modifier** avec `set` (ou `delete`) : la modification est seulement préparée ;\n2. **valider** avec `commit` : elle devient active immédiatement ;\n3. **enregistrer** avec `save` : elle est écrite dans le fichier de démarrage.\n\n```text\nvyos@vyos:~$ configure\nvyos@vyos# set system host-name rtr-brasserie\nvyos@vyos# compare\nvyos@vyos# commit\nvyos@vyos# save\nvyos@vyos# exit\n```\n\n`compare` montre ce qui va changer, `discard` annule les modifications non validées, `rollback 1` revient à la révision précédente. Piège : un `commit` sans `save` fonctionne… jusqu'au prochain redémarrage, où tout disparaît. Un `set` sans `commit` ne fait rien du tout. Pour une modification risquée à distance, `commit-confirm 5` revient en arrière tout seul si tu ne confirmes pas avec `confirm`.",
+      "contenu": "VyOS a deux modes. Le **mode opérationnel** (invite `$`) sert à observer : `show interfaces`, `show ip route`, `ping`. Le **mode configuration** (invite `#`) sert à modifier : on y entre avec `configure` et on en sort avec `exit`.\n\nLe point crucial est le cycle en trois temps :\n\n1. **modifier** avec `set` (ou `delete`) : la modification est seulement préparée ;\n2. **valider** avec `commit` : elle devient active immédiatement ;\n3. **enregistrer** avec `save` : elle est écrite dans le fichier de démarrage.\n\n```text\nvyos@vyos:~$ configure\nvyos@vyos# set system host-name rtr-brasserie\nvyos@vyos# compare\nvyos@vyos# commit\nvyos@vyos# save\nvyos@vyos# exit\n```\n\n`compare` montre ce qui va changer, `discard` annule les modifications non validées, `rollback 1` recharge la révision précédente (selon la version, VyOS peut demander un redémarrage ou un nouveau `commit`). Piège : un `commit` sans `save` fonctionne… jusqu'au prochain redémarrage, où tout disparaît. Un `set` sans `commit` ne fait rien du tout. Pour une modification risquée à distance, `commit-confirm 5` revient en arrière tout seul si tu ne confirmes pas avec `confirm`.",
       "notions": [
         "Mode opérationnel et mode configuration",
         "Cycle modifier / valider / enregistrer"
@@ -119,7 +119,7 @@
       "question": "Tu as tapé `set system host-name rtr1`, puis `exit` dans un terminal, sans autre commande. Que se passe-t-il ?",
       "choix": [
         "Le nom est actif et sauvegardé",
-        "Rien n'est appliqué : il manque `commit` (et `save`), et VyOS te prévient de sortir avec des changements non validés",
+        "Rien n'est appliqué : il manque `commit` (et `save`) ; VyOS refuse même de quitter tant que des changements ne sont pas validés (il faudrait `exit discard`)",
         "Le nom est actif mais perdu au redémarrage",
         "Le nom est sauvegardé mais pas actif"
       ],
@@ -159,7 +159,7 @@
         "Route par défaut : `set protocols static route 0.0.0.0/0 next-hop 198.51.100.1`",
         "Puis `commit` et `save`."
       ],
-      "reponse": "Quatre commandes (3 `set` + `commit` + `save`) : eth1 192.168.20.1/24, eth0 198.51.100.2/24, route 0.0.0.0/0 via 198.51.100.1.",
+      "reponse": "Cinq commandes (3 `set` + `commit` + `save`) : eth1 192.168.20.1/24, eth0 198.51.100.2/24, route 0.0.0.0/0 via 198.51.100.1.",
       "difficulte": 2
     }
   ]
