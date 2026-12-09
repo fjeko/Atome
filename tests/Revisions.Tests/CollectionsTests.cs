@@ -256,6 +256,7 @@ public sealed class CollectionsTests : IDisposable
         {
             c.Execute("UPDATE pack SET masque = 1 WHERE id LIKE 'libre-%'");
             c.Execute("DROP TABLE collection");
+            c.Execute("ALTER TABLE pack DROP COLUMN masque_option");
             c.Execute("ALTER TABLE pack DROP COLUMN collection");
             c.Execute("ALTER TABLE pack DROP COLUMN derniere_lecture");
             c.Execute("ALTER TABLE etat_carte DROP COLUMN suspendue");
@@ -281,6 +282,7 @@ public sealed class CollectionsTests : IDisposable
         {
             c.Execute("UPDATE pack SET collection = 'mes-packs' WHERE id LIKE 'en-%'");
             c.Execute("DELETE FROM collection WHERE cle = 'anglais'");
+            c.Execute("ALTER TABLE pack DROP COLUMN masque_option");
             c.Execute("PRAGMA user_version = 13");
         }
         SqliteConnection.ClearAllPools();

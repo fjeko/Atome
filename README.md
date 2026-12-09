@@ -56,6 +56,7 @@ révisions de 1re année de BTS SIO option SLAM, en formation à distance, et je
 - **Signalements** : un petit drapeau sur chaque carte et chaque section pour signaler une erreur, exportable pour corriger les cours.
 - **Sauvegarde de ta progression** : un seul fichier pour changer de PC ou te mettre à l'abri, restauration en un clic, copie automatique facultative sur clé USB ou OneDrive.
 - **Partage `.atome`** : tes cours et ton planning dans un seul fichier, à donner à un camarade.
+- **Option SLAM / SISR** : Atome te demande une fois ton option (modifiable dans Réglages → Révision) et masque le Bloc 2 de l'autre, sans rien effacer.
 - **Collections** : tu choisis ce qui est affiché et révisé (cours libres, mes packs, contenus importés), sans perdre ta progression.
 - **Mise à jour automatique** : Atome propose lui-même les nouvelles versions (sans toucher à tes données).
 - **Cours libres intégrés** : 440 cours originaux du programme de 1re année, livrés avec l'application.

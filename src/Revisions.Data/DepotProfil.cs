@@ -97,6 +97,7 @@ public sealed class DepotProfil(BaseDeDonnees baseDeDonnees) : IStockageCleValeu
             DossierPacks = valeurs.GetValueOrDefault("dossier_packs"),
             DossierCours = valeurs.GetValueOrDefault("dossier_cours"),
             CoursLibres = valeurs.GetValueOrDefault("cours_libres") switch { "1" => true, "0" => false, _ => null },
+            Option = Revisions.Core.Options.OptionBts.Normaliser(valeurs.GetValueOrDefault("option_bts")),
             // Une valeur abîmée ou inconnue retombe sur un choix sûr plutôt que de faire planter l'affichage.
             // Jamais choisi (premier lancement) : le thème par défaut, sombre. Un thème déjà enregistré est gardé tel quel.
             Theme = valeurs.TryGetValue("theme", out var cleTheme) ? Themes.Trouver(cleTheme).Cle : Themes.CleParDefaut,
@@ -124,6 +125,7 @@ public sealed class DepotProfil(BaseDeDonnees baseDeDonnees) : IStockageCleValeu
         EcrireValeur("taille_reprise", r.TailleReprise.ToString());
         EcrireValeur("jours_avant_reprise", r.JoursAvantReprise.ToString());
         EcrireValeur("retention_cible", r.RetentionCible.ToString(CultureInfo.InvariantCulture));
+        EcrireValeur("option_bts", r.Option);
         EcrireValeur("dossier_packs", r.DossierPacks);
         EcrireValeur("dossier_cours", r.DossierCours);
         EcrireValeur("nouvelles_non_lues", r.NouvellesNonLues ? "1" : "0");
@@ -220,7 +222,7 @@ public sealed class DepotProfil(BaseDeDonnees baseDeDonnees) : IStockageCleValeu
             JOIN pack p ON p.id = c.pack_id
             LEFT JOIN collection col ON col.cle = p.collection
             JOIN matiere m ON m.id = p.matiere_id
-            WHERE r.annulee = 0 AND r.jour >= @depuis AND r.stabilite_avant IS NOT NULL AND COALESCE(col.masque, 0) = 0
+            WHERE r.annulee = 0 AND r.jour >= @depuis AND r.stabilite_avant IS NOT NULL AND COALESCE(col.masque, 0) = 0 AND p.masque_option = 0
             GROUP BY m.nom ORDER BY m.nom
             """, new { depuis = BaseDeDonnees.Iso(depuis) }).ToList();
     }

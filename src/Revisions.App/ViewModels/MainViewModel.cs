@@ -7,6 +7,7 @@ using Revisions.App.Services;
 using Revisions.App.Views;
 using Revisions.Core.Collections;
 using Revisions.Core.MisesAJour;
+using Revisions.Core.Options;
 using Revisions.Core.Packs;
 using Revisions.Core.Positionnement;
 using Revisions.Core.Sessions;
@@ -334,6 +335,8 @@ public partial class MainViewModel(
                 // Planning du CNED : dossier « planning » à côté du dossier « packs » (facultatif).
                 planningArrive = ImporterPlanning();
                 Journal.Etape("Planning chargé");
+                // Option SLAM / SISR : l'import l'applique pack par pack ; on s'assure ici que tout est cohérent.
+                services.GetRequiredService<DepotOption>().Appliquer();
                 // Les acquis déjà déclarés s'appliquent aussi aux cartes qui viennent d'arriver.
                 services.GetRequiredService<DepotAcquis>().Recalculer(jour);
                 return resultatsImport;
@@ -347,6 +350,17 @@ public partial class MainViewModel(
             // Premier lancement sans aucun pack : proposition des cours libres (Oui / Plus tard).
             if (proposerCoursLibres && await ProposerCoursLibresAsync())
                 resultats = [.. resultats, .. await ChargerCoursLibresAsync(jour)];
+            // Option du BTS (SLAM / SISR) : demandée une fois, en dernier, pour ne pas s'empiler sur les autres dialogues.
+            if (etat.Reglages.Option is null && !_optionDejaDemandee)
+            {
+                _optionDejaDemandee = true;   // « Plus tard » : on ne redemande pas avant le prochain lancement
+                var fenetre = new FenetreOptionBts { Owner = Application.Current.MainWindow };
+                if (fenetre.ShowDialog() == true && OptionBts.Normaliser(fenetre.Reponse) is { } choisie)
+                {
+                    await ChangerOptionAsync(choisie);
+                    planningArrive = true;   // force le rafraîchissement de l'accueil ci-dessous
+                }
+            }
             // L'accueil a été calculé avant l'import : on le rafraîchit si des packs sont arrivés.
             if (VueCourante is AccueilViewModel && (planningArrive || resultats.Any(r => r.Statut is StatutImport.Importe or StatutImport.MisAJour)))
                 AllerAccueil();
@@ -360,6 +374,32 @@ public partial class MainViewModel(
             Journal.Erreur("Démarrage", exception);
             Bandeau = "L'import automatique des packs a échoué : " + exception.Message;
             _ = VerifierMisesAJourAuDemarrageAsync();
+        }
+    }
+
+    private bool _optionDejaDemandee;
+
+    /// <summary>
+    /// Enregistre l'option du BTS (« SLAM », « SISR » ou « Les deux ») puis masque ou réaffiche le Bloc 2 concerné.
+    /// Rien n'est supprimé : la progression reste en base. Les écrans se recalculent à la prochaine ouverture.
+    /// </summary>
+    public async Task ChangerOptionAsync(string option)
+    {
+        etat.Reglages.Option = OptionBts.Normaliser(option);
+        etat.EnregistrerSansAppliquer();
+        var jour = etat.Jour;
+        try
+        {
+            await Task.Run(() =>
+            {
+                services.GetRequiredService<DepotOption>().Appliquer();
+                services.GetRequiredService<DepotAcquis>().Recalculer(jour);
+            });
+        }
+        catch (Exception exception)
+        {
+            Journal.Erreur("Option", exception);
+            Bandeau = "L'option n'a pas pu être appliquée : " + exception.Message;
         }
     }
 

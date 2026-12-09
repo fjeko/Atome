@@ -45,7 +45,7 @@ public sealed class DepotBibliotheque(BaseDeDonnees baseDeDonnees)
             LEFT JOIN collection col ON col.cle = p.collection   -- visibilité : uniquement la collection
             LEFT JOIN carte c ON c.pack_id = p.id AND c.archivee = 0
             LEFT JOIN etat_carte e ON e.carte_id = c.id
-            WHERE COALESCE(col.masque, 0) = 0
+            WHERE COALESCE(col.masque, 0) = 0 AND p.masque_option = 0   -- ni collection masquée, ni Bloc 2 de l'autre option
             GROUP BY p.id
             ORDER BY m.bloc, m.nom, p.partie, p.sequence, p.ordre, p.seance
             """, new { jour = BaseDeDonnees.Iso(jour) }).ToList();

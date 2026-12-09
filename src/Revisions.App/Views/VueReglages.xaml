@@ -136,6 +136,26 @@
                 <!-- ===== Révision ===== -->
                 <StackPanel Margin="{StaticResource Marge.Haut.24}"
                             Visibility="{Binding Navigation.SectionChoisie.Cle, Converter={StaticResource VisibleSiEgal}, ConverterParameter=revision}">
+                    <ds:LigneReglage Libelle="Mon option du BTS" Aide="Le Bloc 2 de l'autre option est masqué partout (Bibliothèque, sessions, statistiques, TD). Rien n'est effacé : en changeant d'option, tout revient.">
+                        <ListBox ItemsSource="{Binding ChoixOption}" SelectedIndex="{Binding OptionIndex}" Style="{StaticResource ListeNue}"
+                                 AutomationProperties.Name="Mon option du BTS">
+                            <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ListBox.ItemsPanel>
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem">
+                                    <Setter Property="FocusVisualStyle" Value="{StaticResource FocusVisible}" />
+                                    <Setter Property="AutomationProperties.Name" Value="{Binding}" />
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="ListBoxItem">
+                                                <ToggleButton Content="{Binding}" Style="{StaticResource BoutonBascule}" Margin="{StaticResource Marge.Gauche.8}" IsTabStop="False"
+                                                              IsChecked="{Binding IsSelected, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" />
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                        </ListBox>
+                    </ds:LigneReglage>
                     <ds:LigneReglage Libelle="Objectif minimal du jour (cartes)" Aide="Le nombre de cartes qui suffit pour réussir ta journée.">
                         <StackPanel Orientation="Horizontal">
                             <Slider Width="{StaticResource Largeur.ControleReglage}" Value="{Binding ObjectifMinimal}" Minimum="1" Maximum="30" TickFrequency="1" IsSnapToTickEnabled="True"

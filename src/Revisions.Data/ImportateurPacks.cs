@@ -151,6 +151,7 @@ public sealed class ImportateurPacks(BaseDeDonnees baseDeDonnees, TimeProvider h
             reafficheeNom = ReafficherCollectionDuPack(connexion, transaction, pack.Id);
         else if (masquee)
             DepotCollections.MasquerPack(connexion, transaction, pack.Id);
+        DepotOption.AppliquerAuPack(connexion, transaction, pack.Id);   // option SLAM / SISR : remasque le Bloc 2 de l'autre option
         Marquer(connexion, pack.Id, fichier, transaction);
         var statut = existait ? StatutImport.MisAJour : StatutImport.Importe;
         Journaliser(connexion, transaction, fichier, pack.Id, statut, problemes, maintenant);

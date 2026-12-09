@@ -111,6 +111,8 @@ public sealed class Reglages
     public string? DossierCours { get; set; }
     /// <summary>Cours libres intégrés : null = pas encore décidé, vrai = chargés, faux = masqués.</summary>
     public bool? CoursLibres { get; set; }
+    /// <summary>Option du BTS SIO : null = pas encore choisi, « SLAM », « SISR » ou « Les deux » (voir <c>OptionBts</c>).</summary>
+    public string? Option { get; set; }
     /// <summary>Clé du thème choisi : « systeme », « clair », « sombre », « ocean »… (voir Apparence.Themes).</summary>
     public string Theme { get; set; } = Apparence.Themes.CleParDefaut;
     /// <summary>Couleur d'accent choisie, au format « #RRGGBB », ou null pour celle du thème.</summary>

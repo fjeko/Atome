@@ -5,6 +5,7 @@ using Microsoft.Win32;
 using Revisions.App.Services;
 using Revisions.Core.Apparence;
 using Revisions.Core.MisesAJour;
+using Revisions.Core.Options;
 using Revisions.Data;
 
 namespace Revisions.App.ViewModels;
@@ -80,6 +81,16 @@ public partial class ReglagesViewModel : ObservableObject
     [ObservableProperty] private double _tailleTexte;
     [ObservableProperty] private bool _reduireAnimations;
     [ObservableProperty] private bool _sons;
+    /// <summary>Option du BTS : -1 = pas choisie, 0 = SLAM, 1 = SISR, 2 = Les deux.</summary>
+    [ObservableProperty] private int _optionIndex = -1;
+    public IReadOnlyList<string> ChoixOption { get; } = [OptionBts.Slam, OptionBts.Sisr, OptionBts.LesDeux];
+
+    /// <summary>Changer d'option masque ou réaffiche tout de suite le Bloc 2 concerné (rien n'est supprimé).</summary>
+    partial void OnOptionIndexChanged(int value)
+    {
+        if (_initialise && value >= 0) _ = _main.ChangerOptionAsync(ChoixOption[value]);
+    }
+
     /// <summary>Mascotte : 0 = normale, 1 = réduite, 2 = masquée.</summary>
     [ObservableProperty] private int _mascotteIndex;
     public IReadOnlyList<string> ChoixMascotte { get; } = ["Normale", "Réduite", "Masquée"];
@@ -216,6 +227,7 @@ public partial class ReglagesViewModel : ObservableObject
         _vitesseVoix = r.VitesseVoix;
         MettreAJourVoixUtilisee();
         _mascotteIndex = Math.Max(0, Array.IndexOf(ClesMascotte, r.Mascotte));
+        _optionIndex = Array.IndexOf(ChoixOption.ToArray(), r.Option);
         MesCollections = main.ListerCollections().Select(i => new ChoixCollection(i, ChangerCollectionAsync)).ToList();
 #pragma warning restore MVVMTK0034
         _cleTheme = r.Theme;
@@ -273,6 +285,7 @@ public partial class ReglagesViewModel : ObservableObject
         r.VolumeVoix = (int)Math.Round(VolumeVoix);
         r.VitesseVoix = (int)Math.Round(VitesseVoix);
         r.Mascotte = ClesMascotte[Math.Clamp(MascotteIndex, 0, 2)];
+        if (OptionIndex >= 0) r.Option = ChoixOption[OptionIndex];   // « pas choisie » reste null
         _etat.Enregistrer(); // enregistre et applique le thème immédiatement
     }
 

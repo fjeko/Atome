@@ -279,5 +279,12 @@ internal static class Migrations
           WHERE EXISTS (SELECT 1 FROM pack WHERE id LIKE 'en-%');
         UPDATE pack SET collection = 'anglais' WHERE id LIKE 'en-%';
         """,
+
+        // ---- 15 : option du BTS SIO (SLAM / SISR) : le Bloc 2 de l'autre option est masqué, pack par pack ----
+        // masque_option = 1 : pack masqué par le choix d'option ; ses cartes et sections passent à archivee = 3
+        // (0 visible, 1 retirée par une mise à jour, 2 collection masquée, 3 option masquée). Rien n'est supprimé.
+        """
+        ALTER TABLE pack ADD COLUMN masque_option INTEGER NOT NULL DEFAULT 0;
+        """,
     ];
 }
