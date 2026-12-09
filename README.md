@@ -6,7 +6,7 @@
 
 <p align="center"><em>Tes révisions, at home.</em></p>
 
-<p align="center"><strong>Projet étudiant BTS SIO SLAM</strong></p>
+<p align="center"><strong>Projet étudiant BTS SIO : options SLAM et SISR</strong></p>
 
 <p align="center">
   <a href="../../releases/latest"><strong>⬇ Télécharger Atome</strong></a> ·
@@ -37,7 +37,7 @@
 
 **Atome** est mon tout premier projet. Il a été **entièrement généré par une IA (Claude, d'Anthropic)** :
 je l'ai imaginé, guidé et testé, mais je n'ai pas écrit le code moi-même. Je l'ai fait pour mes propres
-révisions de 1re année de BTS SIO option SLAM, en formation à distance, et je le partage à mes camarades.
+révisions de BTS SIO, en formation à distance, et je le partage à mes camarades.
 
 ## Fonctionnalités
 
@@ -50,7 +50,7 @@ révisions de 1re année de BTS SIO option SLAM, en formation à distance, et je
 - **Annuler la dernière note** : Ctrl + Z ou un petit lien « Annuler » quand on s'est trompé de bouton (l'historique est marqué, jamais supprimé).
 - **Cartes qui résistent** : après plusieurs échecs, Atome propose de relire le passage, de signaler la carte ou de la mettre de côté (réactivable dans les Statistiques).
 - **Mes acquis** : tu déclares ce que tu maîtrises déjà, les cartes s'adaptent à ton niveau.
-- **Planning CNED** : la proposition de ton organisme de formation en frises par matière, avec **import direct du fichier Excel**.
+- **Planning de formation** : la proposition de ton organisme de formation en frises par matière, avec **import direct du fichier Excel**.
 - **Calculatrice** : sur les exercices de maths, une petite fenêtre flottante (Ctrl + K) avec fractions exactes, historique, `Ans` et matrices (produit, puissance, inverse, déterminant, transposée), grisée quand l'exercice demande de calculer à la main.
 - **TD** : de vrais exercices générés et corrigés pas à pas (matrices, graphes, MPM, IPv4, droits Linux, SQL…), **seul** sur la durée de ton choix (15 min à 2 h, correction à la fin comme à l'examen) ou **à plusieurs** avec un simple code à dicter (sans réseau).
 - **Signalements** : un petit drapeau sur chaque carte et chaque section pour signaler une erreur, exportable pour corriger les cours.
@@ -59,7 +59,7 @@ révisions de 1re année de BTS SIO option SLAM, en formation à distance, et je
 - **Option SLAM / SISR** : Atome te demande une fois ton option (modifiable dans Réglages → Révision) et masque le Bloc 2 de l'autre, sans rien effacer.
 - **Collections** : tu choisis ce qui est affiché et révisé (cours libres, mes packs, contenus importés), sans perdre ta progression.
 - **Mise à jour automatique** : Atome propose lui-même les nouvelles versions (sans toucher à tes données).
-- **Cours libres intégrés** : 537 cours originaux du programme de 1re année (options SLAM **et SISR**), livrés avec l'application.
+- **Cours libres intégrés** : 537 cours originaux du programme de BTS SIO (options SLAM **et SISR**), plus un parcours d'**anglais général A1 → C1** (65 séances, test de niveau et voix), livrés avec l'application.
 - **Calme et ludique** : thème sombre par défaut (clair et six thèmes colorés au choix), une couleur et une icône fixes
   par matière, une mascotte (un petit atome souriant) qui encourage sans jamais culpabiliser, taille du texte réglable,
   animations réductibles, sons facultatifs.
@@ -94,16 +94,29 @@ Les cours et les cartes d'anglais ont des boutons **🔊** (répliques des dialo
 par des voix réalistes, **Piper** (Cori, britannique, et Norman, américain : une voix par personnage dans les
 dialogues), qui fonctionnent hors ligne. Elles ne sont pas dans le setup :
 au premier lancement, Atome les télécharge **une seule fois** en arrière-plan (environ 200 Mo, chaque fichier vérifié par
-son empreinte SHA-256), dans `%LOCALAPPDATA%RevisionsBTSoix`. En attendant, ou sans Internet, Atome utilise la
+son empreinte SHA-256), dans `%LOCALAPPDATA%\RevisionsBTS\voix`. En attendant, ou sans Internet, Atome utilise la
 voix anglaise de Windows. Volume, vitesse, état du téléchargement et bouton « Tester » : **Réglages → Voix**.
 Licences du moteur et des voix : [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ## Cours libres intégrés
 
-Atome embarque **537 cours originaux** (séances de cours + cartes de révision) pour le programme de 1re année du BTS SIO :
-Bloc 1, **Bloc 2 SLAM** (70 cours) **et Bloc 2 SISR** (97 cours : réseau, VLAN, routage, Windows Server, Linux,
-scripts, dépannage, supervision), Bloc 3, algorithmique, mathématiques, anglais et CEJM. Atome n'affiche que le Bloc 2
-de ton option.
+Atome embarque **537 cours originaux** (séances de cours + cartes de révision) pour le programme de BTS SIO, que tu sois
+en option **SLAM** ou **SISR** :
+
+| Contenu | Cours |
+| --- | --- |
+| Bloc 1 (support et services, incidents, présence en ligne, mode projet) | 157 |
+| **Bloc 2 option SLAM** (conception, maintenance, données) | 70 |
+| **Bloc 2 option SISR** (réseau, VLAN, routage, Windows Server, Linux, scripts, dépannage, supervision) | 97 |
+| Bloc 3 (cybersécurité) | 92 |
+| CEJM | 57 |
+| Mathématiques | 24 |
+| Anglais (vocabulaire et communication) | 24 |
+| Algorithmique | 16 |
+
+S'y ajoute un parcours d'**anglais général A1 → C1** (65 séances et un test de positionnement, dans sa propre collection
+« Anglais »). Au premier lancement, Atome te demande ton option (**SLAM**, **SISR** ou **les deux**, modifiable dans
+Réglages → Révision) et ne montre que le Bloc 2 qui te concerne, sans rien effacer.
 
 - Ils ont été écrits en **« salle blanche »** : à partir de fiches abstraites (notions et savoir-faire seulement),
   sans jamais avoir sous les yeux les cours d'un organisme de formation, puis vérifiés par un contrôle de similarité.
@@ -120,7 +133,7 @@ de ton option.
 
 ## Ce qu'il faut savoir sur le contenu
 
-- **Les cours du CNED ne sont pas fournis** : ni dans ce dépôt, ni dans l'application. Ils sont réservés à leurs
+- **Les cours de ton organisme de formation ne sont pas fournis** : ni dans ce dépôt, ni dans l'application. Ils sont réservés à leurs
   destinataires. Chacun peut fabriquer des packs à partir de **ses propres cours** (voir ci-dessous) et ne doit jamais
   les publier.
 - Un **pack d'exemple** est aussi inclus ([`samples/exemple.json`](samples/exemple.json)).
@@ -135,7 +148,7 @@ de ton option.
   du problème.
 - **Corriger un cours libre** : les packs sont de simples fichiers JSON dans [`contenu-libre/packs/`](contenu-libre/packs)
   (format dans [`docs/FORMAT.md`](docs/FORMAT.md)). Une *pull request* est la bienvenue, sous la même licence CC BY-SA 4.0.
-- **Ne publie jamais de contenu tiré de cours protégés** (CNED ou autre).
+- **Ne publie jamais de contenu tiré de cours protégés** (cours d'un organisme de formation, manuels, etc.).
 
 ## Communauté
 
@@ -187,7 +200,7 @@ Au démarrage, l'application importe automatiquement les packs de son dossier de
 dotnet test
 ```
 
-1395 tests : parcours « Lire puis contrôler » (questions flash, contrôle, reprise, marquage, notation FSRS), calculatrice (rationnels exacts, analyseur, matrices, erreurs, règle « calcul à la main »), validation des packs, import et réimport (historique conservé), algorithme FSRS,
+1509 tests : parcours « Lire puis contrôler » (questions flash, contrôle, reprise, marquage, notation FSRS), calculatrice (rationnels exacts, analyseur, matrices, erreurs, règle « calcul à la main »), validation des packs, import et réimport (historique conservé), algorithme FSRS,
 construction des sessions (types de session, paquets de matière, motifs, verrouillage des cours non lus, durée estimée), mode reprise, XP, niveaux, série hebdomadaire, regroupement de la
 bibliothèque en niveaux, couleurs et contrastes de chaque thème, système de design (contrastes WCAG AA de toutes les paires
 texte / fond pour chaque thème et chaque accent, couleurs des matières, banque de messages de la mascotte), enregistrement des réglages,
@@ -352,4 +365,4 @@ puis dévoile la correction étape par étape, Entrée (hors des cases) fait la 
 - **Cours libres** (`contenu-libre/`) : [CC BY-SA 4.0](contenu-libre/LICENSE), attribution « Atome – packs libres BTS SIO ».
 - **Voix anglaises** (téléchargées à part) : moteur Piper (MIT, avec eSpeak NG sous GPL-3.0), voix « cori » et « norman » (domaine public),
   détails et attributions dans [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
-- **Cours du CNED** : non fournis, réservés à leurs destinataires.
+- **Cours de ton organisme de formation** : non fournis, réservés à leurs destinataires.
