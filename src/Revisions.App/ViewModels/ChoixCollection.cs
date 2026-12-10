@@ -1,4 +1,4 @@
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using Revisions.App.Services;
 using Revisions.Core.Collections;
 
@@ -10,6 +10,9 @@ namespace Revisions.App.ViewModels;
 /// </summary>
 public sealed partial class ChoixCollection : ObservableObject
 {
+    /// <summary>Nom lu par les lecteurs d'écran (sinon ils liraient le nom de la classe).</summary>
+    public override string ToString() => Nom;
+
     private readonly Func<ChoixCollection, Task> _changer;
     private readonly bool _initialise;
 

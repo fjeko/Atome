@@ -15,6 +15,8 @@ public enum Humeur
     Fiere,
     /// <summary>Rien à réviser : « et si tu lisais un nouveau cours ? ».</summary>
     Curieuse,
+    /// <summary>Accueil, navigation : elle attend sans rien demander (design Fusion, humeur « neutre »).</summary>
+    Neutre,
 }
 
 /// <summary>Une phrase de la mascotte et l'humeur qui va avec.</summary>

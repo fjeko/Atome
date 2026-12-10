@@ -15,7 +15,7 @@
                 <TextBlock Text="{Binding Texte, ElementName=Racine}" Style="{StaticResource Texte.Meta}" TextAlignment="Right"
                            VerticalAlignment="Center" Margin="{StaticResource Marge.Gauche.12}" />
             </DockPanel>
-            <ProgressBar Style="{StaticResource BarreProgression}" Value="{Binding Progression, ElementName=Racine, Mode=OneWay}"
+            <ProgressBar Style="{StaticResource Fusion.Barre}" Value="{Binding Progression, ElementName=Racine, Mode=OneWay}"
                          Margin="{StaticResource Marge.Haut.12}"
                          AutomationProperties.Name="Progression vers le niveau suivant" />
         </StackPanel>

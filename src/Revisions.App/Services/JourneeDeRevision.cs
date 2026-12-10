@@ -41,6 +41,20 @@ public sealed class JourneeDeRevision
     /// <summary>Compose une session dans les limites du jour.</summary>
     public SessionComposee Composer(DemandeSession demande) => Journee.Composer(demande, Plan.MaxCartes, Plan.MaxNouvelles);
 
+    /// <summary>Durée visée par une session courte (« 5 minutes », « Reprise douce »).</summary>
+    public const int SecondesSessionCourte = 300;
+
+    /// <summary>Nombre de cartes qui tiennent dans une session courte, d'après ta vitesse habituelle (entre 3 et 15).</summary>
+    public int CartesSessionCourte => Math.Clamp((int)Math.Round(SecondesSessionCourte / Math.Max(5, SecondesParCarte)), 3, 15);
+
+    /// <summary>
+    /// Session courte d'environ 5 minutes, prise dans la session du jour (même priorité : les cartes à revoir d'abord).
+    /// <paramref name="sansNouvelles"/> : seulement des cartes déjà vues (reprise douce après une pause).
+    /// </summary>
+    public SessionComposee ComposerCourte(bool sansNouvelles) =>
+        Journee.Composer(DemandeSession.DuJour, Math.Min(CartesSessionCourte, Plan.MaxCartes),
+            sansNouvelles ? 0 : Math.Min(2, Plan.MaxNouvelles));
+
     /// <summary>« 12 cartes · environ 4 min ».</summary>
     public string Resume(SessionComposee session) => EstimationDuree.Texte(session.Cartes.Count, SecondesParCarte);
 

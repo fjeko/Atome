@@ -59,6 +59,11 @@ public sealed class EtatApplication(TimeProvider horloge, DepotProfil profil)
         AppliquerTheme();
     }
 
+    /// <summary>Petite mémoire clé → texte de l'interface (ex. : position de la calculatrice), hors réglages.</summary>
+    public string? LireValeur(string cle) => profil.LireValeur(cle);
+
+    public void EcrireValeur(string cle, string? valeur) => profil.EcrireValeur(cle, valeur);
+
     /// <summary>Enregistre les réglages sans réappliquer le thème (choix sans effet sur les couleurs, comme la barre repliée).</summary>
     public void EnregistrerSansAppliquer() => profil.EnregistrerReglages(Reglages);
 
@@ -107,6 +112,8 @@ public sealed class EtatApplication(TimeProvider horloge, DepotProfil profil)
         Couleur? accentPerso = Couleur.TryParse(Reglages.CouleurAccent, out var accent) ? accent : null;
         Palette = Themes.Resoudre(theme, accentPerso, SystemeEnSombre(), ServiceTheme.AccentWindows());
         ServiceTheme.Appliquer(Palette, theme.Sombre, Reglages.TailleTexte / 100.0);
+        // Design « Fusion » : mêmes mode sombre / clair que le thème (donc celui de Windows si « Comme Windows »).
+        ServiceFusion.Appliquer(Palette.Sombre);
         Mouvement.ReductionDemandee = Reglages.ReduireAnimations;
         ServiceSons.Actifs = Reglages.Sons;
         ThemeChange?.Invoke();

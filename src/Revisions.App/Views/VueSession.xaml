@@ -3,250 +3,282 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="clr-namespace:Revisions.App.Controles"
              xmlns:v="clr-namespace:Revisions.App.Views"
-             xmlns:ds="clr-namespace:Revisions.App.Controles">
+             xmlns:ds="clr-namespace:Revisions.App.Controles"
+             TextElement.FontFamily="{DynamicResource Fusion.Police}"
+             TextElement.Foreground="{DynamicResource Fusion.Texte}">
     <!--
-        Session de révision, en mode concentration (sans barre latérale ; F11 pour le plein écran).
-        De haut en bas : avancement, d'où vient la carte et pourquoi, la carte, la saisie facultative,
-        puis une seule rangée d'actions à la fois (révéler, continuer, noter, ou confirmer la pause).
+        Session de révision, design « Fusion » (maquettes Fusion-revision, Fusion-revision-clair, Fusion-revision-code).
+        Mode concentration (sans barre latérale ; F11 pour le plein écran). De haut en bas :
+        avancement (barre en dégradé, compteur, puce d'XP), d'où vient la carte, la carte (libellé, question, QCM ou
+        réponse écrite), puis en bas une seule rangée d'actions (révéler, continuer, 4 notes ou confirmer la pause)
+        avec la mascotte et sa bulle à droite.
+        Lueurs de cet écran (4 au plus) : barre de progression, bouton principal, mascotte. Jamais sur les listes.
+        Toutes les couleurs viennent des jetons Fusion.* (sombre ou clair, choisis par ServiceFusion).
     -->
-    <Grid Margin="{StaticResource Marge.Ecran}" MaxWidth="{StaticResource Largeur.Contenu}">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
+    <Grid Background="{DynamicResource Fusion.Fond}">
+        <!-- Halo diffus en haut de la page (un dégradé radial, pas un flou : léger à dessiner). -->
+        <Rectangle Height="420" VerticalAlignment="Top" IsHitTestVisible="False" Fill="{DynamicResource Fusion.Halo}" />
 
-        <!-- ===== Avancement ===== -->
-        <DockPanel>
-            <Button DockPanel.Dock="Left" Content="Pause" Command="{Binding ArreterCommand}" Style="{StaticResource BoutonFantome}"
-                    ds:Forme.Icone="{x:Static ds:Icones.Pause}" Foreground="{DynamicResource Pinceau.TexteSecondaire}"
-                    ToolTip="Faire une pause : ce qui est fait est enregistré (Échap)" />
-            <Grid DockPanel.Dock="Right">
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Style="{StaticResource BoutonFantome}" Content="Calculatrice" ds:Forme.Icone="{x:Static ds:Icones.Calculatrice}"
+        <Grid Margin="56,24,56,28" MaxWidth="1100">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- ===== Avancement : arrêter, barre, compteur, XP, petits outils ===== -->
+            <DockPanel>
+                <Button DockPanel.Dock="Left" Content="Arrêter la session" Command="{Binding ArreterCommand}" Style="{StaticResource Fusion.BoutonSecondaire}"
+                        ds:Forme.Icone="{x:Static ds:Icones.Pause}"
+                        ToolTip="Faire une pause : ce qui est fait est enregistré (Échap)" />
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{StaticResource Fusion.BoutonFantome}" Content="Calculatrice" ds:Forme.Icone="{x:Static ds:Icones.Calculatrice}"
                             DataContext="{Binding Calculatrice}" Command="{Binding BasculerCommand}" Margin="{StaticResource Marge.Droite.8}"
-                            Visibility="{Binding Visible, Converter={StaticResource VisibleSi}}"
-                            Foreground="{DynamicResource Pinceau.TexteSecondaire}" AutomationProperties.Name="Calculatrice"
+                            Visibility="{Binding Visible, Converter={StaticResource VisibleSi}}" AutomationProperties.Name="Calculatrice"
                             ToolTip="Ouvrir ou fermer la calculatrice (Ctrl + K)" />
-
-                    <TextBlock Text="{Binding MessageSignalement}" Style="{StaticResource Texte.Meta}" VerticalAlignment="Center"
+                    <TextBlock Text="{Binding MessageSignalement}" Style="{StaticResource Fusion.TxtCourant}" VerticalAlignment="Center"
                                Margin="{StaticResource Marge.Droite.4}" TextWrapping="NoWrap"
                                Visibility="{Binding MessageSignalement, Converter={StaticResource VisibleSi}}" />
                     <!-- Annuler la dernière note (Ctrl+Z) : discret, visible juste après une note. -->
-                    <Button Content="Annuler" Command="{Binding AnnulerCommand}" Style="{StaticResource BoutonFantome}" ds:Forme.Icone="{x:Static ds:Icones.Retour}"
+                    <Button Content="Annuler" Command="{Binding AnnulerCommand}" Style="{StaticResource Fusion.BoutonFantome}" ds:Forme.Icone="{x:Static ds:Icones.Retour}"
                             Margin="{StaticResource Marge.Droite.8}" AutomationProperties.Name="Annuler la dernière note"
                             ToolTip="Tu t'es trompé de bouton ? Reviens à la carte précédente (Ctrl + Z)"
                             Visibility="{Binding AnnulerVisible, Converter={StaticResource VisibleSi}}" />
                     <!-- Signalement discret : un petit drapeau (touche S). -->
-                    <Button Style="{StaticResource BoutonIcone}" ds:Forme.Icone="{x:Static ds:Icones.Drapeau}" Command="{Binding SignalerCommand}"
+                    <Button Style="{StaticResource Fusion.BoutonIcone}" ds:Forme.Icone="{x:Static ds:Icones.Drapeau}" Command="{Binding SignalerCommand}"
                             Margin="{StaticResource Marge.Droite.8}" AutomationProperties.Name="Signaler une erreur"
                             ToolTip="Signaler une erreur dans cette carte : une faute, une réponse fausse ? (touche S)" />
-                    <Border Style="{StaticResource PastilleNeutre}" Padding="10,3">
-                        <TextBlock Text="{Binding Compteur}" FontSize="{DynamicResource Taille.Interface}" />
+                    <!-- Compteur « 5 / 12 », chiffre courant en blanc et total atténué. -->
+                    <TextBlock Style="{StaticResource Fusion.Chiffre}" VerticalAlignment="Center" Margin="{StaticResource Marge.Droite.12}"
+                               AutomationProperties.Name="{Binding Compteur}">
+                        <Run Text="{Binding CompteurFait, Mode=OneWay}" /><Run Text=" / " Foreground="{DynamicResource Fusion.Libelle}" /><Run Text="{Binding CompteurTotal, Mode=OneWay}" Foreground="{DynamicResource Fusion.Libelle}" />
+                    </TextBlock>
+                    <!-- Puce d'XP : le nombre compte jusqu'à sa valeur en 1,2 s (animation n° 1). Masquée tant qu'on n'a rien gagné. -->
+                    <Border>
+                        <Border.Style>
+                            <Style TargetType="Border" BasedOn="{StaticResource Fusion.BoitePuce}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding XpSession}" Value="0">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <c:NombreAnime Valeur="{Binding XpSession}" Modele="+{0} XP" FontFamily="{DynamicResource Fusion.PoliceMono}"
+                                       FontWeight="Bold" FontSize="{DynamicResource Taille.Interface}" Foreground="{DynamicResource Fusion.AccentTexte}" />
                     </Border>
                 </StackPanel>
-                <!-- Scène des « +10 » qui montent après chaque note. -->
-                <Canvas x:Name="SceneXp" IsHitTestVisible="False" HorizontalAlignment="Right" Width="1" />
+                <!-- Barre d'avancement : se remplit en 0,6 s (animation n° 2) ; sa lueur est l'une des 4 de l'écran. -->
+                <ProgressBar Style="{StaticResource Fusion.Barre}" c:Remplissage.Valeur="{Binding Avancement}"
+                             Margin="20,0" VerticalAlignment="Center" AutomationProperties.Name="Avancement de la session" />
+            </DockPanel>
+
+            <!-- ===== D'où vient la carte et pourquoi elle est là. Un clic sur le fil ouvre la section du cours. ===== -->
+            <WrapPanel Grid.Row="1" Margin="0,14,0,10">
+                <TextBlock VerticalAlignment="Center" Margin="{StaticResource Marge.Droite.12}" MaxWidth="560"
+                           TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" FontSize="{DynamicResource Taille.Meta}">
+                    <Hyperlink Command="{Binding RevoirNotionCommand}" TextDecorations="{x:Null}"
+                               Foreground="{DynamicResource Fusion.Attenue}" ToolTip="Ouvrir la section du cours">
+                        <Run Text="{Binding FilCourt, Mode=OneWay}" />
+                    </Hyperlink>
+                </TextBlock>
+                <Border Visibility="{Binding Motif, Converter={StaticResource VisibleSi}}" Style="{StaticResource Fusion.BoitePuce}" Padding="10,3">
+                    <TextBlock Text="{Binding Motif}" TextTrimming="CharacterEllipsis" MaxWidth="420" FontSize="{DynamicResource Taille.Meta}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="{DynamicResource Fusion.Attenue}" />
+                                <Style.Triggers>
+                                    <!-- Carte ratée qui revient : ton ambre, et le texte le dit. -->
+                                    <DataTrigger Binding="{Binding EstUnRetour}" Value="True">
+                                        <Setter Property="Foreground" Value="{DynamicResource Fusion.Ambre}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Border>
+            </WrapPanel>
+
+            <!-- ===== La carte : libellé, question (Markdown et LaTeX dans WebView2), puis la réponse écrite facultative.
+                       L'ombre est sur une couche à part : WebView2 ne supporte pas les effets de son parent. ===== -->
+            <!-- VerticalAlignment="Top" + AjusterHauteur : la carte épouse son contenu (plus de grand vide sous une question courte) ;
+                 un contenu long prend toute la place et défile. -->
+            <Grid Grid.Row="2" VerticalAlignment="Top">
+                <Border Style="{StaticResource Fusion.Carte}" Effect="{DynamicResource Fusion.Ombre.Carte}" />
+                <Grid Margin="40,30,40,24">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Style="{StaticResource Fusion.TxtLibelle}" Text="{Binding Libelle}" Margin="0,0,0,8" />
+                    <c:VueMarkdown Grid.Row="1" Fusion="True" AjusterHauteur="True" Message="{Binding MessageRendu}" CommandeChoix="{Binding ChoisirCommand}" CommandeTouche="{Binding ToucheCommand}" />
+
+                    <!-- Réponse écrite, facultative (cartes « question » et « exercice »). Quand le curseur est dans la zone,
+                         Espace (une fois du texte écrit) et 1-4 écrivent du texte : on révèle avec Entrée, on sort avec Échap. -->
+                    <StackPanel Grid.Row="2" Margin="{StaticResource Marge.Haut.12}" Visibility="{Binding SaisieVisible, Converter={StaticResource VisibleSi}}">
+                        <TextBlock Margin="0,0,0,6" FontWeight="Bold" FontSize="{DynamicResource Taille.Interface}">
+                            <Run Text="Ta réponse" /><Run Text="  ·  facultatif, pour comparer" Foreground="{DynamicResource Fusion.Libelle}" FontWeight="Normal" />
+                        </TextBlock>
+                        <TextBox x:Name="ZoneSaisie" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"
+                                 Text="{Binding ReponseSaisie, UpdateSourceTrigger=PropertyChanged}"
+                                 PreviewKeyDown="ZoneSaisie_PreviewKeyDown">
+                            <TextBox.Style>
+                                <Style TargetType="TextBox" BasedOn="{StaticResource Fusion.Saisie}">
+                                    <Setter Property="TextWrapping" Value="Wrap" />
+                                    <Setter Property="MinHeight" Value="44" />
+                                    <Setter Property="MaxHeight" Value="110" />
+                                    <Setter Property="FontSize" Value="{DynamicResource Taille.Corps}" />
+                                    <Setter Property="AutomationProperties.Name" Value="Ta réponse (facultatif)" />
+                                    <Setter Property="ToolTip" Value="Écris ta réponse si tu veux la comparer à la bonne (facultatif)" />
+                                    <Style.Triggers>
+                                        <!-- Carte de code : un petit éditeur en JetBrains Mono, 8 lignes visibles qui grandissent jusqu'à 16 environ. -->
+                                        <DataTrigger Binding="{Binding SaisieCode}" Value="True">
+                                            <Setter Property="FontFamily" Value="{DynamicResource Fusion.PoliceMono}" />
+                                            <Setter Property="FontSize" Value="{DynamicResource Taille.Interface}" />
+                                            <Setter Property="TextWrapping" Value="NoWrap" />
+                                            <Setter Property="HorizontalScrollBarVisibility" Value="Auto" />
+                                            <Setter Property="MinHeight" Value="170" />
+                                            <Setter Property="MaxHeight" Value="320" />
+                                            <Setter Property="AutomationProperties.Name" Value="Écris ton code ici" />
+                                            <Setter Property="ToolTip" Value="Entrée : nouvelle ligne · Tab / Maj+Tab : indenter · Ctrl+Entrée : voir la correction" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBox.Style>
+                        </TextBox>
+                        <TextBlock Style="{StaticResource Fusion.TxtCourant}" FontSize="{DynamicResource Taille.Meta}" Foreground="{DynamicResource Fusion.Libelle}"
+                                   Margin="{StaticResource Marge.Haut.4}"
+                                   Visibility="{Binding SaisieCode, Converter={StaticResource VisibleSi}, ConverterParameter=inverse}"
+                                   Text="Tab pour écrire, Entrée pour voir la réponse, Maj+Entrée pour un saut de ligne, Échap pour sortir." />
+                        <TextBlock Style="{StaticResource Fusion.TxtCourant}" FontSize="{DynamicResource Taille.Meta}" Foreground="{DynamicResource Fusion.Libelle}"
+                                   Margin="{StaticResource Marge.Haut.4}"
+                                   Visibility="{Binding SaisieCode, Converter={StaticResource VisibleSi}}"
+                                   Text="Pas besoin qu'il compile, l'idée compte · Entrée : nouvelle ligne · Tab / Maj+Tab : indenter · Ctrl+Entrée : voir la correction · Échap : sortir." />
+                    </StackPanel>
+                </Grid>
             </Grid>
-            <ProgressBar Style="{StaticResource BarreProgression}" Value="{Binding Avancement, Mode=OneWay}" Margin="16,0" VerticalAlignment="Center"
-                         AutomationProperties.Name="Avancement de la session" />
-        </DockPanel>
 
-        <!-- ===== D'où vient la carte et pourquoi elle est là. Un clic sur le fil ouvre la section du cours. ===== -->
-        <WrapPanel Grid.Row="1" Margin="0,16,0,12">
-            <Border Style="{StaticResource Pastille}" ds:Ton.Matiere="{Binding Matiere}" ds:Ton.Partie="{Binding Partie}"
-                    Margin="{StaticResource Marge.Droite.8}" Padding="8,3">
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Style="{StaticResource Texte.Icone}" FontSize="{DynamicResource Taille.Meta}"
-                               Text="{Binding (ds:Ton.Icone), RelativeSource={RelativeSource Self}}" Margin="{StaticResource Marge.Droite.4}" />
-                    <TextBlock Text="{Binding Matiere}" MaxWidth="260" TextTrimming="CharacterEllipsis" />
-                </StackPanel>
-            </Border>
-            <TextBlock VerticalAlignment="Center" Margin="{StaticResource Marge.Droite.8}" MaxWidth="520"
-                       TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" FontSize="{DynamicResource Taille.Meta}">
-                <Hyperlink Command="{Binding RevoirNotionCommand}" TextDecorations="{x:Null}"
-                           Foreground="{DynamicResource Pinceau.TexteSecondaire}" ToolTip="Ouvrir la section du cours">
-                    <Run Text="{Binding FilCourt, Mode=OneWay}" />
-                </Hyperlink>
-            </TextBlock>
-            <Border Visibility="{Binding Motif, Converter={StaticResource VisibleSi}}">
-                <Border.Style>
-                    <Style TargetType="Border" BasedOn="{StaticResource PastilleNeutre}">
-                        <Style.Triggers>
-                            <!-- Carte ratée qui revient : ton ambre, et le texte le dit. -->
-                            <DataTrigger Binding="{Binding EstUnRetour}" Value="True">
-                                <Setter Property="ds:Ton.Nom" Value="Attention" />
-                                <Setter Property="Background" Value="{DynamicResource Ton.Attention.Pale}" />
-                                <Setter Property="TextElement.Foreground" Value="{DynamicResource Ton.Attention.Texte}" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </Border.Style>
-                <TextBlock Text="{Binding Motif}" TextTrimming="CharacterEllipsis" MaxWidth="420" />
-            </Border>
-        </WrapPanel>
+            <!-- ===== Compléments rares sous la carte : grille de matrice, carte coriace, encouragement ===== -->
+            <StackPanel Grid.Row="3">
+                <v:VueSaisieMatrice DataContext="{Binding Matrice}" Margin="{StaticResource Marge.Haut.12}"
+                                    Visibility="{Binding DataContext.MatriceVisible, RelativeSource={RelativeSource AncestorType=UserControl, AncestorLevel=1}, Converter={StaticResource VisibleSi}}" />
 
-        <!-- ===== La carte : un liseré aux couleurs de la matière, puis le contenu (Markdown et LaTeX). ===== -->
-        <Grid Grid.Row="2" ds:Ton.Matiere="{Binding Matiere}" ds:Ton.Partie="{Binding Partie}">
-            <Border Style="{StaticResource CarteSurface}" Padding="12,16,12,8" Background="{DynamicResource Pinceau.Surface}">
-                <c:VueMarkdown Message="{Binding MessageRendu}" CommandeChoix="{Binding ChoisirCommand}" CommandeTouche="{Binding ToucheCommand}" />
-            </Border>
-            <Border Height="4" VerticalAlignment="Top" Margin="12,0" CornerRadius="0,0,4,4"
-                    Background="{Binding (ds:Ton.Trait), RelativeSource={RelativeSource Self}}" />
-        </Grid>
+                <!-- Carte coriace : une proposition douce (relire, signaler, mettre de côté). -->
+                <Border Margin="{StaticResource Marge.Haut.12}" Padding="14,10" CornerRadius="12" BorderThickness="1"
+                        Background="{DynamicResource Fusion.AccentFond}" BorderBrush="{DynamicResource Fusion.AccentBord}"
+                        Visibility="{Binding CoriaceVisible, Converter={StaticResource VisibleSi}}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding CoriaceTexte}" TextWrapping="Wrap" Foreground="{DynamicResource Fusion.Texte}" />
+                        <WrapPanel Margin="{StaticResource Marge.Haut.8}">
+                            <Button Content="Relire le passage" Command="{Binding CoriaceRelireCommand}" Style="{StaticResource Fusion.BoutonSecondaire}"
+                                    ds:Forme.Icone="{x:Static ds:Icones.Lire}" Margin="{StaticResource Marge.Droite.8}" />
+                            <Button Content="Signaler" Command="{Binding CoriaceSignalerCommand}" Style="{StaticResource Fusion.BoutonSecondaire}"
+                                    ds:Forme.Icone="{x:Static ds:Icones.Drapeau}" Margin="{StaticResource Marge.Droite.8}" />
+                            <Button Content="Mettre de côté" Command="{Binding CoriaceMettreDeCoteCommand}" Style="{StaticResource Fusion.BoutonSecondaire}"
+                                    Margin="{StaticResource Marge.Droite.8}" ToolTip="Elle ne sera plus proposée ; tu pourras la remettre dans les Statistiques." />
+                            <Button Content="Plus tard" Command="{Binding CoriaceFermerCommand}" Style="{StaticResource Fusion.BoutonSecondaire}" />
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
 
-        <StackPanel Grid.Row="3">
-            <!-- Réponse écrite, facultative (cartes « question »). Quand le curseur est dans la zone,
-                 Espace (une fois du texte écrit) et 1-4 écrivent du texte : on révèle avec Entrée, on sort avec Échap. -->
-            <v:VueSaisieMatrice DataContext="{Binding Matrice}" Margin="{StaticResource Marge.Haut.12}"
-                                Visibility="{Binding DataContext.MatriceVisible, RelativeSource={RelativeSource AncestorType=UserControl, AncestorLevel=1}, Converter={StaticResource VisibleSi}}" />
-            <StackPanel Margin="{StaticResource Marge.Haut.12}" Visibility="{Binding SaisieVisible, Converter={StaticResource VisibleSi}}">
-                <!-- Libellé au-dessus de la zone : elle se voit et on sait à quoi elle sert. -->
-                <TextBlock Style="{StaticResource Texte.Fort}" Margin="0,0,0,6"
-                           Visibility="{Binding SaisieCode, Converter={StaticResource VisibleSi}, ConverterParameter=inverse}">
-                    <Run Text="Ta réponse" /><Run Text="  ·  facultatif, pour comparer" Foreground="{DynamicResource Pinceau.TexteDiscret}" FontWeight="Normal" />
-                </TextBlock>
-                <TextBlock Style="{StaticResource Texte.Fort}" Margin="0,0,0,6"
-                           Visibility="{Binding SaisieCode, Converter={StaticResource VisibleSi}}">
-                    <Run Text="Écris ton code ici" /><Run Text="  ·  pas besoin qu'il compile, l'idée compte" Foreground="{DynamicResource Pinceau.TexteDiscret}" FontWeight="Normal" />
-                </TextBlock>
-                <TextBox x:Name="ZoneSaisie" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"
-                         Text="{Binding ReponseSaisie, UpdateSourceTrigger=PropertyChanged}"
-                         PreviewKeyDown="ZoneSaisie_PreviewKeyDown">
-                    <TextBox.Style>
-                        <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
-                            <Setter Property="TextWrapping" Value="Wrap" />
-                            <Setter Property="MinHeight" Value="40" />
-                            <Setter Property="MaxHeight" Value="110" />
-                            <Setter Property="FontSize" Value="{DynamicResource Taille.Corps}" />
-                            <Setter Property="AutomationProperties.Name" Value="Ta réponse (facultatif)" />
-                            <Setter Property="ToolTip" Value="Écris ta réponse si tu veux la comparer à la bonne (facultatif)" />
-                            <Style.Triggers>
-                                <!-- Carte de code : un petit éditeur, 8 lignes visibles qui grandissent jusqu'à 16 environ. -->
-                                <DataTrigger Binding="{Binding SaisieCode}" Value="True">
-                                    <Setter Property="FontFamily" Value="{DynamicResource Police.Code}" />
-                                    <Setter Property="TextWrapping" Value="NoWrap" />
-                                    <Setter Property="HorizontalScrollBarVisibility" Value="Auto" />
-                                    <Setter Property="MinHeight" Value="190" />
-                                    <Setter Property="MaxHeight" Value="360" />
-                                    <Setter Property="Padding" Value="12,10" />
-                                    <Setter Property="AutomationProperties.Name" Value="Écris ton code ici" />
-                                    <Setter Property="ToolTip" Value="Entrée : nouvelle ligne · Tab / Maj+Tab : indenter · Ctrl+Entrée : voir la correction" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </TextBox.Style>
-                </TextBox>
-                <TextBlock Style="{StaticResource Texte.Meta}" Margin="{StaticResource Marge.Haut.4}"
-                           Visibility="{Binding SaisieCode, Converter={StaticResource VisibleSi}, ConverterParameter=inverse}"
-                           Text="Tab pour écrire, Entrée pour voir la réponse, Maj+Entrée pour un saut de ligne, Échap pour sortir." />
-                <TextBlock Style="{StaticResource Texte.Meta}" Margin="{StaticResource Marge.Haut.4}"
-                           Visibility="{Binding SaisieCode, Converter={StaticResource VisibleSi}}"
-                           Text="Entrée : nouvelle ligne (l'indentation suit) · Tab / Maj+Tab : indenter · Ctrl+Entrée : voir la correction · Échap : sortir." />
+                <!-- Encouragement (objectif du jour atteint). -->
+                <ds:Bandeau ds:Ton.Nom="Succes" Icone="{x:Static ds:Icones.Etoile}" Texte="{Binding Bandeau}" Margin="{StaticResource Marge.Haut.12}"
+                            Visibility="{Binding Bandeau, Converter={StaticResource VisibleSi}}" />
             </StackPanel>
 
-            <!-- Carte coriace : une proposition douce (relire, signaler, mettre de côté). -->
-            <Border Margin="{StaticResource Marge.Haut.12}" Padding="14,10" CornerRadius="8" BorderThickness="1"
-                    Background="{DynamicResource Ton.Info.Pale}" BorderBrush="{DynamicResource Ton.Info.Trait}"
-                    Visibility="{Binding CoriaceVisible, Converter={StaticResource VisibleSi}}">
-                <StackPanel>
-                    <TextBlock Text="{Binding CoriaceTexte}" TextWrapping="Wrap" Foreground="{DynamicResource Ton.Info.Texte}" />
-                    <WrapPanel Margin="{StaticResource Marge.Haut.8}">
-                        <Button Content="Relire le passage" Command="{Binding CoriaceRelireCommand}" Style="{StaticResource BoutonSecondaire}"
-                                ds:Forme.Icone="{x:Static ds:Icones.Lire}" Margin="{StaticResource Marge.Droite.8}" />
-                        <Button Content="Signaler" Command="{Binding CoriaceSignalerCommand}" Style="{StaticResource BoutonSecondaire}"
-                                ds:Forme.Icone="{x:Static ds:Icones.Drapeau}" Margin="{StaticResource Marge.Droite.8}" />
-                        <Button Content="Mettre de côté" Command="{Binding CoriaceMettreDeCoteCommand}" Style="{StaticResource BoutonSecondaire}"
-                                Margin="{StaticResource Marge.Droite.8}" ToolTip="Elle ne sera plus proposée ; tu pourras la remettre dans les Statistiques." />
-                        <Button Content="Plus tard" Command="{Binding CoriaceFermerCommand}" Style="{StaticResource BoutonSecondaire}" />
-                    </WrapPanel>
+            <!-- ===== Bas de l'écran : consigne et actions à gauche, mascotte et sa bulle à droite ===== -->
+            <Grid Grid.Row="4" Margin="0,16,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel VerticalAlignment="Bottom">
+                    <!-- Consigne (« Choisis une réponse », « Comment c'était pour toi ? »), et « Relire le passage » une fois la réponse vue. -->
+                    <DockPanel Margin="0,0,0,10">
+                        <Button DockPanel.Dock="Right" Command="{Binding RevoirNotionCommand}" Content="Relire le passage" Style="{StaticResource Fusion.BoutonFantome}"
+                                ds:Forme.Icone="{x:Static ds:Icones.Lire}" ToolTip="Revoir la notion dans le cours" AutomationProperties.Name="Revoir la notion"
+                                Visibility="{Binding NotesVisibles, Converter={StaticResource VisibleSi}}" />
+                        <TextBlock Text="{Binding Consigne}" Style="{StaticResource Fusion.TxtCourant}" VerticalAlignment="Center" />
+                    </DockPanel>
+
+                    <!-- Une seule rangée visible à la fois. -->
+                    <Grid MinHeight="72">
+                        <Grid Visibility="{Binding ConfirmationQuitter, Converter={StaticResource VisibleSi}, ConverterParameter=inverse}">
+                            <Button Content="{Binding TexteReveler}" Command="{Binding RevelerCommand}" Style="{StaticResource Fusion.BoutonHeros}"
+                                    ds:Forme.Raccourci="{Binding RaccourciReveler}" HorizontalAlignment="Left" MinWidth="280"
+                                    Visibility="{Binding RevelerVisible, Converter={StaticResource VisibleSi}}" />
+
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left"
+                                        Visibility="{Binding ContinuerVisible, Converter={StaticResource VisibleSi}}">
+                                <Button Content="Revoir la notion" Command="{Binding RevoirNotionCommand}" Style="{StaticResource Fusion.BoutonSecondaire}"
+                                        ds:Forme.Icone="{x:Static ds:Icones.Lire}" Margin="{StaticResource Marge.Droite.12}" VerticalAlignment="Center" />
+                                <Button Content="Continuer" Command="{Binding ContinuerCommand}" Style="{StaticResource Fusion.BoutonHeros}" ds:Forme.Raccourci="Entrée" />
+                            </StackPanel>
+
+                            <!-- Les 4 notes : corail doux, ambre, accent, vert. Le délai prévu est écrit sous chaque titre. -->
+                            <UniformGrid Rows="1" Columns="{Binding ColonnesNotes}" Visibility="{Binding NotesVisibles, Converter={StaticResource VisibleSi}}">
+                                <Button Command="{Binding NoterCommand}" CommandParameter="1" Style="{StaticResource Fusion.NoteRate}" ds:Forme.Raccourci="1"
+                                        Margin="0,0,12,0" Visibility="{Binding RateVisible, Converter={StaticResource VisibleSi}}" AutomationProperties.Name="Raté">
+                                    <StackPanel>
+                                        <TextBlock Text="Raté" HorizontalAlignment="Center" />
+                                        <TextBlock Text="{Binding DelaiRate}" Style="{StaticResource Fusion.NoteDelai}" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Command="{Binding NoterCommand}" CommandParameter="2" Style="{StaticResource Fusion.NoteDifficile}" ds:Forme.Raccourci="2"
+                                        Margin="0,0,12,0" AutomationProperties.Name="Difficile">
+                                    <StackPanel>
+                                        <TextBlock Text="Difficile" HorizontalAlignment="Center" />
+                                        <TextBlock Text="{Binding DelaiDifficile}" Style="{StaticResource Fusion.NoteDelai}" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Command="{Binding NoterCommand}" CommandParameter="3" Style="{StaticResource Fusion.NoteBien}" ds:Forme.Raccourci="3"
+                                        Margin="0,0,12,0" AutomationProperties.Name="Bien">
+                                    <StackPanel>
+                                        <TextBlock Text="Bien" HorizontalAlignment="Center" />
+                                        <TextBlock Text="{Binding DelaiBien}" Style="{StaticResource Fusion.NoteDelai}" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Command="{Binding NoterCommand}" CommandParameter="4" Style="{StaticResource Fusion.NoteFacile}" ds:Forme.Raccourci="4"
+                                        AutomationProperties.Name="Facile">
+                                    <StackPanel>
+                                        <TextBlock Text="Facile" HorizontalAlignment="Center" />
+                                        <TextBlock Text="{Binding DelaiFacile}" Style="{StaticResource Fusion.NoteDelai}" />
+                                    </StackPanel>
+                                </Button>
+                            </UniformGrid>
+                        </Grid>
+
+                        <!-- Pause : confirmation douce, à la place des actions (rien ne passe au-dessus de la carte). -->
+                        <Border Style="{StaticResource Fusion.Carte}" Padding="{StaticResource Remplissage.Compact}" HorizontalAlignment="Left"
+                                Visibility="{Binding ConfirmationQuitter, Converter={StaticResource VisibleSi}}">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="{StaticResource Marge.Gauche.24}">
+                                    <Button Content="Arrêter là" Command="{Binding ConfirmerQuitterCommand}" Style="{StaticResource Fusion.BoutonSecondaire}"
+                                            Margin="{StaticResource Marge.Droite.8}" />
+                                    <Button Content="Continuer" Command="{Binding ResterCommand}" Style="{StaticResource Fusion.BoutonPrincipal}" ds:Forme.Raccourci="Échap" />
+                                </StackPanel>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="Faire une pause ?" FontWeight="Bold" FontSize="{DynamicResource Taille.SousTitre}" />
+                                    <TextBlock Text="Tes cartes déjà notées sont enregistrées. Le reste t'attendra." Style="{StaticResource Fusion.TxtCourant}" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
                 </StackPanel>
-            </Border>
 
-            <!-- Encouragement (objectif du jour atteint). -->
-            <ds:Bandeau ds:Ton.Nom="Succes" Icone="{x:Static ds:Icones.Etoile}" Texte="{Binding Bandeau}" Margin="{StaticResource Marge.Haut.12}"
-                        Visibility="{Binding Bandeau, Converter={StaticResource VisibleSi}}" />
-        </StackPanel>
-
-        <TextBlock Grid.Row="4" Text="{Binding Consigne}" Style="{StaticResource Texte.Secondaire}" HorizontalAlignment="Center"
-                   TextAlignment="Center" Margin="0,16,0,12" />
-
-        <!-- ===== Actions : une seule rangée visible à la fois. ===== -->
-        <Grid Grid.Row="5" MinHeight="64">
-            <Grid Visibility="{Binding ConfirmationQuitter, Converter={StaticResource VisibleSi}, ConverterParameter=inverse}">
-                <Button Content="{Binding TexteReveler}" Command="{Binding RevelerCommand}" Style="{StaticResource BoutonHeros}"
-                        ds:Forme.Raccourci="{Binding RaccourciReveler}" HorizontalAlignment="Center" MinWidth="280"
-                        Visibility="{Binding RevelerVisible, Converter={StaticResource VisibleSi}}" />
-
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center"
-                            Visibility="{Binding ContinuerVisible, Converter={StaticResource VisibleSi}}">
-                    <Button Content="Revoir la notion" Command="{Binding RevoirNotionCommand}" Style="{StaticResource BoutonSecondaire}"
-                            ds:Forme.Icone="{x:Static ds:Icones.Lire}" Margin="{StaticResource Marge.Droite.12}" VerticalAlignment="Center" />
-                    <Button Content="Continuer" Command="{Binding ContinuerCommand}" Style="{StaticResource BoutonHeros}" ds:Forme.Raccourci="Entrée" />
-                </StackPanel>
-
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center"
-                            Visibility="{Binding NotesVisibles, Converter={StaticResource VisibleSi}}">
-                    <StackPanel.Resources>
-                        <Style x:Key="Delai" TargetType="TextBlock">
-                            <Setter Property="FontSize" Value="{DynamicResource Taille.Meta}" />
-                            <Setter Property="FontWeight" Value="Normal" />
-                            <Setter Property="HorizontalAlignment" Value="Left" />
-                        </Style>
-                    </StackPanel.Resources>
-                    <Button Command="{Binding RevoirNotionCommand}" Style="{StaticResource BoutonIcone}" ds:Forme.Icone="{x:Static ds:Icones.Lire}"
-                            Margin="{StaticResource Marge.Droite.12}" VerticalAlignment="Center"
-                            ToolTip="Revoir la notion dans le cours" AutomationProperties.Name="Revoir la notion" />
-                    <Button Command="{Binding NoterCommand}" CommandParameter="1" Style="{StaticResource BoutonRate}" ds:Forme.Raccourci="1"
-                            MinWidth="132" Margin="{StaticResource Marge.Droite.8}" HorizontalContentAlignment="Left"
-                            Visibility="{Binding RateVisible, Converter={StaticResource VisibleSi}}" AutomationProperties.Name="Raté">
-                        <StackPanel>
-                            <TextBlock Text="Raté" />
-                            <TextBlock Text="{Binding DelaiRate}" Style="{StaticResource Delai}" />
-                        </StackPanel>
-                    </Button>
-                    <Button Command="{Binding NoterCommand}" CommandParameter="2" Style="{StaticResource BoutonDifficile}" ds:Forme.Raccourci="2"
-                            MinWidth="132" Margin="{StaticResource Marge.Droite.8}" HorizontalContentAlignment="Left" AutomationProperties.Name="Difficile">
-                        <StackPanel>
-                            <TextBlock Text="Difficile" />
-                            <TextBlock Text="{Binding DelaiDifficile}" Style="{StaticResource Delai}" />
-                        </StackPanel>
-                    </Button>
-                    <Button Command="{Binding NoterCommand}" CommandParameter="3" Style="{StaticResource BoutonBien}" ds:Forme.Raccourci="3"
-                            MinWidth="132" Margin="{StaticResource Marge.Droite.8}" HorizontalContentAlignment="Left" AutomationProperties.Name="Bien">
-                        <StackPanel>
-                            <TextBlock Text="Bien" />
-                            <TextBlock Text="{Binding DelaiBien}" Style="{StaticResource Delai}" />
-                        </StackPanel>
-                    </Button>
-                    <Button Command="{Binding NoterCommand}" CommandParameter="4" Style="{StaticResource BoutonFacile}" ds:Forme.Raccourci="4"
-                            MinWidth="132" HorizontalContentAlignment="Left" AutomationProperties.Name="Facile">
-                        <StackPanel>
-                            <TextBlock Text="Facile" />
-                            <TextBlock Text="{Binding DelaiFacile}" Style="{StaticResource Delai}" />
-                        </StackPanel>
-                    </Button>
+                <!-- Mascotte et sa bulle : l'humeur suit les notes (jamais de reproche). -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom" Margin="20,0,0,0">
+                    <Border Style="{StaticResource Fusion.Bulle}" VerticalAlignment="Bottom" Margin="0,0,10,12">
+                        <TextBlock Text="{Binding MessageMascotte}" TextWrapping="Wrap" Foreground="#0F1430" FontWeight="SemiBold"
+                                   FontSize="{DynamicResource Taille.Interface}" />
+                    </Border>
+                    <v:Mascotte Width="84" Height="84" Humeur="{Binding HumeurMascotte}" />
                 </StackPanel>
             </Grid>
-
-            <!-- Pause : confirmation douce, à la place des actions (rien ne passe au-dessus de la carte). -->
-            <Border Style="{StaticResource CarteFlottante}" Padding="{StaticResource Remplissage.Compact}" HorizontalAlignment="Center"
-                    Visibility="{Binding ConfirmationQuitter, Converter={StaticResource VisibleSi}}">
-                <DockPanel>
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="{StaticResource Marge.Gauche.24}">
-                        <Button Content="Arrêter là" Command="{Binding ConfirmerQuitterCommand}" Style="{StaticResource BoutonSecondaire}"
-                                Margin="{StaticResource Marge.Droite.8}" />
-                        <Button Content="Continuer" Command="{Binding ResterCommand}" Style="{StaticResource BoutonPrincipal}" ds:Forme.Raccourci="Échap" />
-                    </StackPanel>
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Faire une pause ?" Style="{StaticResource Texte.SousTitre}" />
-                        <TextBlock Text="Tes cartes déjà notées sont enregistrées. Le reste t'attendra." Style="{StaticResource Texte.Secondaire}" />
-                    </StackPanel>
-                </DockPanel>
-            </Border>
         </Grid>
     </Grid>
 </UserControl>

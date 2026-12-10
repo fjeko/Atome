@@ -23,7 +23,9 @@ Le bouton **Décimal** passe des fractions exactes aux valeurs décimales, avec 
 
 ### Les matrices
 
-Ouvre l'onglet **Matrices** : choisis un nom (A, B, C…), une taille de 1×1 à 5×5, remplis la grille (3, -1/2 ou 0,25), puis **Enregistrer** (ou **Entrée** dans une case). Ensuite, écris par exemple :
+Sur une carte ou un exercice de TD, **les matrices de l'énoncé sont déjà chargées** (A, B, M, Q… quelle que soit leur taille) : tape directement `A*B` ou `detA`. La ligne « Matrices de l'énoncé prêtes » les rappelle.
+
+Pour en créer d'autres, ouvre l'onglet **Matrices** : choisis un nom (A, B, C…), une taille de 1×1 à 5×5, remplis la grille (3, -1/2 ou 0,25), puis **Enregistrer** (ou **Entrée** dans une case). Ensuite, écris par exemple :
 
 | Tu tapes | Résultat |
 | --- | --- |
@@ -32,7 +34,7 @@ Ouvre l'onglet **Matrices** : choisis un nom (A, B, C…), une taille de 1×1 à
 | `A*B` (ou `AB`) | produit |
 | `A^3` | puissance |
 | `A^-1` ou `inv(A)` | matrice inverse, en fractions exactes |
-| `det(A)` | déterminant |
+| `det(A)` ou `detA` | déterminant (parenthèses facultatives, `inv A` aussi) |
 | `A^T` ou `trans(A)` | transposée |
 | `I3` | matrice identité 3×3 |
 
@@ -40,4 +42,4 @@ Le résultat s'affiche en grille (l'historique est replié sous le résultat). S
 
 ### Quand elle est grisée
 
-Certains exercices t'entraînent justement à **faire le calcul à la main** : somme, produit et puissance de matrices, vérifier qu'une matrice est l'inverse d'une autre, compter les chemins avec M² ou la fermeture transitive. Sur ceux-là, la calculatrice est grisée et le panneau explique pourquoi. Elle est de retour dès l'exercice suivant, et toujours disponible sur les situations concrètes et sur « Inverse à la calculatrice ».
+La règle est simple : **jusqu'à 2×2, on calcule à la main** ; dès qu'une matrice est plus grande (2×3, 3×2, 3×3…), la calculatrice est permise. Quand toutes les matrices d'une carte ou d'un exercice font au plus 2×2, elle est grisée et le panneau explique pourquoi. Les exercices de calcul à la main (somme, produit, puissance, vérifier un inverse, M² d'un graphe…) suivent la même règle. Ailleurs qu'en maths, Ctrl + K affiche « Pas de calculatrice ici ».

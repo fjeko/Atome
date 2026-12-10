@@ -3,80 +3,96 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              Focusable="False" IsTabStop="False">
     <!--
-        La mascotte d'Atome : un petit atome souriant (docs/design-atome.md, section 3).
-        Le noyau forme le visage, les trois orbites tournent lentement autour (sauf en animations réduites).
-        Dessinée en vecteurs sur une grille de 100 × 100 : nette à toutes les tailles, sans image externe.
-        Elle suit les couleurs du thème : accent pour les orbites, texte pour le visage.
-        Cinq humeurs (voir Mascotte.xaml.cs) : contente, encourageante, endormie, fière, curieuse.
+        La mascotte d'Atome, version « Fusion » (maquette Fusion-mascotte) : un noyau lumineux en dégradé radial,
+        deux orbites inclinées, deux électrons et des yeux en capsules. Un seul dessin : seules les yeux, la bouche
+        et un petit détail changent selon l'humeur (voir Mascotte.xaml.cs). Pas d'humeur triste ni en colère.
+        Dessinée en vecteurs sur la grille 136 × 136 de la maquette : nette à toutes les tailles, sans image externe.
+        Lueur : une des 4 lueurs permises par écran (Fusion.Lueur.Mascotte, ombre douce en thème clair).
+        Animation : le noyau « respire » (voir Mascotte.xaml.cs).
     -->
     <UserControl.Resources>
+        <!-- Traits du visage : bleu nuit très foncé, bouts arrondis. -->
         <Style x:Key="Trait" TargetType="Path">
-            <Setter Property="Stroke" Value="{DynamicResource Pinceau.Texte}" />
-            <Setter Property="StrokeThickness" Value="2.6" />
+            <Setter Property="Stroke" Value="#062A33" />
+            <Setter Property="StrokeThickness" Value="4.5" />
             <Setter Property="StrokeStartLineCap" Value="Round" />
             <Setter Property="StrokeEndLineCap" Value="Round" />
-            <Setter Property="StrokeLineJoin" Value="Round" />
+        </Style>
+        <Style x:Key="Bouche" TargetType="Path" BasedOn="{StaticResource Trait}">
+            <Setter Property="StrokeThickness" Value="3.5" />
+        </Style>
+        <Style x:Key="Capsule" TargetType="Rectangle">
+            <Setter Property="Width" Value="8" />
+            <Setter Property="Height" Value="15" />
+            <Setter Property="RadiusX" Value="4" />
+            <Setter Property="RadiusY" Value="4" />
+            <Setter Property="Fill" Value="#062A33" />
         </Style>
         <Style x:Key="Orbite" TargetType="Ellipse">
-            <Setter Property="Width" Value="96" />
-            <Setter Property="Height" Value="28" />
+            <Setter Property="Width" Value="132" />
+            <Setter Property="Height" Value="48" />
             <Setter Property="Canvas.Left" Value="2" />
-            <Setter Property="Canvas.Top" Value="40" />
-            <Setter Property="Stroke" Value="{DynamicResource Pinceau.AccentTrait}" />
+            <Setter Property="Canvas.Top" Value="44" />
             <Setter Property="StrokeThickness" Value="2" />
-            <Setter Property="Opacity" Value="0.55" />
             <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
         </Style>
-        <Style x:Key="Electron" TargetType="Ellipse">
-            <Setter Property="Width" Value="8" />
-            <Setter Property="Height" Value="8" />
-            <Setter Property="Fill" Value="{DynamicResource Pinceau.AccentTrait}" />
-        </Style>
     </UserControl.Resources>
-    <Viewbox>
-        <Canvas Width="100" Height="100">
-            <!-- Orbites et électrons : un groupe qui tourne doucement autour du noyau. -->
-            <Canvas x:Name="Orbites" Width="100" Height="100" RenderTransformOrigin="0.5,0.54">
-                <Canvas.RenderTransform><RotateTransform x:Name="Rotation" /></Canvas.RenderTransform>
-                <Ellipse Style="{StaticResource Orbite}" />
-                <Ellipse Style="{StaticResource Orbite}"><Ellipse.RenderTransform><RotateTransform Angle="60" /></Ellipse.RenderTransform></Ellipse>
-                <Ellipse Style="{StaticResource Orbite}"><Ellipse.RenderTransform><RotateTransform Angle="-60" /></Ellipse.RenderTransform></Ellipse>
-                <!-- Deux électrons aux bouts de l'orbite horizontale (les « mains »), un sur une orbite oblique. -->
-                <Ellipse Style="{StaticResource Electron}" Canvas.Left="-1" Canvas.Top="50" />
-                <Ellipse Style="{StaticResource Electron}" Canvas.Left="93" Canvas.Top="50" />
-                <Ellipse Style="{StaticResource Electron}" Canvas.Left="70" Canvas.Top="91" />
+    <Viewbox Effect="{DynamicResource Fusion.Lueur.Mascotte}">
+        <Canvas Width="136" Height="136">
+            <!-- Orbites fixes (deux ellipses inclinées) ; ce sont les électrons qui tournent dessus (voir Mascotte.xaml.cs). -->
+            <Canvas x:Name="Orbites" Width="136" Height="136">
+                <Canvas Width="136" Height="136" RenderTransformOrigin="0.5,0.5">
+                    <Canvas.RenderTransform><RotateTransform Angle="-22" /></Canvas.RenderTransform>
+                    <Ellipse Style="{StaticResource Orbite}" Stroke="{DynamicResource Fusion.OrbiteA}" />
+                    <Ellipse Width="11" Height="11" Canvas.Left="-5.5" Canvas.Top="-5.5" Fill="{DynamicResource Fusion.ElectronA}">
+                        <Ellipse.RenderTransform><TranslateTransform x:Name="DepA" /></Ellipse.RenderTransform>
+                    </Ellipse>
+                </Canvas>
+                <Canvas Width="136" Height="136" RenderTransformOrigin="0.5,0.5">
+                    <Canvas.RenderTransform><RotateTransform Angle="38" /></Canvas.RenderTransform>
+                    <Ellipse Style="{StaticResource Orbite}" Stroke="{DynamicResource Fusion.OrbiteB}" />
+                    <Ellipse Width="10" Height="10" Canvas.Left="-5" Canvas.Top="-5" Fill="{DynamicResource Fusion.ElectronB}">
+                        <Ellipse.RenderTransform><TranslateTransform x:Name="DepB" /></Ellipse.RenderTransform>
+                    </Ellipse>
+                </Canvas>
             </Canvas>
 
-            <!-- Noyau = visage. -->
-            <Ellipse Width="54" Height="54" Canvas.Left="23" Canvas.Top="27" StrokeThickness="2.6"
-                     Fill="{DynamicResource Pinceau.Surelevee}" Stroke="{DynamicResource Pinceau.AccentTrait}" />
-            <!-- Joues. -->
-            <Ellipse x:Name="JoueG" Width="8" Height="5" Canvas.Left="31" Canvas.Top="58" Fill="{DynamicResource Ton.Rose.Trait}" Opacity="0.45" />
-            <Ellipse x:Name="JoueD" Width="8" Height="5" Canvas.Left="61" Canvas.Top="58" Fill="{DynamicResource Ton.Rose.Trait}" Opacity="0.45" />
+            <!-- Noyau et visage. « Respire » : sa taille varie très légèrement (4 s, en boucle). -->
+            <Canvas x:Name="Noyau" Width="136" Height="136" RenderTransformOrigin="0.5,0.5">
+                <Canvas.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform x:Name="Respiration" />
+                        <ScaleTransform x:Name="Echelle" />
+                    </TransformGroup>
+                </Canvas.RenderTransform>
+                <Ellipse x:Name="Corps" Width="68" Height="68" Canvas.Left="34" Canvas.Top="34" Fill="{DynamicResource Fusion.Noyau}" />
 
-            <!-- Yeux ouverts (points), ou fermés en arcs. -->
-            <Ellipse x:Name="OeilG" Width="6" Height="7" Canvas.Left="39" Canvas.Top="47" Fill="{DynamicResource Pinceau.Texte}" />
-            <Ellipse x:Name="OeilD" Width="6" Height="7" Canvas.Left="55" Canvas.Top="47" Fill="{DynamicResource Pinceau.Texte}" />
-            <Path x:Name="ClinD" Style="{StaticResource Trait}" Data="M54,51 Q58,48 62,51" />
-            <Path x:Name="JoieG" Style="{StaticResource Trait}" Data="M38,52 Q42,46 46,52" />
-            <Path x:Name="JoieD" Style="{StaticResource Trait}" Data="M54,52 Q58,46 62,52" />
-            <Path x:Name="SommeilG" Style="{StaticResource Trait}" Data="M38,50 Q42,54 46,50" />
-            <Path x:Name="SommeilD" Style="{StaticResource Trait}" Data="M54,50 Q58,54 62,50" />
-            <Path x:Name="Sourcil" Style="{StaticResource Trait}" Data="M38,42 Q42,39 46,41" />
+                <!-- Yeux : capsules (neutre, encourage), arcs joyeux (content, fête), capsules hautes (réfléchit), traits (repos). -->
+                <Rectangle x:Name="OeilG" Style="{StaticResource Capsule}" Canvas.Left="49" Canvas.Top="58" />
+                <Rectangle x:Name="OeilD" Style="{StaticResource Capsule}" Canvas.Left="79" Canvas.Top="58" />
+                <Path x:Name="JoieYeux" Style="{StaticResource Trait}" Data="M45,68 q6,-11 12,0 M79,68 q6,-11 12,0" />
+                <Path x:Name="SommeilYeux" Style="{StaticResource Trait}" Data="M45,68 h12 M79,68 h12" />
 
-            <!-- Bouches. -->
-            <Path x:Name="Sourire" Style="{StaticResource Trait}" Data="M43,60 Q50,66 57,60" />
-            <Path x:Name="GrandSourire" Style="{StaticResource Trait}" Data="M42,59 Q50,68 58,59" />
-            <Path x:Name="Rire" Style="{StaticResource Trait}" Fill="{DynamicResource Pinceau.Texte}" Data="M42,59 Q50,70 58,59 Z" />
-            <Ellipse x:Name="BoucheO" Width="5" Height="5" Canvas.Left="47.5" Canvas.Top="60" StrokeThickness="2.2" Stroke="{DynamicResource Pinceau.Texte}" />
+                <!-- Bouches. -->
+                <Path x:Name="Sourire" Style="{StaticResource Bouche}" Data="M60,80 q8,7 16,0" />
+                <Path x:Name="PetitSourire" Style="{StaticResource Bouche}" Data="M60,82 q8,6 16,0" />
+                <Path x:Name="BoucheOuverte" Fill="#062A33" Style="{StaticResource Trait}" StrokeThickness="0" Data="M56,78 q12,14 24,0 z" />
+                <Path x:Name="BoucheDroite" Style="{StaticResource Bouche}" Data="M62,82 h12" />
+            </Canvas>
 
-            <!-- Petits signes : « z » du sommeil, « ? » de la curiosité. -->
-            <TextBlock x:Name="Zzz" Canvas.Left="70" Canvas.Top="8" FontSize="15" FontWeight="SemiBold"
-                       Foreground="{DynamicResource Pinceau.TexteSecondaire}" Text="z" />
-            <TextBlock x:Name="Zzz2" Canvas.Left="80" Canvas.Top="0" FontSize="11" FontWeight="SemiBold"
-                       Foreground="{DynamicResource Pinceau.TexteSecondaire}" Text="z" />
-            <TextBlock x:Name="Question" Canvas.Left="74" Canvas.Top="4" FontSize="18" FontWeight="SemiBold"
-                       Foreground="{DynamicResource Pinceau.AccentTexte}" Text="?" />
+            <!-- Petits signes : « ? » (réfléchit), « z » (repos), étoiles et confettis (fête). -->
+            <TextBlock x:Name="Question" Canvas.Left="106" Canvas.Top="-6" FontSize="26" FontWeight="Bold"
+                       FontFamily="{DynamicResource Fusion.Police}" Foreground="{DynamicResource Fusion.AccentTexte}" Text="?" />
+            <TextBlock x:Name="Zzz" Canvas.Left="98" Canvas.Top="10" FontSize="20" FontWeight="Bold"
+                       FontFamily="{DynamicResource Fusion.PoliceMono}" Foreground="{DynamicResource Fusion.Libelle}" Text="z" />
+            <TextBlock x:Name="Zzz2" Canvas.Left="114" Canvas.Top="-3" FontSize="14" FontWeight="Bold"
+                       FontFamily="{DynamicResource Fusion.PoliceMono}" Foreground="{DynamicResource Fusion.Libelle}" Text="z" />
+            <Canvas x:Name="Fete">
+                <Path Fill="{DynamicResource Fusion.Or}" Data="M118,14 l3,7 7,3 -7,3 -3,7 -3,-7 -7,-3 7,-3 z" />
+                <Path Fill="{DynamicResource Fusion.ElectronA}" Data="M12,22 l2,5 5,2 -5,2 -2,5 -2,-5 -5,-2 5,-2 z" />
+                <Ellipse Width="8" Height="8" Canvas.Left="120" Canvas.Top="100" Fill="{DynamicResource Fusion.ElectronB}" />
+                <Ellipse Width="8" Height="8" Canvas.Left="2" Canvas.Top="106" Fill="{DynamicResource Fusion.Or}" />
+            </Canvas>
         </Canvas>
     </Viewbox>
 </UserControl>

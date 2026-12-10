@@ -310,13 +310,18 @@ public partial class TdGroupeViewModel : ObservableObject
         }
         var e = Exercice;
         string? matiere = e.Matiere ?? (_td.Parametres.PackId is { } pack ? Seances.FirstOrDefault(s => s.PackId == pack)?.Matiere : null);
+        // Les matrices écrites dans l'énoncé et les questions (A = …, B = …) sont chargées dans la calculatrice.
+        // Celles d'un tableau de données sont fournies par l'exercice lui-même (e.Matrices).
+        string?[] textes = [e.Enonce, .. e.Questions.Select(q => q.Intitule)];
+        var donnees = (e.Matrices ?? []).Select(m =>
+            (m.Nom, new MatriceRationnelle(m.Valeur.Lignes, m.Valeur.Colonnes, (i, j) => m.Valeur[i, j]))).ToList();
         if (!RegleCalculatrice.EstMatiereMaths(matiere))
             calculatrice.Definir(EtatCalculatrice.Indisponible);
         else if (e.SansCalculatrice is { } raison)
-            calculatrice.Definir(EtatCalculatrice.Desactivee, raison);
+            calculatrice.Definir(EtatCalculatrice.Desactivee, raison, textes, donnees);
         else
         {
-            calculatrice.Definir(EtatCalculatrice.Disponible);
+            calculatrice.Definir(EtatCalculatrice.Disponible, enonce: textes, donnees: donnees);
             calculatrice.CopierVersReponse = CopierDansLaReponse;
         }
     }
@@ -464,6 +469,12 @@ public partial class TdGroupeViewModel : ObservableObject
     [RelayCommand]
     private void Quitter()
     {
+        // Des réponses sont en cours de saisie sur cet exercice : on demande avant de les perdre (et seulement dans ce cas).
+        if (Phase == PhaseTd.Recherche && Questions.Any(q => q.Modifiable && q.ADejaRepondu)
+            && !Views.ServiceDialogue.Confirmer("Quitter le TD ?",
+                "Tu as commencé à répondre à cet exercice : ce que tu as écrit ici ne sera pas gardé. Les exercices déjà terminés comptent quand même.",
+                "Quitter", "Continuer le TD"))
+            return;
         ArreterMinuteur();
         _timerCompte?.Stop();
         // Examen en cours : on corrige ce qui a déjà été validé.
@@ -478,6 +489,14 @@ public partial class TdGroupeViewModel : ObservableObject
     public ObservableCollection<LigneRecapTd> Recap { get; } = [];
     [ObservableProperty] private string _phraseRecap = "";
     [ObservableProperty] private string _texteXp = "";
+
+    /// <summary>« TD terminé, bravo ! » s'il y a au moins une réussite ; sinon simplement « TD terminé » (jamais de faux bravo).</summary>
+    [ObservableProperty] private string _titreFin = "TD terminé";
+
+    /// <summary>« · » entre le titre et le code, seulement quand il y a un code (TD à plusieurs).</summary>
+    public string SeparateurCode => string.IsNullOrEmpty(Code) ? "" : "·";
+
+    partial void OnCodeChanged(string value) => OnPropertyChanged(nameof(SeparateurCode));
 
     private void Terminer()
     {
@@ -494,6 +513,7 @@ public partial class TdGroupeViewModel : ObservableObject
             Recap.Add(new LigneRecapTd($"{i + 1}.", _td!.Exercices[i].Titre, issue, _issues[i]));
         }
         PhraseRecap = RecapTd.Phrase(_issues);
+        TitreFin = _issues.Any(i => i is IssueExercice.PremierCoup or IssueExercice.AvecIndice) ? "TD terminé, bravo !" : "TD terminé";
         int xp = RecapTd.Xp(_issues);
         int niveauAvant = Niveaux.NiveauPour(_profil.XpTotal());
         _profil.AjouterXp(xp); // l'XP habituelle ; le planning FSRS des cartes n'est pas touché

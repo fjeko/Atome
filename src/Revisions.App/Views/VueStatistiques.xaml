@@ -21,12 +21,14 @@
                     <RowDefinition />
                     <RowDefinition />
                 </Grid.RowDefinitions>
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Style="{StaticResource Texte.Icone}" FontSize="{DynamicResource Taille.Meta}" Margin="{StaticResource Marge.Droite.8}"
+                <!-- DockPanel (et non StackPanel horizontal) : le nom de la matière peut se replier sur deux lignes au lieu d'être coupé. -->
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Left" Style="{StaticResource Texte.Icone}" FontSize="{DynamicResource Taille.Meta}" Margin="{StaticResource Marge.Droite.8}"
+                               VerticalAlignment="Top" Padding="0,3,0,0"
                                Text="{Binding (ds:Ton.Icone), RelativeSource={RelativeSource Self}}"
                                Foreground="{Binding (ds:Ton.Trait), RelativeSource={RelativeSource Self}}" />
-                    <TextBlock Text="{Binding Matiere}" Style="{StaticResource Texte.Base}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
-                </StackPanel>
+                    <TextBlock Text="{Binding Matiere}" Style="{StaticResource Texte.Base}" TextWrapping="Wrap" />
+                </DockPanel>
                 <TextBlock Grid.Column="1" Text="{Binding Detail}" Style="{StaticResource Texte.Meta}" Margin="{StaticResource Marge.Gauche.12}" VerticalAlignment="Center" />
                 <ProgressBar Grid.Row="1" Grid.ColumnSpan="2" Style="{StaticResource BarreTon}" Value="{Binding Valeur, Mode=OneWay}"
                              Margin="{StaticResource Marge.Haut.8}" AutomationProperties.Name="{Binding Detail}" />
@@ -54,7 +56,7 @@
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-        <StackPanel MaxWidth="{StaticResource Largeur.Contenu}" Margin="{StaticResource Marge.Ecran}">
+        <StackPanel MaxWidth="{DynamicResource Largeur.Contenu}" Margin="{StaticResource Marge.Ecran}">
             <TextBlock Text="Statistiques" Style="{StaticResource Texte.Titre}" />
             <v:BandeauMascotte Contexte="statistiques" Taille="56" HorizontalAlignment="Left" Margin="{StaticResource Marge.Haut.12}" />
 
@@ -112,13 +114,19 @@
                             <TextBlock Text="Cartes révisées par jour" Style="{StaticResource Texte.SousTitre}" />
                             <TextBlock Text="{Binding ResumeCourbe}" Style="{StaticResource Texte.Secondaire}" Margin="{StaticResource Marge.Haut.4}" />
                         </StackPanel>
-                        <DockPanel DockPanel.Dock="Bottom" Margin="{StaticResource Marge.Haut.8}">
+                        <DockPanel DockPanel.Dock="Bottom" Margin="{StaticResource Marge.Haut.8}"
+                                   Visibility="{Binding CourbeLisible, Converter={StaticResource VisibleSi}}">
                             <TextBlock DockPanel.Dock="Right" Text="aujourd'hui" Style="{StaticResource Texte.Meta}" />
                             <TextBlock Text="il y a 30 jours" Style="{StaticResource Texte.Meta}" />
                         </DockPanel>
+                        <!-- Moins de 3 jours d'activité : une phrase au lieu d'une courbe presque vide. -->
+                        <TextBlock DockPanel.Dock="Top" Margin="{StaticResource Marge.Haut.16}" Style="{StaticResource Texte.Secondaire}" TextWrapping="Wrap"
+                                   Text="La courbe se dessinera après quelques jours de révision. Chaque jour compte, même 5 minutes."
+                                   Visibility="{Binding CourbeLisible, Converter={StaticResource VisibleSi}, ConverterParameter=inverse}" />
                         <ds:Courbe Valeurs="{Binding Courbe}" Etiquettes="{Binding EtiquettesCourbe}" MinHeight="120" Margin="{StaticResource Marge.Haut.16}"
                                    Trait="{DynamicResource Pinceau.AccentTrait}" Grille="{DynamicResource Pinceau.Bordure}"
-                                   AutomationProperties.Name="{Binding ResumeCourbe}" />
+                                   AutomationProperties.Name="{Binding ResumeCourbe}"
+                                   Visibility="{Binding CourbeLisible, Converter={StaticResource VisibleSi}}" />
                     </DockPanel>
                 </Border>
             </Grid>
@@ -193,6 +201,10 @@
                         <TextBlock Text="Bonnes réponses ces 30 derniers jours (repère : 80 % ou plus)."
                                    Style="{StaticResource Texte.Secondaire}" Margin="{StaticResource Marge.Haut.4}" />
                         <ItemsControl ItemsSource="{Binding Reussites}" ItemTemplate="{StaticResource LigneMatiere}" Focusable="False" />
+                        <!-- Seules les cartes revues (pas la première rencontre) comptent : la liste est vide au début. -->
+                        <TextBlock Margin="{StaticResource Marge.Haut.12}" Style="{StaticResource Texte.Secondaire}" TextWrapping="Wrap"
+                                   Text="Ça s'affichera quand des cartes reviendront pour une deuxième fois : la première rencontre ne compte pas."
+                                   Visibility="{Binding AfficherReussites, Converter={StaticResource VisibleSi}, ConverterParameter=inverse}" />
                     </StackPanel>
                 </Border>
                 <Border Grid.Column="2" Style="{StaticResource CarteSurface}">

@@ -1,0 +1,206 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:ds="clr-namespace:Revisions.App.Controles">
+    <!--
+        Fusion · partie commune aux thèmes sombre et clair (docs/design-atome.md) : polices, rayons et styles.
+        Les COULEURS ne sont pas ici : elles viennent de Fusion.Sombre.xaml ou Fusion.Clair.xaml (échangés par
+        Services/ServiceFusion.cs). Tout ce qui est coloré ici est donc écrit en DynamicResource.
+    -->
+
+    <!-- ===== Polices embarquées dans l'exécutable (licence OFL : Ressources/Polices/OFL-*.txt) ===== -->
+    <FontFamily x:Key="Fusion.Police">pack://application:,,,/Ressources/Polices/#Sora</FontFamily>
+    <FontFamily x:Key="Fusion.PoliceMono">pack://application:,,,/Ressources/Polices/#JetBrains Mono</FontFamily>
+
+    <!-- ===== Rayons du système : 10, 12, 16, 20 ===== -->
+    <CornerRadius x:Key="Fusion.Rayon.10">10</CornerRadius>
+    <CornerRadius x:Key="Fusion.Rayon.12">12</CornerRadius>
+    <CornerRadius x:Key="Fusion.Rayon.16">16</CornerRadius>
+    <CornerRadius x:Key="Fusion.Rayon.20">20</CornerRadius>
+
+    <!-- Halo du fond : une tache de lumière douce en haut de la page (dégradé radial : bien moins coûteux qu'un flou). -->
+    <RadialGradientBrush x:Key="Fusion.Halo" Center="0.5,0" GradientOrigin="0.5,0" RadiusX="0.55" RadiusY="0.9">
+        <GradientStop Color="{DynamicResource Fusion.Couleur.Halo}" Offset="0" />
+        <GradientStop Color="{DynamicResource Fusion.Couleur.HaloVide}" Offset="1" />
+    </RadialGradientBrush>
+
+    <!-- Noyau de la mascotte : dégradé radial identique dans les deux thèmes. -->
+    <RadialGradientBrush x:Key="Fusion.Noyau" GradientOrigin="0.35,0.28" Center="0.45,0.4" RadiusX="0.75" RadiusY="0.75">
+        <GradientStop Color="#CFFAFE" Offset="0" />
+        <GradientStop Color="#22D3EE" Offset="0.45" />
+        <GradientStop Color="#0E7490" Offset="1" />
+    </RadialGradientBrush>
+
+    <!-- ===== Textes ===== -->
+    <!-- Libellé : petit texte en JetBrains Mono, couleur d'accent (« BLOC 1 · SUPPORT · QCM »). -->
+    <Style x:Key="Fusion.TxtLibelle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{DynamicResource Fusion.PoliceMono}" />
+        <Setter Property="FontSize" Value="{DynamicResource Taille.Meta}" />
+        <Setter Property="Foreground" Value="{DynamicResource Fusion.AccentTexte}" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <!-- Chiffres (XP, compteur 5 / 12) : mono, gras. -->
+    <Style x:Key="Fusion.Chiffre" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{DynamicResource Fusion.PoliceMono}" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="FontSize" Value="{DynamicResource Taille.Corps}" />
+        <Setter Property="Foreground" Value="{DynamicResource Fusion.Texte}" />
+    </Style>
+    <Style x:Key="Fusion.TxtCourant" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{DynamicResource Fusion.Police}" />
+        <Setter Property="Foreground" Value="{DynamicResource Fusion.Attenue}" />
+        <Setter Property="FontSize" Value="{DynamicResource Taille.Interface}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <!-- ===== Surfaces ===== -->
+    <!-- Carte principale : surface, bordure fine, rayon 16. L'ombre est posée sur une couche séparée (WebView2 ignore les effets de son parent). -->
+    <Style x:Key="Fusion.Carte" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource Fusion.Surface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Fusion.Bordure}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{StaticResource Fusion.Rayon.16}" />
+    </Style>
+    <!-- Puce : « +50 XP », « semaines »… -->
+    <Style x:Key="Fusion.BoitePuce" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource Fusion.Puce}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Fusion.Piste}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{StaticResource Fusion.Rayon.10}" />
+        <Setter Property="Padding" Value="12,6" />
+    </Style>
+    <!-- Bulle de la mascotte : blanche dans les deux thèmes, texte sombre. -->
+    <Style x:Key="Fusion.Bulle" TargetType="Border">
+        <Setter Property="Background" Value="White" />
+        <Setter Property="CornerRadius" Value="14,14,4,14" />
+        <Setter Property="Padding" Value="14,10" />
+        <Setter Property="MaxWidth" Value="230" />
+        <Setter Property="Effect" Value="{StaticResource Ombre.Legere}" />
+    </Style>
+
+    <!-- ===== Boutons (ils reprennent le gabarit commun « Modele.Bouton » : icône et raccourci compris) ===== -->
+    <!-- Principal : accent plein, texte foncé, lueur (1 des 4 lueurs de l'écran). -->
+    <Style x:Key="Fusion.BoutonPrincipal" TargetType="ButtonBase" BasedOn="{StaticResource Bouton.Base}">
+        <Setter Property="Background" Value="{DynamicResource Fusion.Accent}" />
+        <Setter Property="Foreground" Value="{DynamicResource Fusion.SurAccent}" />
+        <Setter Property="FontFamily" Value="{DynamicResource Fusion.Police}" />
+        <Setter Property="FontSize" Value="{DynamicResource Taille.Interface}" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Padding" Value="24,12" />
+        <Setter Property="ds:Forme.Rayon" Value="{StaticResource Fusion.Rayon.12}" />
+        <Setter Property="Effect" Value="{DynamicResource Fusion.Lueur.Bouton}" />
+    </Style>
+    <Style x:Key="Fusion.BoutonHeros" TargetType="ButtonBase" BasedOn="{StaticResource Fusion.BoutonPrincipal}">
+        <Setter Property="FontSize" Value="{DynamicResource Taille.Corps}" />
+        <Setter Property="Padding" Value="36,15" />
+    </Style>
+    <Style x:Key="Fusion.BoutonSecondaire" TargetType="ButtonBase" BasedOn="{StaticResource Bouton.Base}">
+        <Setter Property="Background" Value="{DynamicResource Fusion.Surface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Fusion.Bordure}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{DynamicResource Fusion.Texte}" />
+        <Setter Property="FontFamily" Value="{DynamicResource Fusion.Police}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Padding" Value="20,11" />
+        <Setter Property="ds:Forme.Rayon" Value="{StaticResource Fusion.Rayon.12}" />
+    </Style>
+    <Style x:Key="Fusion.BoutonFantome" TargetType="ButtonBase" BasedOn="{StaticResource Bouton.Base}">
+        <Setter Property="Foreground" Value="{DynamicResource Fusion.Attenue}" />
+        <Setter Property="FontFamily" Value="{DynamicResource Fusion.Police}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Padding" Value="10,6" />
+        <Setter Property="ds:Forme.Rayon" Value="{StaticResource Fusion.Rayon.10}" />
+    </Style>
+    <Style x:Key="Fusion.BoutonIcone" TargetType="ButtonBase" BasedOn="{StaticResource Bouton.Base}">
+        <Setter Property="Foreground" Value="{DynamicResource Fusion.Attenue}" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Width" Value="36" />
+        <Setter Property="Height" Value="36" />
+        <Setter Property="ds:Forme.Rayon" Value="{StaticResource Fusion.Rayon.10}" />
+    </Style>
+
+    <!-- Boutons de note : le titre est coloré, le délai dessous est atténué. Corail doux, ambre, accent, vert : jamais de rouge alarme.
+         Le sens est aussi écrit (Raté, Difficile, Bien, Facile), la couleur ne porte jamais seule l'information. -->
+    <Style x:Key="Fusion.BoutonNote" TargetType="ButtonBase" BasedOn="{StaticResource Bouton.Base}">
+        <Setter Property="BorderThickness" Value="1.5" />
+        <Setter Property="FontFamily" Value="{DynamicResource Fusion.Police}" />
+        <Setter Property="FontSize" Value="{DynamicResource Taille.SousTitre}" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Padding" Value="8,14" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="ds:Forme.Rayon" Value="{StaticResource Fusion.Rayon.16}" />
+    </Style>
+    <Style x:Key="Fusion.NoteRate" TargetType="ButtonBase" BasedOn="{StaticResource Fusion.BoutonNote}">
+        <Setter Property="Background" Value="{DynamicResource Fusion.CorailFond}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Fusion.CorailBord}" />
+        <Setter Property="Foreground" Value="{DynamicResource Fusion.Corail}" />
+    </Style>
+    <Style x:Key="Fusion.NoteDifficile" TargetType="ButtonBase" BasedOn="{StaticResource Fusion.BoutonNote}">
+        <Setter Property="Background" Value="{DynamicResource Fusion.AmbreFond}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Fusion.AmbreBord}" />
+        <Setter Property="Foreground" Value="{DynamicResource Fusion.Ambre}" />
+    </Style>
+    <Style x:Key="Fusion.NoteBien" TargetType="ButtonBase" BasedOn="{StaticResource Fusion.BoutonNote}">
+        <Setter Property="Background" Value="{DynamicResource Fusion.AccentFond}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Fusion.AccentBord}" />
+        <Setter Property="Foreground" Value="{DynamicResource Fusion.AccentTexte}" />
+    </Style>
+    <Style x:Key="Fusion.NoteFacile" TargetType="ButtonBase" BasedOn="{StaticResource Fusion.BoutonNote}">
+        <Setter Property="Background" Value="{DynamicResource Fusion.OkFond}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Fusion.OkBord}" />
+        <Setter Property="Foreground" Value="{DynamicResource Fusion.OkTexte}" />
+    </Style>
+    <!-- Délai sous le titre du bouton de note (« dans 4 jours »). -->
+    <Style x:Key="Fusion.NoteDelai" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="{DynamicResource Taille.Meta}" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="Foreground" Value="{DynamicResource Fusion.Attenue}" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="0,3,0,0" />
+    </Style>
+
+    <!-- ===== Barre de progression : rail, remplissage en dégradé accent, lueur (1 des 4 lueurs). =====
+         Pour qu'elle se remplisse en 0,6 s, on lui donne sa valeur par ds:Remplissage.Valeur (et non Value). -->
+    <Style x:Key="Fusion.Barre" TargetType="ProgressBar">
+        <Setter Property="Height" Value="10" />
+        <Setter Property="Maximum" Value="1" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ProgressBar">
+                    <Grid>
+                        <Border x:Name="PART_Track" CornerRadius="99" Background="{DynamicResource Fusion.Piste}" />
+                        <Border x:Name="PART_Indicator" CornerRadius="99" Background="{DynamicResource Fusion.Degrade}"
+                                HorizontalAlignment="Left" Effect="{DynamicResource Fusion.Lueur.Barre}" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ===== Zone de saisie de la réponse (texte ou code), dans le style du mock-up « Ta réponse » ===== -->
+    <Style x:Key="Fusion.Saisie" TargetType="TextBox">
+        <Setter Property="Background" Value="{DynamicResource Fusion.Creux}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Fusion.Bordure}" />
+        <Setter Property="Foreground" Value="{DynamicResource Fusion.Texte}" />
+        <Setter Property="CaretBrush" Value="{DynamicResource Fusion.Accent}" />
+        <Setter Property="SelectionBrush" Value="{DynamicResource Fusion.Accent}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="FontFamily" Value="{DynamicResource Fusion.Police}" />
+        <Setter Property="Padding" Value="14,10" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TextBox">
+                    <Border x:Name="Cadre" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{StaticResource Fusion.Rayon.12}">
+                        <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                            <Setter TargetName="Cadre" Property="BorderBrush" Value="{DynamicResource Fusion.Accent}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+</ResourceDictionary>

@@ -37,11 +37,11 @@ public sealed record Palette(
 /// <summary>Liste des thèmes et calcul de la palette finale.</summary>
 public static class Themes
 {
-    /// <summary>Thème du premier lancement : sombre (choix de Florian, cahier de design). Un thème déjà choisi est toujours gardé.</summary>
-    public const string CleParDefaut = "sombre";
+    /// <summary>Thème du premier lancement : « Comme Windows » (design Fusion : sombre si Windows est sombre, clair sinon). Un thème déjà choisi est toujours gardé.</summary>
+    public const string CleParDefaut = "systeme";
 
     /// <summary>
-    /// « Comme Windows », puis six thèmes sombres (Sombre + cinq colorés) et six clairs (Clair + cinq colorés) :
+    /// « Comme Windows », Clair, Sombre, puis trois thèmes colorés (Crépuscule, Braise : sombres ; Menthe : clair) :
     /// l'écran Réglages les range en blocs « Sombres » et « Clairs » de même taille, d'après <see cref="ThemeApp.Sombre"/>.
     /// </summary>
     public static readonly IReadOnlyList<ThemeApp> Tous =
@@ -49,16 +49,10 @@ public static class Themes
         new("systeme", "Comme Windows", null),
         new("clair", "Clair", false),
         new("sombre", "Sombre", true),
-        new("ocean", "Océan", true, Couleur.Parse("#4CC2FF"), Couleur.Parse("#0E1A2B"), Couleur.Parse("#132338")),
-        new("foret", "Forêt", true, Couleur.Parse("#6CCB5F"), Couleur.Parse("#111D16"), Couleur.Parse("#17271D")),
         new("crepuscule", "Crépuscule", true, Couleur.Parse("#B69CFF"), Couleur.Parse("#19142B"), Couleur.Parse("#211B38")),
         new("braise", "Braise", true, Couleur.Parse("#FF7A59"), Couleur.Parse("#1F1311"), Couleur.Parse("#2B1B17")),
-        new("framboise", "Framboise", true, Couleur.Parse("#FF6FB1"), Couleur.Parse("#210F1B"), Couleur.Parse("#2E1827")),
-        new("sable", "Sable", false, Couleur.Parse("#9A5B13"), Couleur.Parse("#F3EBDD"), Couleur.Parse("#FBF6EC")),
         new("menthe", "Menthe", false, Couleur.Parse("#0F7B5F"), Couleur.Parse("#E8F3EE"), Couleur.Parse("#F6FBF8")),
-        new("lavande", "Lavande", false, Couleur.Parse("#6B4FBB"), Couleur.Parse("#EDE9F7"), Couleur.Parse("#F8F6FD")),
-        new("ciel", "Ciel", false, Couleur.Parse("#1B5FAA"), Couleur.Parse("#DCE8F5"), Couleur.Parse("#F2F7FC")),
-        new("rose", "Rose", false, Couleur.Parse("#B02F68"), Couleur.Parse("#F5DFE8"), Couleur.Parse("#FCF3F7")),
+        new("rose", "Rose", false, Couleur.Parse("#C2256D"), Couleur.Parse("#FCEEF5"), Couleur.Parse("#FFF8FB")),
     ];
 
     /// <summary>Couleurs d'accent proposées en un clic (un champ libre « #RRGGBB » existe aussi).</summary>
@@ -78,6 +72,11 @@ public static class Themes
 
     // Couleurs de base des thèmes neutres (les mêmes que dans Web/app.css).
     private static readonly Couleur FeuilleClaire = Couleur.Blanc, FeuilleSombre = Couleur.Parse("#26262B");
+    // Couleurs du design Fusion (docs/design-atome.md), pour les thèmes neutres.
+    private static readonly Couleur FusionFondSombre = Couleur.Parse("#0A0D18"), FusionFeuilleSombre = Couleur.Parse("#111630"),
+        FusionTexteSombre = Couleur.Parse("#E8EBF7"), FusionAccentSombre = Couleur.Parse("#22D3EE");
+    private static readonly Couleur FusionFondClair = Couleur.Parse("#F3F5FA"), FusionTexteClair = Couleur.Parse("#0F1430"),
+        FusionAccentClair = Couleur.Parse("#4F46E5");
     private static readonly Couleur TexteClair = Couleur.Parse("#1B1B1B"), TexteSombre = Couleur.Parse("#F2F2F2");
 
     /// <summary>Thème correspondant à une clé ; une clé inconnue donne le thème par défaut.</summary>
@@ -92,18 +91,22 @@ public static class Themes
     public static Palette Resoudre(ThemeApp theme, Couleur? accentPerso, bool systemeSombre, Couleur accentSysteme)
     {
         bool sombre = theme.Sombre ?? systemeSombre;
-        Couleur feuille = theme.Feuille ?? (sombre ? FeuilleSombre : FeuilleClaire);
-        Couleur texte = sombre ? TexteSombre : TexteClair;
-        Couleur accent = accentPerso ?? theme.Accent ?? accentSysteme;
+        // Les trois thèmes sans couleurs propres (Comme Windows, Clair, Sombre) prennent le design Fusion :
+        // cyan sur fond nuit, ou indigo sur fond clair. Les thèmes colorés gardent leurs couleurs.
+        bool fusion = theme.Accent is null && theme.Fond is null && theme.Feuille is null;
+        Couleur feuille = theme.Feuille ?? (fusion ? (sombre ? FusionFeuilleSombre : Couleur.Blanc) : (sombre ? FeuilleSombre : FeuilleClaire));
+        Couleur texte = fusion ? (sombre ? FusionTexteSombre : FusionTexteClair) : (sombre ? TexteSombre : TexteClair);
+        Couleur? fondTheme = theme.Fond ?? (fusion ? (sombre ? FusionFondSombre : FusionFondClair) : null);
+        Couleur accent = accentPerso ?? theme.Accent ?? (fusion ? (sombre ? FusionAccentSombre : FusionAccentClair) : accentSysteme);
 
         return new Palette(
             Sombre: sombre,
-            AccentImpose: accentPerso is not null || theme.Accent is not null,
+            AccentImpose: accentPerso is not null || theme.Accent is not null || fusion,
             Accent: accent,
             TexteSurAccent: accent.TexteLisible,
             // Sur la feuille, l'accent sert de texte (liens) : on garantit le contraste « texte normal ».
             AccentTexte: accent.AjusterPourContraste(feuille, 4.5),
-            Fond: theme.Fond,
+            Fond: fondTheme,
             Feuille: feuille,
             Texte: texte,
             // Les nuances sont des mélanges entre le texte et la feuille : elles restent

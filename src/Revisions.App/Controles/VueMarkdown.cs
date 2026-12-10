@@ -37,6 +37,44 @@ public sealed class VueMarkdown : ContentControl
     public static readonly DependencyProperty CommandeToucheProperty = DependencyProperty.Register(
         nameof(CommandeTouche), typeof(ICommand), typeof(VueMarkdown));
 
+    /// <summary>Habillage « Fusion » du contenu (carte de révision) : couleurs et polices du design Fusion, au lieu de celles du thème classique.</summary>
+    public static readonly DependencyProperty FusionProperty = DependencyProperty.Register(
+        nameof(Fusion), typeof(bool), typeof(VueMarkdown), new PropertyMetadata(false));
+
+    /// <summary>
+    /// Vrai : la zone prend la hauteur de son contenu (dans la limite de la place disponible, au-delà on fait défiler)
+    /// au lieu de remplir toute la place. Utilisé par la carte de révision, pour ne pas laisser de grand vide sous une question courte.
+    /// </summary>
+    public static readonly DependencyProperty AjusterHauteurProperty = DependencyProperty.Register(
+        nameof(AjusterHauteur), typeof(bool), typeof(VueMarkdown),
+        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsMeasure));
+
+    public bool AjusterHauteur
+    {
+        get => (bool)GetValue(AjusterHauteurProperty);
+        set => SetValue(AjusterHauteurProperty, value);
+    }
+
+    /// <summary>Hauteur du contenu rendu (pixels WPF), signalée par la page ; 0 tant qu'elle n'est pas connue.</summary>
+    private double _hauteurContenu;
+
+    /// <summary>Hauteur minimale de la zone ajustée, pour qu'elle ne saute pas à chaque carte.</summary>
+    private const double HauteurMinimale = 160;
+
+    protected override Size MeasureOverride(Size disponible)
+    {
+        var taille = base.MeasureOverride(disponible);
+        if (!AjusterHauteur || _hauteurContenu <= 0) return taille;
+        double voulue = Math.Max(HauteurMinimale, _hauteurContenu);
+        return new Size(taille.Width, double.IsInfinity(disponible.Height) ? voulue : Math.Min(voulue, disponible.Height));
+    }
+
+    public bool Fusion
+    {
+        get => (bool)GetValue(FusionProperty);
+        set => SetValue(FusionProperty, value);
+    }
+
     public string? Message
     {
         get => (string?)GetValue(MessageProperty);
@@ -86,7 +124,10 @@ public sealed class VueMarkdown : ContentControl
         {
             // Couleur de fond avant le premier affichage : évite un éclair blanc en thème sombre.
             var feuille = Etat.Palette.Feuille;
-            _web.DefaultBackgroundColor = System.Drawing.Color.FromArgb(feuille.R, feuille.G, feuille.B);
+            var surface = ServiceFusion.Couleur("Surface");
+            _web.DefaultBackgroundColor = Fusion
+                ? System.Drawing.Color.FromArgb(surface.R, surface.G, surface.B)
+                : System.Drawing.Color.FromArgb(feuille.R, feuille.G, feuille.B);
             await _web.EnsureCoreWebView2Async(await ServiceWeb.Environnement);
             var web = _web.CoreWebView2!;
             ServiceWeb.Securiser(web);
@@ -144,8 +185,34 @@ public sealed class VueMarkdown : ContentControl
             // Taille du texte choisie dans les Réglages (90 à 150 %).
             ["--taille"] = $"{16 * Etat.Reglages.TailleTexte / 100.0:0.#}px".Replace(',', '.'),
             ["--animations"] = Mouvement.Reduit ? "0" : "1",
+            ["--fusion"] = Fusion ? "1" : "0",
         };
+        if (Fusion) AjouterVariablesFusion(variables);
         web.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "theme", variables }));
+    }
+
+    /// <summary>
+    /// Habillage Fusion : remplace les couleurs du thème classique par les jetons Fusion (sombre ou clair),
+    /// ce qui donne leur look au QCM, à la réponse et à la comparaison de code (voir « html.fusion » dans Web/app.css).
+    /// </summary>
+    private static void AjouterVariablesFusion(Dictionary<string, string> v)
+    {
+        v["--fond"] = ServiceFusion.Css("Surface");
+        v["--texte"] = ServiceFusion.Css("Texte");
+        v["--discret"] = ServiceFusion.Css("Attenue");
+        v["--bord"] = ServiceFusion.Css("Bordure");
+        v["--fond-doux"] = ServiceFusion.Css("Creux");
+        v["--piste"] = ServiceFusion.Css("Piste");
+        v["--accent"] = ServiceFusion.Sombre ? "#67E8F9" : ServiceFusion.Css("Accent");
+        v["--accent-trait"] = ServiceFusion.Css("Accent");
+        v["--accent-pale"] = ServiceFusion.Css("Accent") + "1F"; // 12 % d'opacité
+        v["--bon"] = ServiceFusion.Sombre ? "#5EEAD4" : "#0F766E";
+        v["--bon-trait"] = ServiceFusion.Css("Ok");
+        v["--bon-fond"] = ServiceFusion.Css("Ok") + "1F";
+        // Pas de rouge alarme : une mauvaise réponse est en corail doux.
+        v["--mauvais"] = ServiceFusion.Css("Corail");
+        v["--mauvais-trait"] = ServiceFusion.Css("Corail");
+        v["--mauvais-fond"] = ServiceFusion.Css("Corail") + "1A"; // 10 %
     }
 
     /// <summary>Envoie le message courant à la page (dès qu'elle est prête).</summary>
@@ -172,6 +239,11 @@ public sealed class VueMarkdown : ContentControl
                 AppliquerTheme();
                 Envoyer();
                 break;
+            case "hauteur":
+                // Pixels CSS = pixels WPF (le zoom de WebView2 suit la mise à l'échelle de Windows).
+                _hauteurContenu = racine.GetProperty("hauteur").GetDouble();
+                if (AjusterHauteur) InvalidateMeasure();
+                break;
             case "choix":
                 int index = racine.GetProperty("index").GetInt32();
                 if (CommandeChoix?.CanExecute(index) == true) CommandeChoix.Execute(index);
@@ -179,6 +251,10 @@ public sealed class VueMarkdown : ContentControl
             case "touche":
                 string touche = racine.GetProperty("touche").GetString() ?? "";
                 if (CommandeTouche?.CanExecute(touche) == true) CommandeTouche.Execute(touche);
+                break;
+            case "calculatrice":
+                // Ctrl + K tapé dans la carte : la page web garde le clavier, elle nous le relaie.
+                (Window.GetWindow(this) as MainWindow)?.RaccourciCalculatrice();
                 break;
             case "ecouter":
                 // Bouton 🔊 d'une phrase anglaise : lue par la voix naturelle (ou celle de Windows en attendant).

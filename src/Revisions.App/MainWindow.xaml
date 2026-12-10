@@ -13,158 +13,110 @@
         En session et en lecture, la barre disparaît (mode concentration) ; F11 passe en plein écran.
         Le fond est celui du thème Fluent : l'effet Mica de Windows 11, ou la couleur unie du thème.
     -->
+    <Window.Resources>
+        <!-- Une couleur par rubrique du dock (maquette « Fusion funky ») : tuile en dégradé, icône blanche. -->
+        <LinearGradientBrush x:Key="Dock.Accueil" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#FBBF24" /><GradientStop Color="#FB923C" Offset="1" /></LinearGradientBrush>
+        <LinearGradientBrush x:Key="Dock.Bibliotheque" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#38BDF8" /><GradientStop Color="#6366F1" Offset="1" /></LinearGradientBrush>
+        <LinearGradientBrush x:Key="Dock.Td" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#A78BFA" /><GradientStop Color="#7C3AED" Offset="1" /></LinearGradientBrush>
+        <LinearGradientBrush x:Key="Dock.Acquis" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#34D399" /><GradientStop Color="#059669" Offset="1" /></LinearGradientBrush>
+        <LinearGradientBrush x:Key="Dock.Planning" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#2DD4BF" /><GradientStop Color="#0891B2" Offset="1" /></LinearGradientBrush>
+        <LinearGradientBrush x:Key="Dock.Statistiques" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#FB923C" /><GradientStop Color="#EF4444" Offset="1" /></LinearGradientBrush>
+        <LinearGradientBrush x:Key="Dock.Reglages" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#22D3EE" /><GradientStop Color="#0EA5E9" Offset="1" /></LinearGradientBrush>
+        <LinearGradientBrush x:Key="Dock.Aide" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#94A3B8" /><GradientStop Color="#475569" Offset="1" /></LinearGradientBrush>
+        <Style x:Key="IconeDock" TargetType="TextBlock" BasedOn="{StaticResource Texte.Icone}">
+            <Setter Property="FontSize" Value="22" />
+            <Setter Property="Width" Value="48" />
+            <Setter Property="Height" Value="48" />
+            <Setter Property="Padding" Value="0,13,0,0" />
+            <Setter Property="TextAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+        <Style x:Key="NomDock" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,4,0,0" />
+            <Setter Property="FontSize" Value="{DynamicResource Taille.Meta}" />
+        </Style>
+    </Window.Resources>
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="0" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- ===== Barre latérale ===== -->
-        <DockPanel x:Name="Barre" Grid.RowSpan="2" Margin="12,12,0,12" Visibility="{Binding NavigationVisible, Converter={StaticResource VisibleSi}}">
-            <DockPanel.Style>
-                <Style TargetType="DockPanel">
-                    <Setter Property="Width" Value="224" />
-                    <Style.Triggers>
-                        <DataTrigger Binding="{Binding NavigationCompacte}" Value="True">
-                            <Setter Property="Width" Value="60" />
-                        </DataTrigger>
-                    </Style.Triggers>
-                </Style>
-            </DockPanel.Style>
+        <!-- ===== Dock du bas : une tuile colorée par rubrique, avec son nom ; disparaît en session et en lecture ===== -->
+        <Border x:Name="Barre" Panel.ZIndex="10" Grid.Row="2" Grid.ColumnSpan="2" HorizontalAlignment="Center" Margin="0,0,0,12" Padding="14,0,14,6"
+                CornerRadius="30" Background="{DynamicResource Pinceau.Surface}" BorderBrush="{DynamicResource Pinceau.Bordure}" BorderThickness="1"
+                Visibility="{Binding NavigationVisible, Converter={StaticResource VisibleSi}}">
+            <StackPanel Orientation="Horizontal">
+                <ListBox SelectedValue="{Binding Rubrique, Mode=TwoWay}" SelectedValuePath="Tag" Style="{StaticResource ListeNue}"
+                         ItemContainerStyle="{StaticResource ElementDock}" AutomationProperties.Name="Menu principal">
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                    <ListBoxItem Tag="accueil" Background="{StaticResource Dock.Accueil}" ToolTip="Accueil" AutomationProperties.Name="Accueil">
+                        <StackPanel><TextBlock Text="{x:Static ds:Icones.Accueil}" Style="{StaticResource IconeDock}" /><TextBlock Text="Accueil" Style="{StaticResource NomDock}" /></StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem Tag="bibliotheque" Background="{StaticResource Dock.Bibliotheque}" ToolTip="Bibliothèque" AutomationProperties.Name="Bibliothèque">
+                        <StackPanel><TextBlock Text="{x:Static ds:Icones.Bibliotheque}" Style="{StaticResource IconeDock}" /><TextBlock Text="Biblio" Style="{StaticResource NomDock}" /></StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem Tag="td" Background="{StaticResource Dock.Td}" ToolTip="TD : de vrais exercices corrigés pas à pas, seul ou à plusieurs" AutomationProperties.Name="TD">
+                        <StackPanel><TextBlock Text="{x:Static ds:Icones.Groupe}" Style="{StaticResource IconeDock}" /><TextBlock Text="TD" Style="{StaticResource NomDock}" /></StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem Tag="acquis" Background="{StaticResource Dock.Acquis}" ToolTip="Mes acquis" AutomationProperties.Name="Mes acquis">
+                        <StackPanel><TextBlock Text="{x:Static ds:Icones.Acquis}" Style="{StaticResource IconeDock}" /><TextBlock Text="Acquis" Style="{StaticResource NomDock}" /></StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem Tag="planning" Background="{StaticResource Dock.Planning}" ToolTip="Planning" AutomationProperties.Name="Planning">
+                        <StackPanel><TextBlock Text="{x:Static ds:Icones.Planning}" Style="{StaticResource IconeDock}" /><TextBlock Text="Planning" Style="{StaticResource NomDock}" /></StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem Tag="statistiques" Background="{StaticResource Dock.Statistiques}" ToolTip="Statistiques" AutomationProperties.Name="Statistiques">
+                        <StackPanel><TextBlock Text="{x:Static ds:Icones.Statistiques}" Style="{StaticResource IconeDock}" /><TextBlock Text="Stats" Style="{StaticResource NomDock}" /></StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem Tag="reglages" Background="{StaticResource Dock.Reglages}" ToolTip="Réglages" AutomationProperties.Name="Réglages">
+                        <StackPanel><TextBlock Text="{x:Static ds:Icones.Reglages}" Style="{StaticResource IconeDock}" /><TextBlock Text="Réglages" Style="{StaticResource NomDock}" /></StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem Tag="aide" Background="{StaticResource Dock.Aide}" ToolTip="Aide" AutomationProperties.Name="Aide">
+                        <StackPanel><TextBlock Text="{x:Static ds:Icones.Aide}" Style="{StaticResource IconeDock}" /><TextBlock Text="Aide" Style="{StaticResource NomDock}" /></StackPanel>
+                    </ListBoxItem>
+                    <!-- Version de développement seulement : la Galerie des composants. -->
+                    <ListBoxItem Tag="galerie" Background="{StaticResource Dock.Aide}" ToolTip="Galerie des composants (développement)" AutomationProperties.Name="Galerie"
+                                 Visibility="{Binding GalerieVisible, Converter={StaticResource VisibleSi}}">
+                        <StackPanel><TextBlock Text="{x:Static ds:Icones.Galerie}" Style="{StaticResource IconeDock}" /><TextBlock Text="Galerie" Style="{StaticResource NomDock}" /></StackPanel>
+                    </ListBoxItem>
+                </ListBox>
 
-            <!-- Bouton ☰ (replier / déplier), logo et nom. -->
-            <StackPanel DockPanel.Dock="Top" Margin="{StaticResource Marge.Bas.16}">
-                <Button Style="{StaticResource BoutonIcone}" ds:Forme.Icone="{x:Static ds:Icones.Menu}" HorizontalAlignment="Left"
-                        Margin="6,0,0,0" Command="{Binding BasculerNavigationCommand}"
-                        ToolTip="Replier ou déplier le menu" AutomationProperties.Name="Replier ou déplier le menu" />
-                <StackPanel Orientation="Horizontal" Margin="10,16,0,0">
-                    <v:LogoArbre Width="32" Height="32" />
-                    <StackPanel Margin="{StaticResource Marge.Gauche.12}" VerticalAlignment="Center"
-                                Visibility="{Binding NavigationCompacte, Converter={StaticResource VisibleSi}, ConverterParameter=inverse}">
-                        <TextBlock Text="Atome" Style="{StaticResource Texte.SousTitre}" />
-                        <TextBlock Text="Tes révisions, at home." Style="{StaticResource Texte.Meta}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" MaxWidth="150" />
+                <!-- Accès discret au Discord, au bout du dock (pas une rubrique : il ouvre le navigateur). -->
+                <Button Style="{StaticResource BoutonDock}" VerticalAlignment="Top" Command="{Binding OuvrirDiscordCommand}"
+                        ToolTip="Un bug, une coquille, une idée ? Rejoins le Discord"
+                        AutomationProperties.Name="Rejoindre le Discord d'Atome">
+                    <StackPanel>
+                        <Border Width="48" Height="48" CornerRadius="16" Background="{StaticResource Pinceau.Discord}">
+                            <Viewbox Width="24" Height="24"><Path Data="{StaticResource Logo.Discord}" Fill="White" /></Viewbox>
+                        </Border>
+                        <TextBlock Text="Discord" Style="{StaticResource NomDock}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                     </StackPanel>
-                </StackPanel>
+                </Button>
             </StackPanel>
+        </Border>
 
-            <!-- Accès discret au Discord, tout en bas du menu (pas une rubrique : il ouvre le navigateur). -->
-            <Button DockPanel.Dock="Bottom" Style="{StaticResource BoutonListe}" HorizontalAlignment="Left" Margin="8,8,0,0"
-                    Padding="8,8,12,8" Command="{Binding OuvrirDiscordCommand}"
-                    ToolTip="Un bug, une coquille, une idée ? Rejoins le Discord"
-                    AutomationProperties.Name="Rejoindre le Discord d'Atome">
-                <StackPanel Orientation="Horizontal">
-                    <!-- Logo officiel en blurple ; le libellé disparaît quand le menu est replié (l'infobulle reste). -->
-                    <Viewbox Width="20" Height="20">
-<Path Data="{StaticResource Logo.Discord}">
-                            <!-- Couleur d'accent du thème au repos (contraste garanti, comme les liens) ; blurple Discord au survol. -->
-                            <Path.Style>
-                                <Style TargetType="Path">
-                                    <Setter Property="Fill" Value="{DynamicResource Pinceau.AccentTexte}" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
-                                            <Setter Property="Fill" Value="{StaticResource Pinceau.Discord}" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Path.Style>
-                        </Path>
-                    </Viewbox>
-                    <TextBlock Text="Discord" Margin="{StaticResource Marge.Gauche.12}" VerticalAlignment="Center"
-                               Foreground="{DynamicResource Pinceau.TexteSecondaire}"
-                               Visibility="{Binding NavigationCompacte, Converter={StaticResource VisibleSi}, ConverterParameter=inverse}" />
-                </StackPanel>
-            </Button>
 
-            <!-- Rubriques : une icône et un libellé (le libellé disparaît quand la barre est repliée, l'infobulle reste). -->
-            <ListBox SelectedValue="{Binding Rubrique, Mode=TwoWay}" SelectedValuePath="Tag" Style="{StaticResource ListeNue}"
-                     ItemContainerStyle="{StaticResource ElementNavigation}" AutomationProperties.Name="Menu principal">
-                <ListBox.Resources>
-                    <Style x:Key="Libelle" TargetType="TextBlock">
-                        <Setter Property="VerticalAlignment" Value="Center" />
-                        <Setter Property="Margin" Value="{StaticResource Marge.Gauche.12}" />
-                        <Setter Property="Visibility" Value="{Binding DataContext.NavigationCompacte, RelativeSource={RelativeSource AncestorType=ListBox}, Converter={StaticResource VisibleSi}, ConverterParameter=inverse}" />
-                    </Style>
-                    <Style x:Key="IconeNav" TargetType="TextBlock" BasedOn="{StaticResource Texte.Icone}">
-                        <Setter Property="FontSize" Value="{DynamicResource Taille.IconeGrande}" />
-                        <Setter Property="Width" Value="24" />
-                        <Setter Property="TextAlignment" Value="Center" />
-                    </Style>
-                </ListBox.Resources>
-                <ListBoxItem Tag="accueil" ToolTip="Accueil" AutomationProperties.Name="Accueil">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="{x:Static ds:Icones.Accueil}" Style="{StaticResource IconeNav}" />
-                        <TextBlock Text="Accueil" Style="{StaticResource Libelle}" />
-                    </StackPanel>
-                </ListBoxItem>
-                <ListBoxItem Tag="bibliotheque" ToolTip="Bibliothèque" AutomationProperties.Name="Bibliothèque">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="{x:Static ds:Icones.Bibliotheque}" Style="{StaticResource IconeNav}" />
-                        <TextBlock Text="Bibliothèque" Style="{StaticResource Libelle}" />
-                    </StackPanel>
-                </ListBoxItem>
-                <ListBoxItem Tag="td" ToolTip="TD : de vrais exercices corrigés pas à pas, seul ou à plusieurs" AutomationProperties.Name="TD">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="{x:Static ds:Icones.Groupe}" Style="{StaticResource IconeNav}" />
-                        <TextBlock Text="TD" Style="{StaticResource Libelle}" />
-                    </StackPanel>
-                </ListBoxItem>
-                <ListBoxItem Tag="acquis" ToolTip="Mes acquis" AutomationProperties.Name="Mes acquis">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="{x:Static ds:Icones.Acquis}" Style="{StaticResource IconeNav}" />
-                        <TextBlock Text="Mes acquis" Style="{StaticResource Libelle}" />
-                    </StackPanel>
-                </ListBoxItem>
-                <ListBoxItem Tag="planning" ToolTip="Planning" AutomationProperties.Name="Planning">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="{x:Static ds:Icones.Planning}" Style="{StaticResource IconeNav}" />
-                        <TextBlock Text="Planning" Style="{StaticResource Libelle}" />
-                    </StackPanel>
-                </ListBoxItem>
-                <ListBoxItem Tag="statistiques" ToolTip="Statistiques" AutomationProperties.Name="Statistiques">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="{x:Static ds:Icones.Statistiques}" Style="{StaticResource IconeNav}" />
-                        <TextBlock Text="Statistiques" Style="{StaticResource Libelle}" />
-                    </StackPanel>
-                </ListBoxItem>
-                <ListBoxItem Tag="reglages" ToolTip="Réglages" AutomationProperties.Name="Réglages">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="{x:Static ds:Icones.Reglages}" Style="{StaticResource IconeNav}" />
-                        <TextBlock Text="Réglages" Style="{StaticResource Libelle}" />
-                    </StackPanel>
-                </ListBoxItem>
-                <ListBoxItem Tag="aide" ToolTip="Aide" AutomationProperties.Name="Aide">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="{x:Static ds:Icones.Aide}" Style="{StaticResource IconeNav}" />
-                        <TextBlock Text="Aide" Style="{StaticResource Libelle}" />
-                    </StackPanel>
-                </ListBoxItem>
-                <!-- Version de développement seulement : la Galerie des composants. -->
-                <ListBoxItem Tag="galerie" ToolTip="Galerie des composants (développement)" AutomationProperties.Name="Galerie"
-                             Visibility="{Binding GalerieVisible, Converter={StaticResource VisibleSi}}">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="{x:Static ds:Icones.Galerie}" Style="{StaticResource IconeNav}" />
-                        <TextBlock Text="Galerie" Style="{StaticResource Libelle}" />
-                    </StackPanel>
-                </ListBoxItem>
-            </ListBox>
-        </DockPanel>
+        <!-- Halo Fusion : une tache de lumière douce en haut de chaque écran (dégradé radial, pas de flou) ; invisible avec les thèmes colorés. -->
+        <Border Grid.Column="1" Grid.RowSpan="3" Height="360" VerticalAlignment="Bottom" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5"
+                Background="{DynamicResource Fusion.Halo}" Opacity="0.55"><Border.RenderTransform><ScaleTransform ScaleY="-1" /></Border.RenderTransform></Border>
+        <Border Grid.Column="1" Grid.RowSpan="3" Height="560" VerticalAlignment="Top" IsHitTestVisible="False"
+                Background="{DynamicResource Fusion.Halo}" Opacity="{DynamicResource Halo.Opacite}" />
 
         <!-- ===== Écran courant (vue choisie d'après le type du ViewModel, voir App.xaml) ===== -->
-        <!-- Chaque nouvel écran apparaît en fondu avec un léger glissement (Services/Mouvement.cs). -->
-        <ContentControl x:Name="Ecran" Grid.Column="1" Content="{Binding VueCourante, NotifyOnTargetUpdated=True}"
+        <!-- Chaque nouvel écran apparaît en fondu avec un léger glissement (Services/Mouvement.cs). -->        <ContentControl x:Name="Ecran" Grid.Column="1" Content="{Binding VueCourante, NotifyOnTargetUpdated=True}"
                         Binding.TargetUpdated="EcranChange" Focusable="False" />
 
-        <!-- ===== Calculatrice : petite fenêtre flottante, en bas à droite de l'exercice (maths seulement) ===== -->
-        <v:VueCalculatrice x:Name="PanneauCalculatrice" Grid.Column="1" Grid.RowSpan="2" HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                           Margin="0,16,24,24" DataContext="{Binding Calculatrice}"
-                           Visibility="{Binding PanneauAffiche, Converter={StaticResource VisibleSi}}" />
-
         <!-- ===== Bandeaux, posés en bas du contenu ===== -->
-        <StackPanel Grid.Column="1" Grid.Row="1" MaxWidth="{StaticResource Largeur.Contenu}" Margin="32,0,32,12">
+        <StackPanel Grid.Column="1" Grid.Row="1" MaxWidth="{DynamicResource Largeur.Contenu}" Margin="32,0,32,12">
             <!-- Nouvelle version disponible : jamais pendant une session (voir MiseAJourVisible). -->
             <ds:Bandeau DataContext="{Binding MiseAJour}" Icone="{x:Static ds:Icones.Telecharger}"
                         Titre="{Binding Titre}" Texte="{Binding SousTitre}" Margin="{StaticResource Marge.Haut.12}"
@@ -185,17 +137,22 @@
                     </StackPanel>
                 </ds:Bandeau.Actions>
                 <StackPanel>
-                    <!-- Résumé des notes de version (texte simple, quelques lignes). -->
-                    <ItemsControl ItemsSource="{Binding Notes}" Margin="{StaticResource Marge.Haut.4}" Focusable="False">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <TextBlock Text="{Binding}" Style="{StaticResource Texte.Meta}" />
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                    <!-- Résumé des notes de version, replié par défaut : le bandeau reste sur une ligne et ne cache pas l'accueil. -->
                     <TextBlock Margin="{StaticResource Marge.Haut.4}" FontSize="{DynamicResource Taille.Meta}">
-                        <Hyperlink Command="{Binding OuvrirPageReleaseCommand}" Style="{StaticResource Texte.Lien}">Voir toutes les nouveautés</Hyperlink>
+                        <Hyperlink Command="{Binding BasculerNotesCommand}" Style="{StaticResource Texte.Lien}"><Run Text="{Binding TexteNotes, Mode=OneWay}" /></Hyperlink>
                     </TextBlock>
+                    <StackPanel Visibility="{Binding NotesOuvertes, Converter={StaticResource VisibleSi}}">
+                        <ItemsControl ItemsSource="{Binding Notes}" Margin="{StaticResource Marge.Haut.4}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}" Style="{StaticResource Texte.Meta}" TextWrapping="Wrap" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Margin="{StaticResource Marge.Haut.4}" FontSize="{DynamicResource Taille.Meta}">
+                            <Hyperlink Command="{Binding OuvrirPageReleaseCommand}" Style="{StaticResource Texte.Lien}">Voir toutes les nouveautés</Hyperlink>
+                        </TextBlock>
+                    </StackPanel>
                     <ProgressBar Style="{StaticResource BarreProgression}" Value="{Binding Progression, Mode=OneWay}" Margin="{StaticResource Marge.Haut.8}"
                                  Visibility="{Binding EnTelechargement, Converter={StaticResource VisibleSi}}" />
                     <TextBlock Text="{Binding Message}" Style="{StaticResource Texte.Secondaire}" Margin="{StaticResource Marge.Haut.8}"
@@ -203,9 +160,9 @@
                 </StackPanel>
             </ds:Bandeau>
 
-            <!-- Information (résultat d'un import, bilan d'une mise à jour). -->
+            <!-- Information (résultat d'un import, bilan d'une mise à jour). Un seul bandeau à la fois : il attend que celui de mise à jour soit fermé. -->
             <ds:Bandeau Texte="{Binding Bandeau}" Icone="{x:Static ds:Icones.Info}" Margin="{StaticResource Marge.Haut.12}"
-                        Visibility="{Binding Bandeau, Converter={StaticResource VisibleSi}}">
+                        Visibility="{Binding BandeauVisible, Converter={StaticResource VisibleSi}}">
                 <ds:Bandeau.Actions>
                     <Button Content="OK" Command="{Binding FermerBandeauCommand}" Style="{StaticResource BoutonSecondaire}" />
                 </ds:Bandeau.Actions>
@@ -213,7 +170,7 @@
         </StackPanel>
 
         <!-- ===== Toasts (notifications brèves) ===== -->
-        <ItemsControl Grid.ColumnSpan="2" Grid.RowSpan="2" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="{StaticResource Marge.Bas.24}"
+        <ItemsControl Grid.ColumnSpan="2" Grid.RowSpan="3" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="{StaticResource Marge.Bas.24}"
                       ItemsSource="{x:Static s:ServiceToast.Visibles}" ItemTemplate="{StaticResource Modele.Toast}"
                       IsHitTestVisible="False" Focusable="False" />
     </Grid>

@@ -10,7 +10,7 @@
         badge « Libre » et états vides (aucun cours, ou collections toutes masquées).
     -->
     <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-        <StackPanel MaxWidth="{StaticResource Largeur.Contenu}" Margin="{StaticResource Marge.Ecran}">
+        <StackPanel MaxWidth="{DynamicResource Largeur.Contenu}" Margin="{StaticResource Marge.Ecran}">
 
             <!-- En-tête : titre, recherche, actualiser, importer. -->
             <DockPanel>
@@ -32,7 +32,10 @@
 
             <!-- Filtres rapides par collection : les mêmes réglages que « Mes collections » dans les Réglages. -->
             <StackPanel Margin="{StaticResource Marge.Haut.16}" Visibility="{Binding AfficherFiltres, Converter={StaticResource VisibleSi}}">
-                <ItemsControl ItemsSource="{Binding MesCollections}" Focusable="False">
+                <!-- Une puce cochée = collection affichée ; décochée = masquée (la progression est gardée). -->
+                <TextBlock Text="Afficher (clique pour masquer ou réafficher une collection) :" Style="{StaticResource Texte.Meta}"
+                           Margin="{StaticResource Marge.Bas.8}" TextWrapping="Wrap" />
+                <ItemsControl ItemsSource="{Binding MesCollections}" Focusable="False" AutomationProperties.Name="Collections affichées">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
@@ -161,7 +164,7 @@
                                     <Button Content="Lire" Style="{StaticResource BoutonSecondaire}" ds:Forme.Icone="{x:Static ds:Icones.Lire}"
                                             Margin="{StaticResource Marge.Droite.8}"
                                             Command="{Binding DataContext.LireCommand, ElementName=Racine}" CommandParameter="{Binding}" />
-                                    <Button Content="Lire puis contrôler" Style="{StaticResource BoutonSecondaire}" ds:Forme.Icone="{x:Static ds:Icones.Lire}"
+                                    <Button Content="Lire puis contrôler" Style="{StaticResource BoutonSecondaire}" ds:Forme.Icone="{x:Static ds:Icones.Coche}"
                                             Margin="{StaticResource Marge.Droite.8}" IsEnabled="{Binding ADesCartes}"
                                             ToolTip="Le cours section par section avec des questions flash, puis un petit contrôle (on peut quitter et reprendre)"
                                             Command="{Binding DataContext.LireEtControlerCommand, ElementName=Racine}" CommandParameter="{Binding}" />

@@ -5,7 +5,7 @@
              xmlns:ds="clr-namespace:Revisions.App.Controles"
              x:Name="Racine">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel MaxWidth="{StaticResource Largeur.Contenu}" Margin="{StaticResource Marge.Ecran}">
+        <StackPanel MaxWidth="{DynamicResource Largeur.Contenu}" Margin="{StaticResource Marge.Ecran}">
             <TextBlock Text="Mes signalements" Style="{StaticResource Texte.Titre}" />
             <TextBlock Style="{StaticResource Texte.Secondaire}" Margin="{StaticResource Marge.Haut.4}"
                        Text="Merci de repérer les erreurs : chaque signalement permet de corriger le cours pour tout le monde. Exporte-les dans un fichier et envoie-le." />

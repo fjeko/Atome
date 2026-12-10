@@ -35,44 +35,5 @@
       ]
     }
   ],
-  "cartes": [
-    {
-      "id": "libre-ang-m-s01-c003",
-      "section": "libre-ang-m-s01-s02",
-      "type": "qcm",
-      "question": "Qu'est-ce qui distingue surtout le niveau B2 du niveau B1 ?",
-      "choix": [
-        "La capacité à argumenter et nuancer avec une certaine aisance",
-        "L'absence totale d'erreurs",
-        "La connaissance de toute la grammaire",
-        "Un accent parfait"
-      ],
-      "bonneReponse": 0,
-      "explication": "B2 n'exige pas la perfection mais une expression claire, argumentée et nuancée.",
-      "difficulte": 2
-    },
-    {
-      "id": "libre-ang-m-s01-c004",
-      "section": "libre-ang-m-s01-s02",
-      "type": "question",
-      "recto": "Cite trois des cinq critères de l'expression écrite.",
-      "verso": "Trois parmi : pertinence (respect des consignes), structure (paragraphes, connecteurs), correction grammaticale, richesse du lexique, registre adapté.",
-      "difficulte": 1
-    },
-    {
-      "id": "libre-ang-m-s01-c005",
-      "section": "libre-ang-m-s01-s01",
-      "type": "qcm",
-      "question": "À l'écrit, dans quelle langue rédiges-tu le compte rendu du document anglais ?",
-      "choix": [
-        "En français",
-        "En anglais",
-        "Au choix",
-        "En anglais, avec un résumé en français"
-      ],
-      "bonneReponse": 0,
-      "explication": "La compréhension de l'écrit se vérifie par un compte rendu **en français** ; l'expression écrite, elle, se fait en anglais (un courriel, par exemple).",
-      "difficulte": 1
-    }
-  ]
+  "cartes": []
 }

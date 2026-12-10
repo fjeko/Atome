@@ -262,7 +262,7 @@ public class DesignTests
     public void Au_premier_lancement_le_theme_est_sombre_et_les_sons_coupes() => AvecBase((profil, _) =>
     {
         var r = profil.ChargerReglages();
-        Assert.Equal("sombre", r.Theme);
+        Assert.Equal("systeme", r.Theme);
         Assert.False(r.Sons);
         Assert.False(r.ReduireAnimations);
         Assert.Equal(100, r.TailleTexte);
@@ -273,7 +273,7 @@ public class DesignTests
     [InlineData("crepuscule")]
     [InlineData("clair")]
     [InlineData("systeme")]
-    [InlineData("sable")]
+    [InlineData("menthe")]
     public void Un_theme_deja_choisi_est_garde(string cle) => AvecBase((profil, _) =>
     {
         profil.EcrireValeur("theme", cle);

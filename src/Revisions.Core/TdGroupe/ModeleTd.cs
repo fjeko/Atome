@@ -35,8 +35,10 @@ public sealed record Td(ParametresTd Parametres, string Code, string Titre, IRea
 /// <param name="TypeExamen">Même déroulé qu'un exercice des sujets officiels du BTS SIO (affiché « Type examen »).</param>
 /// <param name="Matiere">Matière de l.exercice (pour la calculatrice : mathématiques seulement), ou null si inconnue.</param>
 /// <param name="SansCalculatrice">Si l.exercice consiste à faire le calcul à la main : la raison affichée quand la calculatrice est grisée ; sinon null.</param>
+/// <param name="Matrices">Matrices de l'énoncé qui ne sont pas écrites en LaTeX (tableau de données, valeurs dans une phrase) :
+/// chargées telles quelles dans la calculatrice. Celles écrites « $A = \begin{pmatrix}…$ » sont retrouvées toutes seules.</param>
 public sealed record ExerciceTd(string Titre, string Enonce, IReadOnlyList<QuestionTd> Questions, string Indice, string? SectionId, bool TypeExamen = false,
-    string? Matiere = null, string? SansCalculatrice = null);
+    string? Matiere = null, string? SansCalculatrice = null, IReadOnlyList<(string Nom, Matrice Valeur)>? Matrices = null);
 
 /// <summary>Une sous-question.</summary>
 /// <param name="Lettre">« a », « b », « c »…</param>

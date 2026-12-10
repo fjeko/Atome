@@ -205,7 +205,7 @@ public sealed class GenerateurGraphes : GenerateurASujets
             $"Voici la matrice d'adjacence $M$ d'un graphe orienté $G$ (sommets dans l'ordre {string.Join(", ", noms)}) :\n\n$$M = {m.Latex()}$$",
             [
                 new("a", "Calcule la matrice booléenne $M^{[2]}$.", "M[2]", new ReponseMatrice(m2, noms, noms), etapesM2),
-                new("b", Invariant($"Déduis-en la matrice $\\hat{{M}}$ de la fermeture transitive de $G$ (calcule aussi $M^{{[3]}}$… jusqu'à $M^{{[{n}]}}$)."), "M̂",
+                new("b", Invariant($"Déduis-en la matrice $\\hat{{M}}$ de la fermeture transitive de $G$ (calcule aussi $M^{{[3]}}$… jusqu'à $M^{{[{n}]}}$)."), "fermeture transitive",
                     new ReponseMatrice(chapeau, noms, noms), etapesChapeau),
                 new("c", "Combien d'arcs faut-il ajouter à $G$ pour obtenir sa fermeture transitive ?", "arcs ajoutés", new ReponseNombre(ajoutes),
                 [

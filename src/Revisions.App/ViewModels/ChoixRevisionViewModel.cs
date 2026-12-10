@@ -1,4 +1,4 @@
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Revisions.App.Services;
 using Revisions.Core.Bibliotheque;
@@ -10,6 +10,9 @@ namespace Revisions.App.ViewModels;
 /// <summary>Un niveau de la bibliothèque (matière, compétence, partie…) dans l'arbre « Une matière ou une partie ».</summary>
 public sealed partial class NoeudChoix : ObservableObject
 {
+    /// <summary>Nom lu par les lecteurs d'écran (sinon ils liraient le nom de la classe).</summary>
+    public override string ToString() => Titre;
+
     private readonly Action<NoeudChoix> _choisi;
 
     public NoeudBibliotheque Noeud { get; }

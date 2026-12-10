@@ -13,9 +13,12 @@
                 <ResourceDictionary Source="Themes/Jetons.xaml" />
                 <ResourceDictionary Source="Themes/Styles.xaml" />
                 <ResourceDictionary Source="Themes/Composants.xaml" />
+                <!-- Design « Fusion » (partie commune). Les couleurs sombres ou claires sont ajoutées à part par ServiceFusion. -->
+                <ResourceDictionary Source="Themes/Fusion.xaml" />
             </ResourceDictionary.MergedDictionaries>
 
             <local:VisibleSiConvertisseur x:Key="VisibleSi" />
+            <local:FractionEnEtoilesConvertisseur x:Key="FractionEnEtoiles" />
             <local:VisibleSiEgalConvertisseur x:Key="VisibleSiEgal" />
 
             <!-- Quel écran (vue) afficher pour chaque ViewModel. -->

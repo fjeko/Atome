@@ -45,9 +45,6 @@
 
     <Border Width="{StaticResource Largeur.Calculatrice}" Style="{StaticResource CarteFlottante}" Padding="0"
             AutomationProperties.Name="Calculatrice">
-        <Border.RenderTransform>
-            <TranslateTransform x:Name="Deplacement" />
-        </Border.RenderTransform>
         <DockPanel>
 
             <!-- ===== Titre (on tire ici pour déplacer la fenêtre) + fermer ===== -->
@@ -136,6 +133,11 @@
                                  ToolTip="Entrée pour calculer. Ex. : 1/3+1/6   2(3+4)   sqrt(16)   A*B   A^-1   det(A)   A^T   I3   Ans" />
                         <TextBlock Style="{StaticResource Texte.Meta}" Margin="{StaticResource Marge.Haut.4}" TextWrapping="Wrap"
                                    Text="Entrée pour calculer. Ex. : 1/3+1/6, A*B, det(A), Ans" />
+                        <!-- Matrices de l'exercice déjà chargées : plus besoin de les retaper. -->
+                        <TextBlock Text="{Binding InfoEnonce}" TextWrapping="Wrap" Margin="{StaticResource Marge.Haut.4}"
+                                   Foreground="{DynamicResource Pinceau.AccentTexte}" FontSize="{DynamicResource Taille.Meta}"
+                                   Visibility="{Binding InfoEnonce, Converter={StaticResource VisibleSi}}"
+                                   AutomationProperties.LiveSetting="Polite" />
 
                         <!-- Erreur expliquée en français (ambre, jamais rouge : le ton reste doux). -->
                         <Border Margin="{StaticResource Marge.Haut.8}" Padding="12,8" CornerRadius="{StaticResource Rayon.Controle}"

@@ -9,12 +9,13 @@
         l'objectif du jour est un anneau ; les matières du jour sont des tuiles colorées.
         En dessous, discrètement : à lire, échéances, semaine et niveau. Les statistiques détaillées sont ailleurs.
     -->
+    <Grid>
     <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-        <StackPanel MaxWidth="{StaticResource Largeur.Contenu}" Margin="{StaticResource Marge.Ecran}">
+        <StackPanel MaxWidth="{DynamicResource Largeur.Contenu}" Margin="{StaticResource Marge.Ecran}">
 
             <!-- La mascotte et sa bulle. -->
-            <v:BandeauMascotte Taille="96" Message="{Binding MessageMascotte}" Humeur="{Binding HumeurMascotte}"
-                               HorizontalAlignment="Left" Margin="{StaticResource Marge.Bas.16}" />
+            <v:BandeauMascotte Taille="120" Message="{Binding MessageMascotte}" Humeur="{Binding HumeurMascotte}"
+                               HorizontalAlignment="Center" Margin="{StaticResource Marge.Bas.16}" />
 
             <!-- Mode reprise après une pause : on l'explique, sans pression. -->
             <ds:Bandeau ds:Ton.Nom="Succes" Icone="{x:Static ds:Icones.Coeur}" Titre="On reprend en douceur"
@@ -23,15 +24,23 @@
                         Visibility="{Binding ModeReprise, Converter={StaticResource VisibleSi}}" />
 
             <!-- ===== Aujourd'hui : la seule décision de l'écran ===== -->
-            <Border Style="{StaticResource CarteSurface}" Padding="{StaticResource Remplissage.CarteLarge}">
+            <Border Style="{StaticResource CarteSurface}" Padding="36,32" CornerRadius="20" BorderBrush="{DynamicResource Fusion.AccentBord}">
+                <Border.Background>
+                    <!-- Fond de la carte : la surface, avec un reflet d'accent en haut à droite. -->
+                    <RadialGradientBrush Center="0.92,0.05" GradientOrigin="0.92,0.05" RadiusX="0.75" RadiusY="1.1">
+                        <GradientStop Color="{DynamicResource Fusion.Couleur.Halo}" Offset="0" />
+                        <GradientStop Color="{DynamicResource Fusion.Couleur.Surface}" Offset="1" />
+                    </RadialGradientBrush>
+                </Border.Background>
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Aujourd'hui" Style="{StaticResource Texte.Meta}" />
-                        <TextBlock Text="{Binding Titre}" Style="{StaticResource Texte.Salut}" Margin="{StaticResource Marge.Haut.4}" />
+                        <TextBlock Text="AUJOURD'HUI" Style="{StaticResource Fusion.TxtLibelle}" FontWeight="Bold" />
+                        <TextBlock Text="{Binding Titre}" Style="{StaticResource Texte.Salut}" FontSize="36" FontWeight="Bold" Foreground="{DynamicResource Fusion.Degrade}"
+                                   Margin="{StaticResource Marge.Haut.8}" />
                         <TextBlock Text="{Binding Detail}" Style="{StaticResource Texte.Corps}" Foreground="{DynamicResource Pinceau.TexteSecondaire}"
                                    Margin="{StaticResource Marge.Haut.8}" />
 
@@ -40,6 +49,16 @@
                                     Style="{StaticResource BoutonHeros}" ds:Forme.Icone="{x:Static ds:Icones.Jouer}" Margin="{StaticResource Marge.Tuile}"
                                     ToolTip="Recommandée : tes cartes à revoir, puis des nouvelles cartes des cours lus"
                                     Visibility="{Binding PeutCommencer, Converter={StaticResource VisibleSi}}" />
+                            <!-- Après une pause : 5 minutes, seulement des cartes déjà vues. -->
+                            <Button Content="Reprise douce · 5 min" Command="{Binding SessionCourteCommand}"
+                                    Style="{StaticResource BoutonSecondaire}" ds:Forme.Icone="{x:Static ds:Icones.Coeur}" Margin="{StaticResource Marge.Tuile}"
+                                    VerticalAlignment="Center" ToolTip="{Binding DetailSessionCourte}"
+                                    Visibility="{Binding ProposerRepriseDouce, Converter={StaticResource VisibleSi}}" />
+                            <!-- Les jours sans grande envie : une petite session, sans pression. -->
+                            <Button Content="5 minutes" Command="{Binding SessionCourteCommand}"
+                                    Style="{StaticResource BoutonSecondaire}" ds:Forme.Icone="{x:Static ds:Icones.Horloge}" Margin="{StaticResource Marge.Tuile}"
+                                    VerticalAlignment="Center" ToolTip="{Binding DetailSessionCourte}"
+                                    Visibility="{Binding ProposerCinqMinutes, Converter={StaticResource VisibleSi}}" />
                             <Button Content="Aller à la bibliothèque" Command="{Binding AllerBibliothequeCommand}"
                                     Style="{StaticResource BoutonHeros}" ds:Forme.Icone="{x:Static ds:Icones.Bibliotheque}" Margin="{StaticResource Marge.Tuile}"
                                     Visibility="{Binding ProposerLecture, Converter={StaticResource VisibleSi}}" />
@@ -59,24 +78,24 @@
                     <!-- Objectif du jour : un anneau qui se remplit (et une coche quand il est atteint). -->
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="{StaticResource Marge.Gauche.24}"
                                 ToolTip="{Binding Objectif}">
-                        <ds:Anneau Width="132" Height="132" Epaisseur="10" Valeur="{Binding ObjectifProgression}"
-                                   Trait="{DynamicResource Pinceau.AccentTrait}" Piste="{DynamicResource Pinceau.Voile}"
+                        <ds:Anneau Width="150" Height="150" Epaisseur="12" Valeur="{Binding ObjectifProgression}" Effect="{DynamicResource Fusion.Lueur.Barre}"
+                                   Trait="{DynamicResource Fusion.Degrade}" Piste="{DynamicResource Fusion.Piste}"
                                    AutomationProperties.Name="{Binding Objectif}">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource Texte.Icone}" Text="{x:Static ds:Icones.Coche}" HorizontalAlignment="Center"
                                            FontSize="{DynamicResource Taille.Titre}" Foreground="{DynamicResource Ton.Succes.Trait}"
                                            Visibility="{Binding ObjectifAtteint, Converter={StaticResource VisibleSi}}" />
-                                <TextBlock Text="{Binding ObjectifCourt}" Style="{StaticResource Texte.SousTitre}" HorizontalAlignment="Center" />
+                                <TextBlock Text="{Binding ObjectifCourt}" Style="{StaticResource Fusion.Chiffre}" FontSize="24" HorizontalAlignment="Center" />
                             </StackPanel>
                         </ds:Anneau>
-                        <TextBlock Text="Objectif du jour" Style="{StaticResource Texte.Meta}" HorizontalAlignment="Center" Margin="{StaticResource Marge.Haut.8}" />
+                        <TextBlock Text="OBJECTIF DU JOUR" Style="{StaticResource Fusion.TxtLibelle}" HorizontalAlignment="Center" Margin="{StaticResource Marge.Haut.8}" />
                     </StackPanel>
                 </Grid>
             </Border>
 
             <!-- ===== Au menu aujourd'hui : une tuile colorée par matière ===== -->
             <StackPanel Margin="{StaticResource Marge.Haut.24}" Visibility="{Binding AfficherMatieresDuJour, Converter={StaticResource VisibleSi}}">
-                <TextBlock Text="Au menu aujourd'hui" Style="{StaticResource Texte.SousTitre}" />
+                <TextBlock Text="AU MENU AUJOURD'HUI" Style="{StaticResource Fusion.TxtLibelle}" FontWeight="Bold" />
                 <ItemsControl ItemsSource="{Binding MatieresDuJour}" Margin="{StaticResource Marge.Haut.12}" Focusable="False">
                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
@@ -161,9 +180,12 @@
                     </StackPanel>
                 </Border>
 
-                <Border Grid.Column="2" Visibility="{Binding AfficherEcheances, Converter={StaticResource VisibleSi}}">
+                <!-- Grid.Column dans le style (et non sur l'élément) : une valeur posée sur l'élément l'emporterait
+                     sur le déclencheur, et les échéances resteraient à droite avec un trou à gauche. -->
+                <Border Visibility="{Binding AfficherEcheances, Converter={StaticResource VisibleSi}}">
                     <Border.Style>
                         <Style TargetType="Border" BasedOn="{StaticResource CarteSurface}">
+                            <Setter Property="Grid.Column" Value="2" />
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding AfficherAuProgramme}" Value="False">
                                     <Setter Property="Grid.Column" Value="0" />
@@ -211,14 +233,30 @@
                     </StackPanel>
                 </Border>
 
-                <Border Grid.Column="2" Style="{StaticResource CarteSurface}">
-                    <StackPanel>
-                        <TextBlock Text="Progression" Style="{StaticResource Texte.SousTitre}" />
-                        <v:CompteurXp Niveau="{Binding Niveau}" Progression="{Binding ProgressionNiveau}" Texte="{Binding Xp}"
-                                      Margin="{StaticResource Marge.Haut.16}" />
+                <!-- Niveau : carte pleine ambre (texte foncé), comme les cartes colorées de la maquette. -->
+                <Border Grid.Column="2" CornerRadius="20" Padding="24,20">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#FBBF24" /><GradientStop Color="#F59E0B" Offset="1" /></LinearGradientBrush>
+                    </Border.Background>
+                    <StackPanel TextElement.Foreground="#3A2100">
+                        <TextBlock Text="PROGRESSION" Style="{StaticResource Fusion.TxtLibelle}" FontWeight="Bold" Foreground="#3A2100" />
+                        <TextBlock FontSize="34" FontWeight="ExtraBold" Margin="0,6,0,0" Foreground="#3A2100">
+                            <Run Text="Niveau " /><Run Text="{Binding Niveau, Mode=OneWay}" />
+                        </TextBlock>
+                        <Border Height="12" CornerRadius="6" Background="#33000000" Margin="0,14,0,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="{Binding ProgressionNiveau, Converter={StaticResource FractionEnEtoiles}}" />
+                                    <ColumnDefinition Width="{Binding ProgressionNiveau, Converter={StaticResource FractionEnEtoiles}, ConverterParameter=reste}" />
+                                </Grid.ColumnDefinitions>
+                                <Border CornerRadius="6" Background="#3A2100" />
+                            </Grid>
+                        </Border>
+                        <TextBlock Text="{Binding Xp}" Margin="0,10,0,0" Foreground="#3A2100" TextWrapping="Wrap" />
                     </StackPanel>
                 </Border>
             </Grid>
         </StackPanel>
     </ScrollViewer>
+    </Grid>
 </UserControl>

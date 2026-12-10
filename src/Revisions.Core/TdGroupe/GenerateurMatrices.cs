@@ -578,7 +578,7 @@ public sealed class GenerateurMatrices : IGenerateurASujets
                 ]),
             ],
             "Chaque ligne de $M$ est une caractéristique (coût, temps, prix), chaque colonne une offre. $MQ$ additionne, ligne par ligne, « valeur × quantité » : on obtient les totaux de la semaine.",
-            SectionProduit, TypeExamen: true);
+            SectionProduit, TypeExamen: true, Matrices: [("M", m), ("Q", q)]);
     }
 
     // ==== Outils ============================================================================

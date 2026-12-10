@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Win32;
@@ -13,6 +13,9 @@ namespace Revisions.App.ViewModels;
 /// <summary>Un thème dans la grille de choix, avec les couleurs de son aperçu.</summary>
 public sealed partial class ChoixTheme(ThemeApp theme, string fond, string feuille, string accent, string texte) : ObservableObject
 {
+    /// <summary>Nom lu par les lecteurs d'écran (sinon ils liraient le nom de la classe).</summary>
+    public override string ToString() => Nom;
+
     public string Cle => theme.Cle;
     public string Nom => theme.Nom;
     /// <summary>Vrai : thème sombre ; faux : clair ; null : suit Windows (sert à ranger les tuiles en blocs).</summary>
@@ -29,6 +32,9 @@ public sealed partial class ChoixTheme(ThemeApp theme, string fond, string feuil
 /// <summary>Une pastille de couleur d'accent. <see cref="Hex"/> vaut null pour « celle du thème ».</summary>
 public sealed partial class ChoixAccent(string nom, string? hex) : ObservableObject
 {
+    /// <summary>Nom lu par les lecteurs d'écran (sinon ils liraient le nom de la classe).</summary>
+    public override string ToString() => Nom;
+
     public string Nom => nom;
     public string? Hex => hex;
     public bool EstAutomatique => hex is null;
@@ -82,7 +88,12 @@ public partial class ReglagesViewModel : ObservableObject
     [ObservableProperty] private bool _reduireAnimations;
     [ObservableProperty] private bool _sons;
     /// <summary>Option du BTS : -1 = pas choisie, 0 = SLAM, 1 = SISR, 2 = Les deux.</summary>
-    [ObservableProperty] private int _optionIndex = -1;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(OptionNonChoisie))]
+    private int _optionIndex = -1;
+
+    /// <summary>Aucune tuile n'est sélectionnée : une phrase dit ce que ça implique.</summary>
+    public bool OptionNonChoisie => OptionIndex < 0;
     public IReadOnlyList<string> ChoixOption { get; } = [OptionBts.Slam, OptionBts.Sisr, OptionBts.LesDeux];
 
     /// <summary>Changer d'option masque ou réaffiche tout de suite le Bloc 2 concerné (rien n'est supprimé).</summary>

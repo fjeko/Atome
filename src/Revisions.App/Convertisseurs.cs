@@ -35,3 +35,18 @@ public sealed class VisibleSiConvertisseur : IValueConverter
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
         throw new NotSupportedException();
 }
+
+/// <summary>Transforme une fraction (0 à 1) en largeur « étoile » de grille : sert aux barres de progression dessinées à la main.</summary>
+public sealed class FractionEnEtoilesConvertisseur : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        double f = value is double d ? Math.Clamp(d, 0, 1) : 0;
+        if (parameter as string == "reste") f = 1 - f;
+        // Une étoile à 0 est valide ; la partie restante garde « * » : le total reste à 1.
+        return new GridLength(f, GridUnitType.Star);
+    }
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}

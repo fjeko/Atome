@@ -47,6 +47,7 @@ public partial class SessionViewModel : ObservableObject
     private readonly List<CarteRatee> _ratees = [];
     private readonly int _niveauAvant;
     private int _reussies;
+    private int _serieReussies; // bonnes notes de suite, pour la bulle de la mascotte
     private int _xpGagnee;
     private bool _objectifAtteintIci;
 
@@ -60,6 +61,35 @@ public partial class SessionViewModel : ObservableObject
 
     [ObservableProperty] private string _compteur = "";
     [ObservableProperty] private double _avancement;
+
+    // ---- Design Fusion : puce d'XP, compteur, libellé de la carte, mascotte et sa bulle ----
+    /// <summary>XP gagnés pendant cette session : la puce « +50 XP » compte jusqu'à cette valeur (1,2 s).</summary>
+    [ObservableProperty] private int _xpSession;
+    /// <summary>« 5 » et « 12 » de « 5 / 12 », séparés pour pouvoir les écrire en deux couleurs.</summary>
+    [ObservableProperty] private int _compteurFait;
+    [ObservableProperty] private int _compteurTotal;
+    /// <summary>Libellé en capitales au-dessus de la question : « BLOC 1 · SUPPORT · QCM ».</summary>
+    [ObservableProperty] private string _libelle = "";
+    [ObservableProperty] private Revisions.Core.Mascotte.Humeur _humeurMascotte = Revisions.Core.Mascotte.Humeur.Neutre;
+    [ObservableProperty] private string _messageMascotte = "On y va doucement ?";
+    /// <summary>Nombre de colonnes de la rangée de notes : 4, ou 3 quand « Raté » n'est pas proposé (QCM juste).</summary>
+    public int ColonnesNotes => RateVisible ? 4 : 3;
+
+    /// <summary>La mascotte réagit à la note : jamais de reproche, un mot doux après un « Raté ».</summary>
+    private void MettreAJourMascotte(Note note)
+    {
+        if (note == Note.Rate)
+        {
+            _serieReussies = 0;
+            HumeurMascotte = Revisions.Core.Mascotte.Humeur.Encourageante;
+            MessageMascotte = "Pas grave, on y revient.";
+            return;
+        }
+        _serieReussies++;
+        HumeurMascotte = Revisions.Core.Mascotte.Humeur.Contente;
+        MessageMascotte = _serieReussies >= 3 ? $"Bien joué, déjà {_serieReussies} de suite !" : "Bien joué !";
+    }
+
     /// <summary>Fil « Matière › Partie › Séance » au-dessus de la carte (un clic ouvre la section du cours).</summary>
     [ObservableProperty] private string _fil = "";
     /// <summary>Pourquoi cette carte est là (« À revoir · vue il y a 6 jours »…), ou null.</summary>
@@ -85,7 +115,7 @@ public partial class SessionViewModel : ObservableObject
     /// <summary>Les boutons de note (après la réponse).</summary>
     [ObservableProperty] private bool _notesVisibles;
     /// <summary>« Raté » est masqué après un bon choix de QCM.</summary>
-    [ObservableProperty] private bool _rateVisible;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ColonnesNotes))] private bool _rateVisible;
     /// <summary>Après un mauvais choix de QCM : un seul bouton « Continuer ».</summary>
     [ObservableProperty] private bool _continuerVisible;
     [ObservableProperty] private string _consigne = "";
@@ -144,7 +174,11 @@ public partial class SessionViewModel : ObservableObject
 
     /// <summary>Calculatrice permise sur les cartes de la matière Mathématiques, invisible ailleurs.</summary>
     internal void MettreAJourCalculatrice() =>
-        _main.Calculatrice.Definir(Revisions.Core.Calculatrice.RegleCalculatrice.EstMatiereMaths(Matiere) ? EtatCalculatrice.Disponible : EtatCalculatrice.Indisponible);
+        _main.Calculatrice.Definir(Revisions.Core.Calculatrice.RegleCalculatrice.EstMatiereMaths(Matiere) ? EtatCalculatrice.Disponible : EtatCalculatrice.Indisponible,
+            enonce: TextesEnonce(Courante.Carte.Contenu));
+
+    /// <summary>Les textes visibles avant la réponse (où sont posées les matrices A, B… de la carte).</summary>
+    internal static string?[] TextesEnonce(Revisions.Core.Modeles.ContenuCarte c) => [c.Enonce, c.Question, c.Recto];
 
     // ---- Affichage -------------------------------------------------------------------------
 
@@ -163,7 +197,10 @@ public partial class SessionViewModel : ObservableObject
         Random.Shared.Shuffle(_ordreChoix);
         _chrono.Restart();
 
+        XpSession = _xpGagnee;
         Compteur = $"{_session.Faites + 1} / {_session.Total}";
+        CompteurFait = _session.Faites + 1;
+        CompteurTotal = _session.Total;
         Avancement = (double)_session.Faites / _session.Total;
         Fil = Courante.Fil;
         Motif = _session.CouranteEstUnRetour ? "On la revoit · pour bien l'ancrer" : Courante.Motif?.Texte;
@@ -181,6 +218,8 @@ public partial class SessionViewModel : ObservableObject
         var carte = Courante.Carte;
         var c = carte.Contenu;
         bool qcm = carte.Type == TypeCarte.Qcm;
+        string genre = qcm ? "QCM" : carte.Type == TypeCarte.Exercice ? (SaisieCode ? "EXERCICE DE CODE" : "EXERCICE") : "QUESTION";
+        Libelle = $"{Matiere} · {genre}".ToUpperInvariant();
         var elements = RenduCarte.Elements(carte, _ordreChoix, _choixFait, _reponseVisible, _etapesRevelees, ReponseSaisie, Matrice?.Latex, code: SaisieCode);
         MessageRendu = JsonSerializer.Serialize(new { elements, defiler = defilerEnBas ? "bas" : "haut", animation = "carte", ecoute = Revisions.Core.Voix.ChoixVoix.LanguePourPack(Courante.PackId, Courante.Matiere) });
 
@@ -449,6 +488,9 @@ public partial class SessionViewModel : ObservableObject
         _coriacesProposees.Clear(); _coriacesProposees.UnionWith(a.Coriaces);
         _reussies = a.Reussies;
         _xpGagnee = a.Xp;
+        _serieReussies = 0;
+        HumeurMascotte = Revisions.Core.Mascotte.Humeur.Neutre;
+        MessageMascotte = "Pas de souci, on reprend.";
         _objectifAtteintIci = a.ObjectifIci;
         Bandeau = null;
         CoriaceVisible = false;
@@ -469,6 +511,7 @@ public partial class SessionViewModel : ObservableObject
             (int)_chrono.ElapsedMilliseconds, _etat.Reglages.RetentionCible);
         _xpGagnee += xp;
         ReponseEnregistree?.Invoke(xp, note != Note.Rate);
+        MettreAJourMascotte(note);
 
         // Bilan : on ne compte que le premier passage de chaque carte.
         if (_cartesVues.Add(carte.Carte.Id))

@@ -28,6 +28,13 @@ public partial class MainViewModel(
     /// <summary>La calculatrice (panneau latéral des exercices de maths) : une seule pour la session, avec sa mémoire.</summary>
     public CalculatriceViewModel Calculatrice { get; } = new();
 
+    /// <summary>Dernière position de la fenêtre de calculatrice (« x;y » en unités WPF), gardée d'un lancement à l'autre.</summary>
+    public string? PositionCalculatrice
+    {
+        get => etat.LireValeur("calculatrice_position");
+        set => etat.EcrireValeur("calculatrice_position", value);
+    }
+
     /// <summary>ViewModel de l'écran affiché.</summary>
     [ObservableProperty]
     private object? _vueCourante;
@@ -52,7 +59,17 @@ public partial class MainViewModel(
     /// <summary>Le bandeau de mise à jour n'apparaît jamais pendant une session, une lecture ou un questionnaire.</summary>
     public bool MiseAJourVisible => MiseAJour is not null && NavigationVisible;
 
-    partial void OnNavigationVisibleChanged(bool value) => OnPropertyChanged(nameof(MiseAJourVisible));
+    partial void OnNavigationVisibleChanged(bool value)
+    {
+        OnPropertyChanged(nameof(MiseAJourVisible));
+        OnPropertyChanged(nameof(BandeauVisible));
+    }
+
+    /// <summary>Un seul bandeau à la fois : le bandeau d'information attend que celui de mise à jour soit fermé.</summary>
+    public bool BandeauVisible => !string.IsNullOrEmpty(Bandeau) && !MiseAJourVisible;
+
+    partial void OnBandeauChanged(string? value) => OnPropertyChanged(nameof(BandeauVisible));
+    partial void OnMiseAJourChanged(MiseAJourViewModel? value) => OnPropertyChanged(nameof(BandeauVisible));
 
     // ---- Barre latérale : repliable en icônes seules, repliée d'office sous 1100 px de large ----
 
@@ -208,7 +225,11 @@ public partial class MainViewModel(
         switch (value)
         {
             case "accueil": AllerAccueil(); break;
-            case "bibliotheque": AllerBibliotheque(); break;
+            case "bibliotheque":
+                // Clic dans le dock : on repart de la liste des matières. Le retour d'une lecture, lui, ramène où l'on était.
+                BibliothequeViewModel.PositionnerSur([]);
+                AllerBibliotheque();
+                break;
             case "statistiques": AllerStatistiques(); break;
             case "reglages": AllerReglages(); break;
             case "acquis": AllerAcquis(); break;
@@ -344,8 +365,6 @@ public partial class MainViewModel(
             Journal.Etape("Import terminé");
             // Navigateur intégré : démarré maintenant, en tâche de fond, pour que le premier cours s'ouvre sans attendre.
             _ = ServiceWeb.PrechaufferAsync(new System.Windows.Interop.WindowInteropHelper(Application.Current.MainWindow).Handle);
-            // Mises à jour : en tâche de fond, sans attendre (ni le rapport d'import qui peut s'ouvrir juste après).
-            _ = VerifierMisesAJourAuDemarrageAsync();
             AnnoncerImport(resultats, afficherRapportSiRien: false);
             // Premier lancement sans aucun pack : proposition des cours libres (Oui / Plus tard).
             if (proposerCoursLibres && await ProposerCoursLibresAsync())
@@ -368,6 +387,9 @@ public partial class MainViewModel(
             if (VueCourante is AccueilViewModel && services.GetRequiredService<DepotAcquis>().QuestionnaireAProposer()
                 && services.GetRequiredService<DepotBibliotheque>().ListerSeances(jour).Count > 0)
                 AllerQuestionnaire();
+            // Mises à jour : en tâche de fond, seulement maintenant que les questions du premier lancement sont passées
+            // (sinon le bandeau s'affichait derrière la question SLAM / SISR). Le bandeau attend de toute façon l'accueil.
+            _ = VerifierMisesAJourAuDemarrageAsync();
         }
         catch (Exception exception)
         {
@@ -589,7 +611,16 @@ public partial class MainViewModel(
         if (importes > 0) morceaux.Add(importes == 1 ? "1 pack importé" : $"{importes} packs importés");
         if (misAJour > 0) morceaux.Add(misAJour == 1 ? "1 pack mis à jour" : $"{misAJour} packs mis à jour");
         if (refuses > 0) morceaux.Add(refuses == 1 ? "1 pack refusé" : $"{refuses} packs refusés");
-        Bandeau = morceaux.Count > 0 ? string.Join(", ", morceaux) + "." : null;
+        string? resume = morceaux.Count > 0 ? string.Join(", ", morceaux) + "." : null;
+        // Tout s'est bien passé : un simple toast qui s'efface tout seul, sans bandeau qui mange l'accueil.
+        // Un refus ou une collection réaffichée mérite en revanche un bandeau qu'on ferme soi-même.
+        bool aSignaler = refuses > 0 || resultats.Any(r => r.CollectionReaffichee is not null);
+        if (resume is not null && !aSignaler)
+        {
+            Bandeau = null;
+            Services.ServiceToast.Afficher(resume);
+        }
+        else Bandeau = resume;
         AnnoncerReaffichage(resultats);
 
         if (refuses > 0 || afficherRapportSiRien)

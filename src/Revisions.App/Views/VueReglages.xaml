@@ -50,17 +50,22 @@
         </DataTemplate>
     </UserControl.Resources>
     <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
         <!-- ===== Navigation : recherche, puis les sections (ou les résultats de la recherche) ===== -->
-        <StackPanel DataContext="{Binding Navigation}" Margin="{StaticResource Marge.Navigation}"
-                    Grid.Row="0" MaxWidth="{StaticResource Largeur.Contenu}" HorizontalAlignment="Stretch" KeyboardNavigation.TabNavigation="Local">
+        <!-- Colonne de gauche : une carte avec la recherche et les rubriques, l'une sous l'autre. -->
+        <Border Grid.Row="0" Grid.RowSpan="2" Grid.Column="0" Width="260" Margin="32,28,0,24" VerticalAlignment="Top" Padding="12" Style="{StaticResource CarteSurface}">
+        <StackPanel DataContext="{Binding Navigation}" KeyboardNavigation.TabNavigation="Local">
 
             <Grid>
-                <TextBox x:Name="ChampRecherche" HorizontalAlignment="Left" Width="{StaticResource Largeur.Bulle}" Text="{Binding Recherche, UpdateSourceTrigger=PropertyChanged}"
+                <TextBox x:Name="ChampRecherche" HorizontalAlignment="Stretch" Text="{Binding Recherche, UpdateSourceTrigger=PropertyChanged}"
                          Padding="{StaticResource Remplissage.Bouton}"
                          AutomationProperties.Name="Rechercher un réglage" ToolTip="Rechercher un réglage" />
                 <TextBlock Text="Rechercher un réglage" Style="{StaticResource Texte.Meta}" IsHitTestVisible="False"
@@ -73,20 +78,7 @@
                      Margin="{StaticResource Marge.Haut.12}"
                      AutomationProperties.Name="Sections des réglages"
                      Visibility="{Binding RechercheActive, Converter={StaticResource VisibleSi}, ConverterParameter=inverse}">
-                <ListBox.Style>
-                    <Style TargetType="ListBox" BasedOn="{StaticResource ListeNue}">
-                        <Style.Triggers>
-                            <!-- Fenêtre étroite : les sections se rangent en ligne, au-dessus du contenu. -->
-                            <DataTrigger Binding="{Binding Compacte}" Value="True">
-                                <Setter Property="ItemsPanel">
-                                    <Setter.Value>
-                                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
-                                    </Setter.Value>
-                                </Setter>
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </ListBox.Style>
+                <ListBox.Style><Style TargetType="ListBox" BasedOn="{StaticResource ListeNue}" /></ListBox.Style>
                 <ListBox.ItemContainerStyle>
                     <Style TargetType="ListBoxItem" BasedOn="{StaticResource ElementNavigation}">
                         <Setter Property="AutomationProperties.Name" Value="{Binding Titre}" />
@@ -123,11 +115,12 @@
                            Visibility="{Binding AucunResultat, Converter={StaticResource VisibleSi}}" />
             </StackPanel>
         </StackPanel>
+        </Border>
 
         <!-- ===== Contenu : la section choisie ===== -->
         <ScrollViewer x:Name="Defilement" VerticalScrollBarVisibility="Auto" Focusable="False"
-                      Grid.Row="1">
-            <StackPanel MaxWidth="{StaticResource Largeur.Contenu}" Margin="{StaticResource Marge.Ecran}" HorizontalAlignment="Stretch">
+                      Grid.Row="0" Grid.RowSpan="2" Grid.Column="1">
+            <StackPanel MaxWidth="{DynamicResource Largeur.Contenu}" Margin="{StaticResource Marge.Ecran}" HorizontalAlignment="Stretch">
                 <TextBlock Text="{Binding Navigation.SectionChoisie.Titre}" Style="{StaticResource Texte.Titre}"
                            AutomationProperties.HeadingLevel="Level1" />
                 <TextBlock Text="Chaque changement est enregistré tout de suite." Style="{StaticResource Texte.Secondaire}"
@@ -137,6 +130,7 @@
                 <StackPanel Margin="{StaticResource Marge.Haut.24}"
                             Visibility="{Binding Navigation.SectionChoisie.Cle, Converter={StaticResource VisibleSiEgal}, ConverterParameter=revision}">
                     <ds:LigneReglage Libelle="Mon option du BTS" Aide="Le Bloc 2 de l'autre option est masqué partout (Bibliothèque, sessions, statistiques, TD). Rien n'est effacé : en changeant d'option, tout revient.">
+                        <StackPanel>
                         <ListBox ItemsSource="{Binding ChoixOption}" SelectedIndex="{Binding OptionIndex}" Style="{StaticResource ListeNue}"
                                  AutomationProperties.Name="Mon option du BTS">
                             <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ListBox.ItemsPanel>
@@ -155,6 +149,11 @@
                                 </Style>
                             </ListBox.ItemContainerStyle>
                         </ListBox>
+                        <!-- Rien de choisi : aucune tuile n'est allumée, on dit ce que ça donne. -->
+                        <TextBlock Style="{StaticResource Texte.Meta}" Margin="8,6,0,0" TextWrapping="Wrap"
+                                   Text="Pas encore choisie : les deux Blocs 2 (SLAM et SISR) sont affichés."
+                                   Visibility="{Binding OptionNonChoisie, Converter={StaticResource VisibleSi}}" />
+                        </StackPanel>
                     </ds:LigneReglage>
                     <ds:LigneReglage Libelle="Objectif minimal du jour (cartes)" Aide="Le nombre de cartes qui suffit pour réussir ta journée.">
                         <StackPanel Orientation="Horizontal">
@@ -217,15 +216,15 @@
                     <ds:LigneReglage Libelle="Thème" Dessous="True">
                         <StackPanel>
                             <ItemsControl ItemsSource="{Binding ThemesAuto}" ItemTemplate="{StaticResource TuileTheme}" Focusable="False" AutomationProperties.Name="Thème automatique">
-                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                             </ItemsControl>
                             <TextBlock Text="Sombres" Style="{StaticResource Texte.Meta}" Margin="{StaticResource Marge.Bas.8}" AutomationProperties.HeadingLevel="Level3" />
                             <ItemsControl ItemsSource="{Binding ThemesSombres}" ItemTemplate="{StaticResource TuileTheme}" Focusable="False" AutomationProperties.Name="Thèmes sombres">
-                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                             </ItemsControl>
                             <TextBlock Text="Clairs" Style="{StaticResource Texte.Meta}" Margin="{StaticResource Marge.Bas.8}" AutomationProperties.HeadingLevel="Level3" />
                             <ItemsControl ItemsSource="{Binding ThemesClairs}" ItemTemplate="{StaticResource TuileTheme}" Focusable="False" AutomationProperties.Name="Thèmes clairs">
-                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                             </ItemsControl>
                         </StackPanel>
                     </ds:LigneReglage>

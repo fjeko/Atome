@@ -1,4 +1,4 @@
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Revisions.App.Services;
 using Revisions.Core.Collections;
@@ -19,7 +19,11 @@ public sealed record JourDeSemaine(string Lettre, bool Actif, bool EstAujourdhui
 }
 
 /// <summary>Une séance proposée à la lecture dans le bloc « Au programme ».</summary>
-public sealed record SeanceAuProgramme(string PackId, string Seance, string Matiere, string Raison);
+public sealed record SeanceAuProgramme(string PackId, string Seance, string Matiere, string Raison)
+{
+    /// <summary>Nom lu par les lecteurs d'écran (sinon ils liraient le nom de la classe).</summary>
+    public override string ToString() => Seance;
+}
 
 /// <summary>
 /// Écran d'accueil : dit quoi faire aujourd'hui, sans jamais parler de « retard ».
@@ -69,6 +73,21 @@ public partial class AccueilViewModel : ObservableObject
 
     /// <summary>Mode reprise après une pause : un bandeau doux l'explique.</summary>
     public bool ModeReprise { get; }
+
+    // ---- Sessions courtes (environ 5 minutes) ----
+    private readonly SessionComposee? _courte;
+
+    /// <summary>
+    /// « Reprise douce » : après une pause, 5 minutes avec seulement des cartes déjà vues. Mis en avant sur l'accueil,
+    /// à la place du bouton « 5 minutes ».
+    /// </summary>
+    public bool ProposerRepriseDouce { get; }
+
+    /// <summary>« 5 minutes » : une petite session pour les jours sans grande envie (si la session du jour est plus longue).</summary>
+    public bool ProposerCinqMinutes { get; }
+
+    /// <summary>Infobulle des boutons courts : « 8 cartes · environ 5 min ».</summary>
+    public string DetailSessionCourte { get; } = "";
     /// <summary>Objectif du jour : part accomplie (0 à 1) pour l'anneau, et « 3 / 5 » au centre.</summary>
     public double ObjectifProgression { get; }
     public string ObjectifCourt { get; }
@@ -168,6 +187,22 @@ public partial class AccueilViewModel : ObservableObject
         ObjectifProgression = Math.Min(1, (double)faites / Math.Max(1, reglages.ObjectifMinimal));
         ObjectifCourt = $"{Math.Min(faites, reglages.ObjectifMinimal)} / {reglages.ObjectifMinimal}";
         ModeReprise = _plan.ModeReprise;
+
+        // Sessions courtes : la reprise douce après une pause (cartes déjà vues seulement), sinon « 5 minutes »
+        // quand la session du jour est nettement plus longue.
+        bool apresPause = _plan.RetourApresPause || _plan.ModeReprise;
+        if (aFaire > 0)
+        {
+            _courte = _journee.ComposerCourte(sansNouvelles: apresPause);
+            if (_courte.Cartes.Count > 0)
+            {
+                ProposerRepriseDouce = apresPause;
+                // Seulement si la session du jour est nettement plus longue (sinon les deux boutons font la même chose).
+                ProposerCinqMinutes = !apresPause && minutes > 7 && aFaire > _courte.Cartes.Count;
+                DetailSessionCourte = (apresPause ? "Seulement des cartes déjà vues : " : "Une petite session : ")
+                                      + _journee.Resume(_courte) + ". Tu pourras toujours continuer après.";
+            }
+        }
         var matiereDuPack = _journee.Journee.Seances.GroupBy(s => s.PackId).ToDictionary(g => g.Key, g => g.First().Matiere);
         MatieresDuJour = Repartition.ParMatiere(_duJour.Cartes.Select(c => matiereDuPack.GetValueOrDefault(c.PackId, "")));
         // Rien à proposer alors que des cours existent : peut-être que toutes les collections sont masquées.
@@ -240,6 +275,14 @@ public partial class AccueilViewModel : ObservableObject
     [RelayCommand]
     private void Commencer() => _main.DemarrerSession(_journee.Journee.Charger(_duJour), _journee.Mode(TypeSession.DuJour));
 
+    /// <summary>Session courte : « Reprise douce » ou « 5 minutes » (voir le constructeur).</summary>
+    [RelayCommand]
+    private void SessionCourte()
+    {
+        if (_courte is null || _courte.Cartes.Count == 0) return;
+        _main.DemarrerSession(_journee.Journee.Charger(_courte), ProposerRepriseDouce ? "reprise" : _journee.Mode(TypeSession.DuJour));
+    }
+
     /// <summary>Après le plafond : 5 cartes de plus, seulement si l'étudiant le demande.</summary>
     [RelayCommand]
     private void EncoreCinq() => _main.DemarrerSession(_journee.Journee.Charger(_bonus), "bonus");
@@ -249,7 +292,11 @@ public partial class AccueilViewModel : ObservableObject
     private void AutreRevision() => _main.AllerChoixRevision();
 
     [RelayCommand]
-    private void AllerBibliotheque() => _main.AllerBibliotheque();
+    private void AllerBibliotheque()
+    {
+        BibliothequeViewModel.PositionnerSur([]); // depuis l'accueil : la liste des matières, pas la dernière matière ouverte
+        _main.AllerBibliotheque();
+    }
 
     [RelayCommand]
     private void AllerPlanning() => _main.AllerPlanning();

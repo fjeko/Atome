@@ -210,11 +210,12 @@ public partial class ParcoursViewModel : ObservableObject
             Random.Shared.Shuffle(_ordreChoix);
             _chrono.Restart();
         }
-        Definir(Revisions.Core.Calculatrice.RegleCalculatrice.EstMatiereMaths(Matiere) ? EtatCalculatrice.Disponible : EtatCalculatrice.Indisponible);
+        Definir(Revisions.Core.Calculatrice.RegleCalculatrice.EstMatiereMaths(Matiere) ? EtatCalculatrice.Disponible : EtatCalculatrice.Indisponible,
+            _question is { } q ? SessionViewModel.TextesEnonce(q.Carte.Contenu) : null);
         MettreAJourQuestion(defilerEnBas: false);
     }
 
-    private void Definir(EtatCalculatrice etat) => _main.Calculatrice.Definir(etat);
+    private void Definir(EtatCalculatrice etat, IEnumerable<string?>? enonce = null) => _main.Calculatrice.Definir(etat, enonce: enonce);
 
     private void MettreAJourQuestion(bool defilerEnBas)
     {

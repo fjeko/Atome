@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -17,6 +17,9 @@ namespace Revisions.App.ViewModels;
 /// <param name="emplacement">Où elle se trouve (affiché dans les résultats de recherche), ou null.</param>
 public sealed class LigneSeance(ResumeSeance seance, string? emplacement = null)
 {
+    /// <summary>Nom lu par les lecteurs d'écran (sinon ils liraient le nom de la classe).</summary>
+    public override string ToString() => Titre;
+
     /// <summary>La séance d'origine (sert à savoir si une ligne peut être gardée d'une recherche à l'autre).</summary>
     public ResumeSeance Resume => seance;
     public string PackId => seance.PackId;
@@ -48,6 +51,9 @@ public sealed class LigneSeance(ResumeSeance seance, string? emplacement = null)
 /// <summary>Une tuile : un niveau de la bibliothèque dans lequel on peut entrer.</summary>
 public sealed class TuileBibliotheque(NoeudBibliotheque noeud)
 {
+    /// <summary>Nom lu par les lecteurs d'écran (sinon ils liraient le nom de la classe).</summary>
+    public override string ToString() => Titre;
+
     public NoeudBibliotheque Noeud => noeud;
     public string Titre => noeud.Titre;
     public string? Etiquette => noeud.Etiquette;

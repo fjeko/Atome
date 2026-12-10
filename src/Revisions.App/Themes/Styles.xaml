@@ -48,7 +48,8 @@
     <Style x:Key="Texte.Titre" TargetType="TextBlock" BasedOn="{StaticResource Texte.Base}">
         <Setter Property="FontFamily" Value="{DynamicResource Police.Titres}" />
         <Setter Property="FontSize" Value="{DynamicResource Taille.Titre}" />
-        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Foreground" Value="{DynamicResource Pinceau.TitreEcran}" />
     </Style>
     <!-- Titres de cours, à empattements (Sitka). -->
     <Style x:Key="Texte.TitreCours" TargetType="TextBlock" BasedOn="{StaticResource Texte.Titre}">
@@ -200,6 +201,8 @@
         <Setter Property="FontSize" Value="{DynamicResource Taille.Corps}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Padding" Value="{StaticResource Remplissage.BoutonPrincipal}" />
+        <!-- Lueur de l'accent en thème sombre, ombre douce en clair (posée par Services/ServiceFusion.cs). Un seul bouton principal par écran. -->
+        <Setter Property="Effect" Value="{DynamicResource Effet.BoutonPrincipal}" />
         <Setter Property="ds:Forme.Rayon" Value="{StaticResource Rayon.Tuile}" />
     </Style>
     <!-- Le gros bouton d'action de l'accueil. -->
@@ -212,6 +215,12 @@
         <Setter Property="Background" Value="{DynamicResource Pinceau.Controle}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Pinceau.Bordure}" />
         <Setter Property="BorderThickness" Value="1" />
+        <!-- Survol : le contour prend la couleur d'accent (les choix d'égale importance ne sont mis en avant qu'au survol). -->
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="BorderBrush" Value="{DynamicResource Pinceau.AccentTrait}" />
+            </Trigger>
+        </Style.Triggers>
     </Style>
     <!-- BoutonFantome : action discrète, sans fond (lien, « Retour »). -->
     <Style x:Key="BoutonFantome" TargetType="ButtonBase" BasedOn="{StaticResource Bouton.Base}">
@@ -270,6 +279,30 @@
 
     <!-- Tous les boutons sans style précis prennent le style secondaire. -->
     <Style TargetType="Button" BasedOn="{StaticResource BoutonSecondaire}" />
+
+    <!-- Focus clavier visible aussi sur les contrôles gardés tels quels (le pointillé noir par défaut ne se voit pas sur
+         fond sombre). BasedOn le style d'origine : seul le contour de focus change. -->
+    <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusVisible}" />
+    </Style>
+    <Style TargetType="Slider" BasedOn="{StaticResource {x:Type Slider}}">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusVisible}" />
+    </Style>
+    <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusVisible}" />
+    </Style>
+    <Style TargetType="RadioButton" BasedOn="{StaticResource {x:Type RadioButton}}">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusVisible}" />
+    </Style>
+    <Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusVisible}" />
+    </Style>
+    <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusVisible}" />
+    </Style>
+    <Style TargetType="TreeViewItem" BasedOn="{StaticResource {x:Type TreeViewItem}}">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusVisible}" />
+    </Style>
 
     <!-- ===== Pastilles et badges ===== -->
     <!-- Pastille : puce de matière (ds:Ton.Matiere) ou de statut (ds:Ton.Nom). -->
@@ -416,6 +449,108 @@
                             <Setter TargetName="Indicateur" Property="Visibility" Value="Visible" />
                             <Setter Property="Foreground" Value="{DynamicResource Pinceau.Texte}" />
                             <Setter Property="FontWeight" Value="SemiBold" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ===== Dock du bas : tuile colorée (le fond de l'élément) + nom dessous ; au survol la tuile se soulève ===== -->
+    <!-- Bouton du dock qui n'est pas une rubrique (Discord) : même réaction au survol que les tuiles d'ElementDock (il monte, grossit, anneau). -->
+    <Style x:Key="BoutonDock" TargetType="Button">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusVisible}" />
+        <Setter Property="Foreground" Value="{DynamicResource Pinceau.TexteSecondaire}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Margin" Value="3,16,3,8" />
+        <Setter Property="Width" Value="70" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid Background="Transparent" RenderTransformOrigin="0.5,0.5">
+                        <Grid.RenderTransform>
+                            <TransformGroup>
+                                <ScaleTransform x:Name="Echelle" ScaleX="1" ScaleY="1" />
+                                <TranslateTransform x:Name="Monte" Y="0" />
+                            </TransformGroup>
+                        </Grid.RenderTransform>
+                        <ContentPresenter />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Echelle" Storyboard.TargetProperty="ScaleX" To="1.08" Duration="{StaticResource Duree.Survol}" />
+                                        <DoubleAnimation Storyboard.TargetName="Echelle" Storyboard.TargetProperty="ScaleY" To="1.08" Duration="{StaticResource Duree.Survol}" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Echelle" Storyboard.TargetProperty="ScaleX" To="1" Duration="{StaticResource Duree.Survol}" />
+                                        <DoubleAnimation Storyboard.TargetName="Echelle" Storyboard.TargetProperty="ScaleY" To="1" Duration="{StaticResource Duree.Survol}" />
+                                        <DoubleAnimation Storyboard.TargetName="Monte" Storyboard.TargetProperty="Y" To="0" Duration="{StaticResource Duree.Survol}" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
+                            <Setter Property="Foreground" Value="{DynamicResource Pinceau.Texte}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="ElementDock" TargetType="ListBoxItem">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusVisible}" />
+        <Setter Property="Foreground" Value="{DynamicResource Pinceau.Texte}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Margin" Value="3,16,3,8" />
+        <Setter Property="Width" Value="70" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                    <!-- Rubrique active : sa tuile est plus grande (agrandissement fixe, sans animation). -->
+                    <Border x:Name="Pose" Background="Transparent" RenderTransformOrigin="0.5,0.5">
+                    <Grid Background="Transparent" RenderTransformOrigin="0.5,0.5">
+                        <Grid.RenderTransform>
+                            <TransformGroup>
+                                <ScaleTransform x:Name="Echelle" ScaleX="1" ScaleY="1" />
+                                <TranslateTransform x:Name="Monte" Y="0" />
+                            </TransformGroup>
+                        </Grid.RenderTransform>
+                        <Border x:Name="Tuile" Width="48" Height="48" CornerRadius="16" VerticalAlignment="Top" HorizontalAlignment="Center"
+                                Background="{TemplateBinding Background}" />
+                        <ContentPresenter />
+                    </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Echelle" Storyboard.TargetProperty="ScaleX" To="1.08" Duration="{StaticResource Duree.Survol}" />
+                                        <DoubleAnimation Storyboard.TargetName="Echelle" Storyboard.TargetProperty="ScaleY" To="1.08" Duration="{StaticResource Duree.Survol}" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Echelle" Storyboard.TargetProperty="ScaleX" To="1" Duration="{StaticResource Duree.Survol}" />
+                                        <DoubleAnimation Storyboard.TargetName="Echelle" Storyboard.TargetProperty="ScaleY" To="1" Duration="{StaticResource Duree.Survol}" />
+                                        <DoubleAnimation Storyboard.TargetName="Monte" Storyboard.TargetProperty="Y" To="0" Duration="{StaticResource Duree.Survol}" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
+                            <Setter Property="Foreground" Value="{DynamicResource Pinceau.Texte}" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Pose" Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="1.2" ScaleY="1.2" /></Setter.Value></Setter>
+                            <Setter Property="Foreground" Value="{DynamicResource Pinceau.Texte}" />
+                            <Setter Property="FontWeight" Value="Bold" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

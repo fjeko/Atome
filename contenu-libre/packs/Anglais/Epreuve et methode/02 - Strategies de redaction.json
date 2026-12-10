@@ -44,36 +44,6 @@
   ],
   "cartes": [
     {
-      "id": "libre-ang-m-s02-c001",
-      "section": "libre-ang-m-s02-s01",
-      "type": "qcm",
-      "question": "Que faire face à un mot inconnu dans le document ?",
-      "choix": [
-        "S'appuyer sur le contexte et continuer",
-        "S'arrêter jusqu'à trouver le sens",
-        "Le traduire au hasard dans le compte rendu",
-        "Abandonner le paragraphe"
-      ],
-      "bonneReponse": 0,
-      "explication": "Une compréhension globale suffit souvent ; l'essentiel est de saisir l'idée.",
-      "difficulte": 1
-    },
-    {
-      "id": "libre-ang-m-s02-c002",
-      "section": "libre-ang-m-s02-s02",
-      "type": "qcm",
-      "question": "Quelle est l'erreur la plus fréquente dans un compte rendu ?",
-      "choix": [
-        "Traduire le texte phrase par phrase",
-        "Commencer par présenter le document",
-        "Regrouper les idées",
-        "Citer les chiffres importants"
-      ],
-      "bonneReponse": 0,
-      "explication": "Traduire empêche de hiérarchiser et dépasse souvent la longueur.",
-      "difficulte": 1
-    },
-    {
       "id": "libre-ang-m-s02-c003",
       "section": "libre-ang-m-s02-s03",
       "type": "qcm",

@@ -374,26 +374,40 @@ public class CalculatriceTdTests
         Assert.Equal(attendu, Revisions.Core.Calculatrice.RegleCalculatrice.EstMatiereMaths(matiere));
 
 
-    [Fact]
-    public void Td_de_matrices_calcul_a_la_main_grise_et_situations_permises()
+    private static bool Grande((int Lignes, int Colonnes) t) => t.Lignes > 2 || t.Colonnes > 2;
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void Td_de_matrices_grise_seulement_jusqu_a_2x2(int niveau)
     {
-        var td = new Revisions.Core.TdGroupe.GenerateurMatrices().Generer(new(("MAT"), 2, 3, 12, 1234));
+        var td = new Revisions.Core.TdGroupe.GenerateurMatrices().Generer(new("MAT", 2, niveau, 12, 1234));
         Assert.All(td.Exercices, e => Assert.Equal("Mathématiques", e.Matiere));
-        Assert.Contains(td.Exercices, e => e.Titre.StartsWith("Produit") && e.SansCalculatrice is not null);
-        Assert.Contains(td.Exercices, e => e.Titre.StartsWith("Somme") && e.SansCalculatrice is not null);
-        Assert.Contains(td.Exercices, e => e.SansCalculatrice is null); // situation concrète, dimension…
+        // Dès qu'une matrice dépasse 2×2 (2×3, 3×2, 3×3…), la calculatrice est permise.
+        Assert.All(td.Exercices.Where(e => RegleCalculatrice.TaillesMatrices(e).Any(Grande)), e => Assert.Null(e.SansCalculatrice));
         Assert.All(td.Exercices.Where(e => e.SansCalculatrice is not null), e => Assert.Contains("à la main", e.SansCalculatrice));
+        if (niveau == 1) // niveau 1 = matrices 2×2 : les calculs à faire à la main restent grisés
+            Assert.Contains(td.Exercices, e => e.Titre.StartsWith("Somme") && e.SansCalculatrice is not null);
     }
 
     [Fact]
-    public void Td_inverse_la_verification_est_grisee_mais_pas_l_inverse_a_la_calculatrice()
+    public void Td_inverse_la_verification_3x3_a_droit_a_la_calculatrice()
     {
         var g = new Revisions.Core.TdGroupe.GenerateurInverse();
         var td = g.Generer(new("INV", 1, 3, 5, 99));
         Assert.Equal(5, td.Exercices.Count);
         Assert.Contains(td.Exercices, e => e.Titre == "Inverse d'une matrice" && e.SansCalculatrice is null);
-        Assert.Contains(td.Exercices, e => e.Titre.Contains("est-elle l'inverse") && e.SansCalculatrice is not null);
+        Assert.All(td.Exercices.Where(e => RegleCalculatrice.TaillesMatrices(e).Any(Grande)), e => Assert.Null(e.SansCalculatrice));
     }
+
+    [Theory]
+    [InlineData(new[] { 2, 2, 2, 1 }, true)]
+    [InlineData(new[] { 2, 2, 2, 3 }, false)]
+    [InlineData(new[] { 3, 2 }, false)]
+    [InlineData(new int[0], false)]
+    public void Regle_des_petites_matrices(int[] tailles, bool petites) =>
+        Assert.Equal(petites, RegleCalculatrice.QueDesPetitesMatrices(tailles.Chunk(2).Select(t => (t[0], t[1]))));
 
     [Fact]
     public void Les_regles_ne_changent_pas_le_contenu_des_td_partages()

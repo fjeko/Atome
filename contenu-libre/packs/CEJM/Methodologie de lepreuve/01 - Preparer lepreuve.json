@@ -42,51 +42,5 @@
       ]
     }
   ],
-  "cartes": [
-    {
-      "id": "libre-cejm-m-s01-c001",
-      "section": "libre-cejm-m-s01-s01",
-      "type": "qcm",
-      "question": "Qu'attend-on principalement d'un candidat à l'épreuve de CEJM ?",
-      "choix": [
-        "Analyser une situation d'entreprise en mobilisant des notions et en argumentant",
-        "Réciter des définitions sans lien avec le sujet",
-        "Recopier les documents fournis",
-        "Donner son opinion personnelle sans justification"
-      ],
-      "bonneReponse": 0,
-      "explication": "Les connaissances servent à analyser et à justifier ; la paraphrase et l'opinion non argumentée rapportent peu.",
-      "difficulte": 1
-    },
-    {
-      "id": "libre-cejm-m-s01-c003",
-      "section": "libre-cejm-m-s01-s03",
-      "type": "qcm",
-      "question": "Quelle est la première chose à faire en découvrant le sujet ?",
-      "choix": [
-        "Lire la situation et l'ensemble des questions avant de rédiger",
-        "Commencer à rédiger la question 1",
-        "Lire seulement les documents chiffrés",
-        "Commencer par la question d'argumentation"
-      ],
-      "bonneReponse": 0,
-      "explication": "Une vue d'ensemble permet de repérer ce que chaque document apporte et d'éviter les répétitions.",
-      "difficulte": 1
-    },
-    {
-      "id": "libre-cejm-m-s01-c004",
-      "section": "libre-cejm-m-s01-s02",
-      "type": "qcm",
-      "question": "Sur quoi s'appuie l'écrit de CEJM ?",
-      "choix": [
-        "Un dossier documentaire autour d'une situation d'organisation",
-        "Une liste de définitions à réciter",
-        "Un seul texte de loi à commenter",
-        "Un exposé oral préparé à l'avance"
-      ],
-      "bonneReponse": 0,
-      "explication": "Le dossier (textes, tableaux, graphiques, extraits juridiques) sert de base aux questions guidées et à la question d'argumentation.",
-      "difficulte": 1
-    }
-  ]
+  "cartes": []
 }

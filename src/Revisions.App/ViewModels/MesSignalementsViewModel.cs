@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.IO;
 using System.Reflection;
 using System.Text;
@@ -15,6 +15,9 @@ namespace Revisions.App.ViewModels;
 /// <summary>Une ligne de la liste « Mes signalements ».</summary>
 public sealed record LigneSignalement(Signalement Signalement)
 {
+    /// <summary>Nom lu par les lecteurs d'écran (sinon ils liraient le nom de la classe).</summary>
+    public override string ToString() => Titre;
+
     public string Motif => VocabulaireSignalement.Libelle(Signalement.Motif);
     public string Titre => Signalement.Cible == CibleSignalement.Carte
         ? $"Carte · {Signalement.Seance}"

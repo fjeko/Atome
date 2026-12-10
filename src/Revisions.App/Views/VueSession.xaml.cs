@@ -30,11 +30,9 @@ public partial class VueSession : UserControl
         };
     }
 
-    /// <summary>Après une note : « +10 » qui monte près du compteur, et le son de la bonne réponse (si les sons sont activés).</summary>
+    /// <summary>Après une note : le son de la bonne réponse (si les sons sont activés).</summary>
     private void ApresReponse(int xp, bool reussie)
     {
-        if (xp > 0)
-            Services.Mouvement.FaireMonter(SceneXp, $"+{xp}", new Point(-40, -6), (System.Windows.Media.Brush)FindResource("Pinceau.AccentTexte"));
         if (reussie) Services.ServiceSons.Jouer(Services.ServiceSons.Son.BonneReponse);
     }
 

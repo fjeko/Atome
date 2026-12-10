@@ -6,7 +6,7 @@
     <!-- Planning : la proposition du CNED en frises, une carte par matière à sa couleur ; la période en cours est
          colorée et en gras, la barre verticale d'accent marque aujourd'hui, chaque date reste modifiable. -->
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
-        <StackPanel Margin="{StaticResource Marge.Ecran}" MaxWidth="{StaticResource Largeur.Contenu}">
+        <StackPanel Margin="{StaticResource Marge.Ecran}" MaxWidth="{DynamicResource Largeur.Contenu}">
             <Grid>
                 <TextBlock Text="Planning" Style="{StaticResource Texte.Titre}" VerticalAlignment="Center" />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
@@ -80,7 +80,8 @@
                 <Border Style="{StaticResource CarteSurface}" Margin="{StaticResource Marge.Haut.16}">
                     <StackPanel>
                         <TextBlock Text="{Binding Titre}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                        <TextBlock Text="{Binding Source}" Style="{StaticResource Texte.Meta}" TextWrapping="Wrap" Margin="0,2,0,10" />
+                        <TextBlock Text="{Binding Source}" Style="{StaticResource Texte.Meta}" TextWrapping="Wrap" Margin="0,2,0,10"
+                                   ToolTip="{Binding SourceComplete}" />
                         <CheckBox Content="Suivre le planning" IsChecked="{Binding Suivre}" Style="{StaticResource Interrupteur}" />
                         <CheckBox Content="Masquer les quiz d'auto-évaluation" IsChecked="{Binding MasquerQuiz}" Style="{StaticResource Interrupteur}" Margin="{StaticResource Marge.Haut.8}" />
                         <TextBlock Style="{StaticResource Texte.Meta}" TextWrapping="Wrap" Margin="{StaticResource Marge.Haut.12}"
@@ -116,7 +117,7 @@
                                     </Grid>
 
                                     <!-- Frise : mois, périodes, devoirs, et la ligne d'aujourd'hui. -->
-                                    <Canvas Width="760" Height="{Binding HauteurFrise}" HorizontalAlignment="Left" Margin="0,22,0,6" ClipToBounds="False">
+                                    <Canvas Width="{Binding DataContext.LargeurFrise, RelativeSource={RelativeSource AncestorType=UserControl}}" Height="{Binding HauteurFrise}" HorizontalAlignment="Left" Margin="0,22,0,6" ClipToBounds="False">
                                         <ItemsControl ItemsSource="{Binding DataContext.Mois, RelativeSource={RelativeSource AncestorType=UserControl}}">
                                             <ItemsControl.ItemsPanel><ItemsPanelTemplate><Canvas /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                             <ItemsControl.ItemContainerStyle>
@@ -145,7 +146,9 @@
                                             </ItemsControl.ItemContainerStyle>
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
-                                                    <Border Width="{Binding Largeur}" Height="22" CornerRadius="4" ToolTip="{Binding Bulle}"
+                                                    <!-- La barre, puis son nom à droite quand elle est trop courte pour le contenir. -->
+                                                    <StackPanel Orientation="Horizontal" ToolTip="{Binding Bulle}">
+                                                    <Border Width="{Binding Largeur}" Height="22" CornerRadius="4"
                                                             BorderBrush="{DynamicResource Pinceau.Bordure}" BorderThickness="1">
                                                         <Border.Style>
                                                             <Style TargetType="Border">
@@ -162,7 +165,8 @@
                                                                 </Style.Triggers>
                                                             </Style>
                                                         </Border.Style>
-                                                        <TextBlock Text="{Binding Libelle}" FontSize="{DynamicResource Taille.Meta}" Margin="6,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
+                                                        <TextBlock Text="{Binding Libelle}" FontSize="{DynamicResource Taille.Meta}" Margin="6,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                                                   Visibility="{Binding LibelleDehors, Converter={StaticResource VisibleSi}, ConverterParameter=inverse}">
                                                             <TextBlock.Style>
                                                                 <Style TargetType="TextBlock">
                                                                     <Style.Triggers>
@@ -175,6 +179,10 @@
                                                             </TextBlock.Style>
                                                         </TextBlock>
                                                     </Border>
+                                                    <TextBlock Text="{Binding Libelle}" FontSize="{DynamicResource Taille.Meta}" Margin="6,0,0,0" VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource Pinceau.TexteSecondaire}"
+                                                               Visibility="{Binding LibelleDehors, Converter={StaticResource VisibleSi}}" />
+                                                    </StackPanel>
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
@@ -184,6 +192,7 @@
                                             <ItemsControl.ItemContainerStyle>
                                                 <Style TargetType="ContentPresenter">
                                                     <Setter Property="Canvas.Left" Value="{Binding Gauche}" />
+                                                    <Setter Property="Canvas.Top" Value="{Binding Haut}" />
                                                     <Setter Property="Visibility" Value="{Binding Visible, Converter={StaticResource VisibleSi}}" />
                                                 </Style>
                                             </ItemsControl.ItemContainerStyle>

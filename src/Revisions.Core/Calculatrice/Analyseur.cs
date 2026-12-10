@@ -286,7 +286,17 @@ internal sealed class Analyseur
         if (Fonctions.Contains(nom))
         {
             if (Courant.Genre != GenreJeton.ParG)
+            {
+                // Fonctions de matrices sans parenthèses, comme on l'écrit au brouillon : « detA », « det A », « inv B », « det A^2 ».
+                // L'argument est alors la matrice qui suit, avec sa puissance éventuelle : « det A * B » = det(A) × B.
+                // Les fonctions de nombres (sqrt 4…) gardent leurs parenthèses obligatoires : le message ci-dessous l'explique.
+                if (nom is "det" or "inv" or "trans" && Courant.Genre == GenreJeton.Nom)
+                {
+                    var seul = Puissance();
+                    return new NAppel(nom, seul, j.Debut, seul.Fin);
+                }
                 throw new ErreurCalcul($"« {nom} » s'écrit avec des parenthèses, par exemple {nom}(2).");
+            }
             _p++;
             var arg = Somme();
             if (Courant.Genre != GenreJeton.ParD) throw new ErreurCalcul($"Il manque une parenthèse fermante « ) » après {nom}(…");

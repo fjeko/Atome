@@ -1,4 +1,4 @@
-using CommunityToolkit.Mvvm.Input;
+﻿using CommunityToolkit.Mvvm.Input;
 using Revisions.App.Services;
 using Revisions.Core.Gamification;
 using Revisions.Core.Temps;
@@ -13,11 +13,18 @@ namespace Revisions.App.ViewModels;
 public sealed record BarreSemaine(string Etiquette, int Reponses, double Hauteur, bool Active);
 
 /// <summary>Une ligne « matière » avec une barre de progression.</summary>
-public sealed record LigneMatiere(string Matiere, string Detail, double Valeur);
+public sealed record LigneMatiere(string Matiere, string Detail, double Valeur)
+{
+    /// <summary>Nom lu par les lecteurs d'écran (sinon ils liraient le nom de la classe).</summary>
+    public override string ToString() => Matiere;
+}
 
 /// <summary>Une section fragile, avec le texte prêt à afficher.</summary>
 public sealed record LignePointFaible(PointFaible Point)
 {
+    /// <summary>Nom lu par les lecteurs d'écran (sinon ils liraient le nom de la classe).</summary>
+    public override string ToString() => Titre;
+
     public string Titre => Point.Titre;
     public string Detail => $"{Point.Matiere}  ·  {Point.Seance}  ·  rappel estimé {Math.Round(Point.RappelMoyen * 100)} %"
                             + (Point.Oublis > 0 ? $"  ·  {Texte.Pluriel(Point.Oublis, "oubli", "oublis")}" : "");
@@ -35,6 +42,8 @@ public partial class StatistiquesViewModel : CommunityToolkit.Mvvm.ComponentMode
     public IReadOnlyList<BarreSemaine> Semaines { get; }
     public string Regularite { get; }
     public IReadOnlyList<LigneMatiere> Reussites { get; }
+    /// <summary>Au moins une matière a des cartes revues : sinon une phrase explique pourquoi c'est vide.</summary>
+    public bool AfficherReussites => Reussites.Count > 0;
     public IReadOnlyList<LigneMatiere> Maitrises { get; }
     public IReadOnlyList<LignePointFaible> PointsFaibles { get; }
     public bool AucuneDonnee { get; }
@@ -46,6 +55,11 @@ public partial class StatistiquesViewModel : CommunityToolkit.Mvvm.ComponentMode
     public IReadOnlyList<int> Courbe { get; }
     public IReadOnlyList<string> EtiquettesCourbe { get; }
     public string ResumeCourbe { get; }
+    /// <summary>
+    /// Au moins 3 jours révisés sur 30 : la courbe dit quelque chose. En dessous, elle ne montrerait qu'un trait
+    /// isolé : on affiche à la place une phrase simple.
+    /// </summary>
+    public bool CourbeLisible => Courbe.Count(n => n > 0) >= 3;
 
     public StatistiquesViewModel(MainViewModel main, EtatApplication etat, DepotProfil profil, DepotRevisions revisions)
     {

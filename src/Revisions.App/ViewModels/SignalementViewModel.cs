@@ -1,4 +1,4 @@
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using Revisions.Core.Signalements;
 
 namespace Revisions.App.ViewModels;
@@ -6,6 +6,9 @@ namespace Revisions.App.ViewModels;
 /// <summary>Un motif proposé dans la petite fenêtre « Signaler une erreur ».</summary>
 public sealed partial class ChoixMotif(MotifSignalement motif) : ObservableObject
 {
+    /// <summary>Nom lu par les lecteurs d'écran (sinon ils liraient le nom de la classe).</summary>
+    public override string ToString() => Libelle;
+
     public MotifSignalement Motif => motif;
     public string Libelle => VocabulaireSignalement.Libelle(motif);
 

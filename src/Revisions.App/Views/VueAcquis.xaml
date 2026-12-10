@@ -6,7 +6,7 @@
              xmlns:ds="clr-namespace:Revisions.App.Controles">
     <!-- Mes acquis : l'arbre des cours aux couleurs des matières, avec deux réglages rapides par ligne
          (avancement, compréhension) et l'acquis effectif en pastille. L'arbre est virtualisé. -->
-    <DockPanel Margin="{StaticResource Marge.Ecran}" MaxWidth="{StaticResource Largeur.Contenu}">
+    <DockPanel Margin="{StaticResource Marge.Ecran}" MaxWidth="{DynamicResource Largeur.Contenu}">
         <StackPanel DockPanel.Dock="Top" Margin="{StaticResource Marge.Bas.16}">
             <DockPanel>
                 <Button DockPanel.Dock="Right" Content="Refaire le questionnaire" Command="{Binding RefaireQuestionnaireCommand}"
@@ -23,6 +23,22 @@
 
         <!-- L'arbre : une ligne par niveau, avec deux menus (avancement, compréhension) et l'acquis effectif. -->
         <Border Style="{StaticResource CarteSurface}" Padding="8" Visibility="{Binding Vide, Converter={StaticResource VisibleSi}, ConverterParameter=inverse}">
+            <DockPanel>
+            <!-- Titres des colonnes, alignés sur les lignes de l'arbre (19 px = la flèche de dépliage). -->
+            <Grid DockPanel.Dock="Top" Width="820" HorizontalAlignment="Left" Margin="19,0,0,6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="330" />
+                    <ColumnDefinition Width="130" />
+                    <ColumnDefinition Width="150" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Cours" Style="{StaticResource Texte.Meta}" />
+                <TextBlock Grid.Column="1" Text="Où j'en suis" Style="{StaticResource Texte.Meta}"
+                           ToolTip="Pas vu, Vu ou Révisé. « — » = comme le niveau au-dessus." />
+                <TextBlock Grid.Column="2" Text="Ce que j'ai compris" Style="{StaticResource Texte.Meta}"
+                           ToolTip="De « Je découvre » à « Solide ». « — » = comme le niveau au-dessus." />
+                <TextBlock Grid.Column="3" Text="Acquis" Style="{StaticResource Texte.Meta}" />
+            </Grid>
             <TreeView ItemsSource="{Binding Racines}" BorderThickness="0" Background="Transparent" AutomationProperties.Name="Mes acquis"
                       VirtualizingStackPanel.IsVirtualizing="True" VirtualizingStackPanel.VirtualizationMode="Recycling">
                 <TreeView.ItemTemplate>
@@ -37,8 +53,9 @@
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="{StaticResource Marge.Droite.12}">
                                 <Ellipse Width="10" Height="10" Margin="{StaticResource Marge.Droite.8}"
                                          Fill="{Binding (ds:Ton.Trait), RelativeSource={RelativeSource Self}}" />
-                                <TextBlock x:Name="TitreLigne" Text="{Binding Titre}" Style="{StaticResource Texte.Base}" TextTrimming="CharacterEllipsis"
-                                           TextWrapping="NoWrap" MaxWidth="300" ToolTip="{Binding Titre}" />
+                                <!-- Les titres longs (« Support et mise à disposition de services… ») se replient au lieu d'être coupés. -->
+                                <TextBlock x:Name="TitreLigne" Text="{Binding Titre}" Style="{StaticResource Texte.Base}"
+                                           TextWrapping="Wrap" MaxWidth="300" VerticalAlignment="Center" />
                                 <!-- Séance passée en « Lire puis contrôler » : coche discrète, date et score en infobulle. -->
                                 <TextBlock Text="✓" Style="{StaticResource Texte.Meta}" Foreground="{DynamicResource Ton.Succes.Texte}" Margin="{StaticResource Marge.Gauche.8}"
                                            ToolTip="{Binding Controle}" AutomationProperties.Name="{Binding Controle}"
@@ -60,6 +77,7 @@
                     </HierarchicalDataTemplate>
                 </TreeView.ItemTemplate>
             </TreeView>
+            </DockPanel>
         </Border>
     </DockPanel>
 </UserControl>

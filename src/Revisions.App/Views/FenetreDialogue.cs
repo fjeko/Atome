@@ -22,7 +22,7 @@ public class FenetreDialogue : Window
     public FenetreDialogue(string titre, string message, IReadOnlyList<ChoixDialogue> choix, Humeur? humeur = null)
     {
         Title = titre;
-        Width = 500;
+        Width = 560;
         SizeToContent = SizeToContent.Height;
         ResizeMode = ResizeMode.NoResize;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -30,7 +30,8 @@ public class FenetreDialogue : Window
         if (Application.Current?.MainWindow is { IsLoaded: true } principale && principale != this) Owner = principale;
         ServiceTheme.Habiller(this);
 
-        var pied = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        // WrapPanel : si les boutons ne tiennent pas sur une ligne, ils passent à la suivante au lieu d'être coupés.
+        var pied = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
         pied.SetResourceReference(MarginProperty, "Marge.Haut.24");
         foreach (var c in choix)
         {
@@ -55,6 +56,9 @@ public class FenetreDialogue : Window
         texte.Children.Add(messageBloc);
 
         var corps = new DockPanel();
+        // Le pied est ajouté en premier : il prend toute la largeur, sous la mascotte et le texte.
+        DockPanel.SetDock(pied, Dock.Bottom);
+        corps.Children.Add(pied);
         if (humeur is { } h)
         {
             var mascotte = new Mascotte { Humeur = h, Width = 64, Height = 64, VerticalAlignment = VerticalAlignment.Top };
@@ -62,8 +66,6 @@ public class FenetreDialogue : Window
             DockPanel.SetDock(mascotte, Dock.Left);
             corps.Children.Add(mascotte);
         }
-        DockPanel.SetDock(pied, Dock.Bottom);
-        corps.Children.Add(pied);
         corps.Children.Add(texte);
 
         var cadre = new Border { Child = corps };

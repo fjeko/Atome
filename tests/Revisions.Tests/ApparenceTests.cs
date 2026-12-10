@@ -70,7 +70,7 @@ public class ApparenceTests
     public void Il_y_a_les_trois_themes_neutres_et_quatre_a_six_themes_colores()
     {
         Assert.Equal(["systeme", "clair", "sombre"], Themes.Tous.Take(3).Select(t => t.Cle));
-        Assert.InRange(Themes.Tous.Count(t => t.Fond is not null), 4, 12);
+        Assert.InRange(Themes.Tous.Count(t => t.Fond is not null), 3, 12);
         Assert.Equal(Themes.Tous.Count, Themes.Tous.Select(t => t.Cle).Distinct().Count());
     }
 
@@ -79,7 +79,7 @@ public class ApparenceTests
     {
         Assert.Equal("systeme", Themes.Trouver("n-existe-pas").Cle);
         Assert.Equal("systeme", Themes.Trouver(null).Cle);
-        Assert.Equal("ocean", Themes.Trouver("ocean").Cle);
+        Assert.Equal("braise", Themes.Trouver("braise").Cle);
     }
 
     [Fact]
@@ -94,17 +94,17 @@ public class ApparenceTests
     public void L_accent_choisi_passe_avant_celui_du_theme_qui_passe_avant_celui_de_windows()
     {
         var rose = Couleur.Parse("#D8498F");
-        var ocean = Themes.Trouver("ocean");
+        var braise = Themes.Trouver("braise");
 
-        var perso = Themes.Resoudre(ocean, rose, false, AccentWindows);
+        var perso = Themes.Resoudre(braise, rose, false, AccentWindows);
         Assert.Equal(rose, perso.Accent);
         Assert.True(perso.AccentImpose);
 
-        Assert.Equal(ocean.Accent, Themes.Resoudre(ocean, null, false, AccentWindows).Accent);
+        Assert.Equal(braise.Accent, Themes.Resoudre(braise, null, false, AccentWindows).Accent);
 
         var neutre = Themes.Resoudre(Themes.Trouver("clair"), null, false, AccentWindows);
-        Assert.Equal(AccentWindows, neutre.Accent);
-        Assert.False(neutre.AccentImpose); // on laisse Windows décider
+        Assert.Equal(Couleur.Parse("#4F46E5"), neutre.Accent); // design Fusion : indigo en clair
+        Assert.True(neutre.AccentImpose);
     }
 
     /// <summary>Toutes les combinaisons proposées : chaque thème, avec son accent puis avec chaque pastille.</summary>
@@ -149,14 +149,14 @@ public class ApparenceTests
 
             // Par défaut : thème sombre, pas de couleur imposée.
             var defaut = profil.ChargerReglages();
-            Assert.Equal("sombre", defaut.Theme);
+            Assert.Equal("systeme", defaut.Theme);
             Assert.Null(defaut.CouleurAccent);
 
-            profil.EnregistrerReglages(new Reglages { Theme = "foret", CouleurAccent = "#d8498f", PlafondQuotidien = 55 });
+            profil.EnregistrerReglages(new Reglages { Theme = "crepuscule", CouleurAccent = "#d8498f", PlafondQuotidien = 55 });
 
             // On repart d'une base rouverte, comme au lancement suivant.
             var relu = new DepotProfil(new BaseDeDonnees(chemin)).ChargerReglages();
-            Assert.Equal("foret", relu.Theme);
+            Assert.Equal("crepuscule", relu.Theme);
             Assert.Equal("#D8498F", relu.CouleurAccent);
             Assert.Equal(55, relu.PlafondQuotidien);
 

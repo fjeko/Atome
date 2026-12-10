@@ -70,12 +70,66 @@ public partial class CalculatriceViewModel : ObservableObject
     public bool Desactivee => Etat == EtatCalculatrice.Desactivee;
     public bool PanneauAffiche => EstOuverte && Visible;
 
-    /// <summary>Appelé par l'écran affiché (carte, exercice de TD) pour dire si la calculatrice est permise.</summary>
-    public void Definir(EtatCalculatrice etat, string? raison = null)
+    /// <summary>
+    /// Appelé par l'écran affiché (carte, exercice de TD) pour dire si la calculatrice est permise.
+    /// <paramref name="enonce"/> : les textes de l'exercice (énoncé, questions) ; les matrices qui y sont écrites
+    /// (A = …, B = …) sont chargées d'office dans la calculatrice, quelle que soit leur taille.
+    /// </summary>
+    /// <paramref name="donnees"/> : matrices fournies directement par l'exercice (tableau de données…), prioritaires.
+    public void Definir(EtatCalculatrice etat, string? raison = null, IEnumerable<string?>? enonce = null,
+        IEnumerable<(string Nom, MatriceRationnelle Matrice)>? donnees = null)
     {
+        var chargees = ChargerMatricesEnonce(etat == EtatCalculatrice.Indisponible ? [] : enonce ?? [],
+            etat == EtatCalculatrice.Indisponible ? [] : donnees ?? []);
+        // Règle des petites matrices : si toutes celles de l'exercice font au plus 2×2, le calcul se fait à la main.
+        if (etat == EtatCalculatrice.Disponible && RegleCalculatrice.QueDesPetitesMatrices(chargees.Select(m => (m.Lignes, m.Colonnes))))
+        {
+            etat = EtatCalculatrice.Desactivee;
+            raison = RegleCalculatrice.RaisonPetitesMatrices;
+        }
         Etat = etat;
         Raison = raison;
         if (etat == EtatCalculatrice.Indisponible) CopierVersReponse = null;
+    }
+
+    // ---- Matrices de l'énoncé, chargées automatiquement -----------------------------------------
+
+    /// <summary>Matrices posées par l'exercice affiché (nom → matrice), pour les retirer à l'exercice suivant.</summary>
+    private readonly Dictionary<string, MatriceRationnelle> _matricesEnonce = [];
+
+    /// <summary>« Matrices de l'énoncé prêtes : A (3×4) · B (4×2) », ou null s'il n'y en a pas.</summary>
+    [ObservableProperty] private string? _infoEnonce;
+
+    /// <summary>
+    /// Remplace les matrices de l'exercice précédent par celles de ce texte. Une matrice que tu as modifiée
+    /// toi-même dans l'éditeur n'est jamais retirée : seules celles posées automatiquement le sont.
+    /// </summary>
+    /// <returns>Les matrices de l'exercice (pour la règle des petites matrices).</returns>
+    private IReadOnlyCollection<MatriceRationnelle> ChargerMatricesEnonce(IEnumerable<string?> textes, IEnumerable<(string Nom, MatriceRationnelle Matrice)> donnees)
+    {
+        // D'abord celles que l'exercice fournit, puis celles écrites dans le texte (sans doublon de nom).
+        var trouvees = donnees.ToList();
+        trouvees.AddRange(ExtractionMatrices.Extraire(textes).Where(t => trouvees.All(d => d.Nom != t.Nom)));
+        // Même exercice qu'avant (changement de phase, correction…) : rien à faire, on garde l'état.
+        if (trouvees.Count == _matricesEnonce.Count && trouvees.All(t => _matricesEnonce.TryGetValue(t.Nom, out var m) && m.Equals(t.Matrice)))
+            return _matricesEnonce.Values;
+
+        foreach (var (nom, ancienne) in _matricesEnonce)
+            if (_calc.Matrices.TryGetValue(nom, out var actuelle) && ReferenceEquals(actuelle, ancienne))
+                _calc.SupprimerMatrice(nom);
+        _matricesEnonce.Clear();
+        foreach (var (nom, matrice) in trouvees)
+        {
+            _calc.DefinirMatrice(nom, matrice);
+            _matricesEnonce[nom] = matrice;
+        }
+        InfoEnonce = trouvees.Count == 0
+            ? null
+            : "Matrices de l'énoncé prêtes : " + string.Join("  ·  ", trouvees.Select(t => $"{t.Nom} ({t.Matrice.Taille})"));
+        ActualiserNoms();
+        // L'éditeur affiche une matrice qui vient de changer : on recharge la grille.
+        if (_matricesEnonce.ContainsKey(NomEdite)) OnNomEditeChanged(NomEdite);
+        return _matricesEnonce.Values;
     }
 
     partial void OnEstOuverteChanged(bool value) => OnPropertyChanged(nameof(PanneauAffiche));
@@ -267,6 +321,7 @@ public partial class CalculatriceViewModel : ObservableObject
         new(null, "pi  e", "constantes (le résultat devient une valeur approchée)"),
         new(null, "Ans", "le dernier résultat : Ans*2"),
         new("Matrices : d'abord les définir"),
+        new(null, "Énoncé", "les matrices écrites dans l'exercice (A = …) sont déjà chargées : tape directement A*B"),
         new(null, "Onglet Matrices", "choisis un nom (A, B…), une taille de 1×1 à 5×5, remplis la grille, puis Enregistrer"),
         new(null, "Cases", "3, -1/2 ou 0,25 (Entrée dans une case enregistre)"),
         new("Matrices : les calculs"),
@@ -275,7 +330,7 @@ public partial class CalculatriceViewModel : ObservableObject
         new(null, "A*B  ou  AB", "produit (colonnes de A = lignes de B)"),
         new(null, "A^3", "puissance d'une matrice carrée"),
         new(null, "A^-1  ou  inv(A)", "matrice inverse, en fractions"),
-        new(null, "det(A)", "déterminant"),
+        new(null, "det(A)  ou  detA", "déterminant (les parenthèses sont facultatives : inv A aussi)"),
         new(null, "A^T  ou  trans(A)", "transposée"),
         new(null, "I3", "matrice identité 3×3 (I2, I4…)"),
         new("Astuces"),
@@ -379,6 +434,7 @@ public partial class CalculatriceViewModel : ObservableObject
         {
             var m = new MatriceRationnelle(LignesEditeur, ColonnesEditeur, (i, j) => LireCase(i, j));
             _calc.DefinirMatrice(NomEdite, m);
+            _matricesEnonce.Remove(NomEdite); // modifiée à la main : elle t'appartient, on ne la retirera plus
             ErreurEditeur = false;
             MessageEditeur = $"Matrice {NomEdite} ({m.Taille}) enregistrée. Écris maintenant par exemple {NomEdite}^-1 ou det({NomEdite}).";
             ActualiserNoms();

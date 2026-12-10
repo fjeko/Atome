@@ -92,7 +92,7 @@
     <Grid>
         <!-- ==== 1. Créer ou rejoindre un TD ==================================================== -->
         <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding EstChoix, Converter={StaticResource VisibleSi}}">
-            <StackPanel MaxWidth="{StaticResource Largeur.Contenu}" Margin="{StaticResource Marge.Ecran}">
+            <StackPanel MaxWidth="{DynamicResource Largeur.Contenu}" Margin="{StaticResource Marge.Ecran}">
                 <TextBlock Text="TD" Style="{StaticResource Texte.Titre}" />
                 <TextBlock Style="{StaticResource Texte.Secondaire}" Margin="{StaticResource Marge.Haut.8}"
                            Text="De vrais exercices de TD, générés à chaque fois, avec une correction pas à pas. Seul, à ton rythme, ou à plusieurs sur Discord." />
@@ -248,7 +248,8 @@
                             <CheckBox Content="Inclure les exercices hors cours" IsChecked="{Binding InclureHorsCours}" Style="{StaticResource Interrupteur}"
                                       Margin="{StaticResource Marge.Haut.12}" Visibility="{Binding ChoixHorsCoursVisible, Converter={StaticResource VisibleSi}}"
                                       ToolTip="Des exercices en plus du programme (par exemple la transposée). Le code s'en souvient : tout le groupe aura le même TD." />
-                            <CheckBox Content="Compte à rebours de 3 secondes avant chaque exercice" IsChecked="{Binding CompteARebours}" Style="{StaticResource Interrupteur}" Margin="{StaticResource Marge.Haut.12}" />
+                            <CheckBox Content="Compte à rebours avant chaque exercice" IsChecked="{Binding CompteARebours}" Style="{StaticResource Interrupteur}" Margin="{StaticResource Marge.Haut.12}"
+                                      ToolTip="3 secondes pour se préparer avant que l'énoncé s'affiche." />
                             <StackPanel Orientation="Horizontal" Margin="{StaticResource Marge.Haut.8}">
                                 <CheckBox Content="Minuteur indicatif :" IsChecked="{Binding MinuteurActif}" Style="{StaticResource Interrupteur}" VerticalAlignment="Center"
                                           ToolTip="Un simple repère, sans aucune conséquence quand il arrive à zéro." />
@@ -368,7 +369,7 @@
                 <!-- Zone de réponse : une carte par sous-question. -->
                 <!-- MaxWidth sur la zone elle-même (et non sur la colonne « Auto ») : elle est mesurée à cette largeur,
                      donc les propositions d'un choix passent à la ligne au lieu d'être coupées à droite. -->
-                <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" MaxWidth="{StaticResource Largeur.ZoneReponse}">
+                <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" MaxWidth="{DynamicResource Largeur.ZoneReponse}">
                     <ItemsControl ItemsSource="{Binding Questions}" Focusable="False">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -543,11 +544,13 @@
 
         <!-- ==== 4. Récap personnel ============================================================= -->
         <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding EstFin, Converter={StaticResource VisibleSi}}">
-            <StackPanel MaxWidth="{StaticResource Largeur.Contenu}" Margin="{StaticResource Marge.Ecran}">
-                <TextBlock Text="TD terminé, bravo !" Style="{StaticResource Texte.Titre}" />
+            <StackPanel MaxWidth="{DynamicResource Largeur.Contenu}" Margin="{StaticResource Marge.Ecran}">
+                <!-- Titre neutre quand rien n'est réussi : « bravo » seulement s'il y a de quoi. -->
+                <TextBlock Text="{Binding TitreFin}" Style="{StaticResource Texte.Titre}" />
+                <!-- Le TD solo n'a pas de code : pas de « · » orphelin. -->
                 <TextBlock Style="{StaticResource Texte.Secondaire}" Margin="{StaticResource Marge.Haut.4}">
                     <Run Text="{Binding TitreTd, Mode=OneWay}" />
-                    <Run Text="·" />
+                    <Run Text="{Binding SeparateurCode, Mode=OneWay}" />
                     <Run Text="{Binding Code, Mode=OneWay}" FontFamily="{DynamicResource Police.Code}" />
                 </TextBlock>
 

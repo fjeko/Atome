@@ -12,12 +12,26 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         Services.ServiceTheme.Habiller(this); // fond, police et couleurs du thème choisi
+        Loaded += (_, _) => BrancherCalculatrice();
         AdapterALEcran();
         // Sous 1100 px de large, la barre latérale se replie d'elle-même en icônes seules.
         SizeChanged += (_, e) =>
         {
             if (DataContext is MainViewModel principal) principal.FenetreEtroite = e.NewSize.Width < 1100;
+            AdapterLargeurs(e.NewSize.Width);
         };
+    }
+
+    /// <summary>
+    /// Fenêtre large (plein écran sur un grand écran) : la colonne de contenu et la zone de réponse des TD
+    /// s'élargissent au lieu de laisser un grand vide autour. Elles gardent une limite pour que les lignes restent lisibles.
+    /// Les vues lisent ces largeurs en DynamicResource.
+    /// </summary>
+    private static void AdapterLargeurs(double largeurFenetre)
+    {
+        var ressources = Application.Current.Resources;
+        ressources["Largeur.Contenu"] = Math.Clamp(largeurFenetre * 0.68, 980, 1280);
+        ressources["Largeur.ZoneReponse"] = Math.Clamp(largeurFenetre * 0.34, 520, 720);
     }
 
     /// <summary>
@@ -31,6 +45,41 @@ public partial class MainWindow : Window
         Width = Math.Max(MinWidth, Math.Min(Width, zone.Width - 40));
         Height = Math.Max(MinHeight, Math.Min(Height, zone.Height - 40));
         WindowState = WindowState.Maximized;
+    }
+
+    // ---- Calculatrice : fenêtre flottante séparée (voir Views/FenetreCalculatrice.cs) ----
+    private Views.FenetreCalculatrice? _calculatrice;
+
+    /// <summary>Crée la fenêtre de la calculatrice et la montre ou la cache selon l'état du modèle.</summary>
+    private void BrancherCalculatrice()
+    {
+        if (DataContext is not MainViewModel principal) return;
+        var modele = principal.Calculatrice;
+        _calculatrice = new Views.FenetreCalculatrice(this, principal);
+        modele.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ViewModels.CalculatriceViewModel.PanneauAffiche)) _calculatrice.Afficher(modele.PanneauAffiche);
+        };
+        // La calculatrice se ferme avec la fenêtre principale.
+        Closed += (_, _) => _calculatrice.Close();
+    }
+
+    /// <summary>
+    /// Ctrl + K : ouvre la calculatrice (exercices de maths) ou y ramène le curseur si elle est déjà ouverte.
+    /// Appelé par le clavier de la fenêtre et par la carte affichée (WebView2), qui garde le clavier quand on a cliqué dedans.
+    /// Ailleurs, un petit message explique pourquoi rien ne s'ouvre.
+    /// </summary>
+    public void RaccourciCalculatrice()
+    {
+        if (DataContext is not MainViewModel principal) return;
+        var calculatrice = principal.Calculatrice;
+        if (!calculatrice.Visible)
+        {
+            Services.ServiceToast.Afficher("Pas de calculatrice ici : elle sert aux exercices de maths.", Controles.Icones.Info);
+            return;
+        }
+        if (calculatrice.EstOuverte) { _calculatrice?.Activate(); _calculatrice?.Vue.FocaliserSaisie(); } // déjà ouverte : le curseur y retourne
+        else calculatrice.EstOuverte = true; // la fenêtre prend elle-même le focus en s'affichant
     }
 
     /// <summary>Nouvel écran : il apparaît en fondu, avec un léger glissement (ou un fondu très court, animations réduites).</summary>
@@ -79,18 +128,12 @@ public partial class MainWindow : Window
             return;
         }
         // Ctrl + K : ouvre la calculatrice (exercices de maths), la ferme si on est dedans, ou y ramène le curseur.
-        if (e.Key == Key.K && Keyboard.Modifiers == ModifierKeys.Control && DataContext is MainViewModel principal)
+        if (e.Key == Key.K && Keyboard.Modifiers == ModifierKeys.Control)
         {
-            var calculatrice = principal.Calculatrice;
             e.Handled = true;
-            if (!calculatrice.Visible) return;
-            if (calculatrice.EstOuverte && PanneauCalculatrice.IsKeyboardFocusWithin) calculatrice.Fermer();
-            else if (calculatrice.EstOuverte) PanneauCalculatrice.FocaliserSaisie();
-            else calculatrice.EstOuverte = true; // le panneau prend lui-même le focus en s'affichant
+            RaccourciCalculatrice();
             return;
         }
-        // Dans la calculatrice, les touches sont pour elle (Entrée, Échap, Espace…) et pas pour la session.
-        if (PanneauCalculatrice.IsKeyboardFocusWithin) return;
         if (e.OriginalSource is TextBoxBase) return;
         // Ctrl, Alt et Windows annoncent un autre raccourci : on ne s'en mêle pas. Maj, elle, est permise :
         // sur un clavier AZERTY, les chiffres de la rangée du haut se tapent avec Maj.

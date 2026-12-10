@@ -10,7 +10,7 @@
         De haut en bas : quitter, étape et avancement ; la mascotte ; le contenu (section ou question) ;
         la saisie facultative ; la consigne ; une seule rangée d'actions à la fois. Résultats : score par section.
     -->
-    <Grid Margin="{StaticResource Marge.Ecran}" MaxWidth="{StaticResource Largeur.Contenu}" ds:Ton.Matiere="{Binding Matiere}">
+    <Grid Margin="{StaticResource Marge.Ecran}" MaxWidth="{DynamicResource Largeur.Contenu}" ds:Ton.Matiere="{Binding Matiere}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />

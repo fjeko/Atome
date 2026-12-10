@@ -42,6 +42,16 @@ public partial class MiseAJourViewModel : ObservableObject
     /// <summary>Choix affichés tant que rien n'est en cours.</summary>
     [ObservableProperty] private bool _choixVisibles = true;
 
+    /// <summary>Notes de version dépliées. Repliées par défaut : le bandeau reste court et ne cache pas l'accueil.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TexteNotes))]
+    private bool _notesOuvertes;
+
+    public string TexteNotes => NotesOuvertes ? "Masquer les nouveautés" : "Quoi de neuf ?";
+
+    [RelayCommand]
+    private void BasculerNotes() => NotesOuvertes = !NotesOuvertes;
+
     [ObservableProperty] private bool _enTelechargement;
 
     /// <summary>Avancement du téléchargement, de 0 à 1.</summary>

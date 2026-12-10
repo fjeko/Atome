@@ -9,12 +9,18 @@
         les cartes ratées à revoir, présentées comme une occasion (avec un lien vers le cours), jamais comme un reproche.
     -->
     <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-        <StackPanel MaxWidth="{StaticResource Largeur.Contenu}" Margin="{StaticResource Marge.Ecran}">
+        <StackPanel MaxWidth="{DynamicResource Largeur.Contenu}" Margin="{StaticResource Marge.Ecran}">
             <v:BandeauMascotte Taille="96" Message="{Binding MessageMascotte}" Humeur="{Binding HumeurMascotte}"
                                HorizontalAlignment="Left" Margin="{StaticResource Marge.Bas.16}" />
 
             <!-- Le bilan, en une carte. -->
-            <Border Style="{StaticResource CarteSurface}" Padding="{StaticResource Remplissage.CarteLarge}">
+            <Border Style="{StaticResource CarteSurface}" Padding="36,32" CornerRadius="20" BorderBrush="{DynamicResource Fusion.AccentBord}">
+                <Border.Background>
+                    <RadialGradientBrush Center="0.92,0.05" GradientOrigin="0.92,0.05" RadiusX="0.75" RadiusY="1.1">
+                        <GradientStop Color="{DynamicResource Fusion.Couleur.Halo}" Offset="0" />
+                        <GradientStop Color="{DynamicResource Fusion.Couleur.Surface}" Offset="1" />
+                    </RadialGradientBrush>
+                </Border.Background>
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -23,15 +29,15 @@
                     <!-- Anneau de réussite. -->
                     <StackPanel VerticalAlignment="Center" Margin="{StaticResource Marge.Droite.24}">
                         <ds:Anneau Width="140" Height="140" Epaisseur="12" Valeur="{Binding TauxReussite}"
-                                   Trait="{DynamicResource Ton.Succes.Trait}" Piste="{DynamicResource Pinceau.Voile}"
+                                   Trait="{DynamicResource Fusion.Degrade}" Piste="{DynamicResource Fusion.Piste}" Effect="{DynamicResource Fusion.Lueur.Barre}"
                                    AutomationProperties.Name="Réussite de la session">
-                            <TextBlock Text="{Binding Reussite}" Style="{StaticResource Texte.Chiffre}" FontSize="{DynamicResource Taille.Titre}" />
+                            <TextBlock Text="{Binding Reussite}" Style="{StaticResource Fusion.Chiffre}" FontSize="28" />
                         </ds:Anneau>
                         <TextBlock Text="de réussite" Style="{StaticResource Texte.Meta}" HorizontalAlignment="Center" Margin="{StaticResource Marge.Haut.8}" />
                     </StackPanel>
 
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding Titre}" Style="{StaticResource Texte.Salut}" />
+                        <TextBlock Text="{Binding Titre}" Style="{StaticResource Texte.Salut}" FontSize="34" FontWeight="Bold" Foreground="{DynamicResource Fusion.Degrade}" />
                         <TextBlock Text="{Binding Objectif}" Style="{StaticResource Texte.Secondaire}" Margin="{StaticResource Marge.Haut.4}"
                                    Visibility="{Binding Objectif, Converter={StaticResource VisibleSi}}" />
                         <WrapPanel Margin="{StaticResource Marge.Haut.16}">

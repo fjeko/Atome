@@ -169,7 +169,9 @@ public partial class TdGroupeViewModel
         DomaineChoisi = domaines.FirstOrDefault(d => d.Nom == _dernierDomaine) ?? domaines[0];
 
         ADesSeancesLues = _bibliotheque.DernieresLectures().Count > 0;
-        _seulementLu = _dernierSeulementLu ?? ADesSeancesLues;
+        // Désactivé par défaut : un nouveau venu doit trouver des exercices du premier coup.
+        // On garde ensuite le dernier choix de l'étudiant (le temps que l'appli reste ouverte).
+        _seulementLu = _dernierSeulementLu ?? false;
         _niveauSolo = _dernierNiveauSolo;
         _dureeChoisie = Durees.FirstOrDefault(d => d.Minutes == _derniereDuree) ?? Durees[1];
         _correctionALaFin = _derniereCorrectionFin ?? _dureeChoisie.Minutes >= 60;

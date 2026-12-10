@@ -112,6 +112,10 @@ public partial class QuestionTdViewModel : ObservableObject
     [ObservableProperty] private EtatCase _etatTexte;
     public IReadOnlyList<ChoixTdViewModel> Choix { get; } = [];
 
+    /// <summary>L'étudiant a commencé à répondre (une case remplie, un texte, un choix) : utile pour confirmer « Quitter ».</summary>
+    public bool ADejaRepondu =>
+        Cases.Any(c => !string.IsNullOrWhiteSpace(c.Valeur)) || !string.IsNullOrWhiteSpace(SaisieTexte) || Choix.Any(c => c.EstChoisi);
+
     /// <summary>Résultat, une fois vérifiée (null avant ; pour une réponse rédigée, ce que l'étudiant a dit).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Bilan))]

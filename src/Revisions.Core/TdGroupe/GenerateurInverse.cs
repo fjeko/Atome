@@ -162,7 +162,7 @@ public sealed class GenerateurInverse : GenerateurASujets
                     ]),
             ],
             "Le tableau donne directement $A$ (une colonne par modèle). Pour revenir des totaux $Y$ à la production $X$ : $X = A^{-1}Y$.",
-            "maths-sq1-s04-s06", TypeExamen: true);
+            "maths-sq1-s04-s06", TypeExamen: true, Matrices: [("A", a)]);
     }
 
     /// <summary>

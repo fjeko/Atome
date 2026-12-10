@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -16,8 +16,12 @@ namespace Revisions.App.ViewModels;
 /// </summary>
 public partial class PlanningViewModel : ObservableObject
 {
-    /// <summary>Largeur de la frise, en pixels.</summary>
-    public const double LargeurFrise = 760;
+    /// <summary>
+    /// Largeur de la frise, en pixels : la colonne de contenu moins les marges de la carte (760 px dans une fenêtre
+    /// normale, jusqu'à 1 060 px en plein écran, voir MainWindow.AdapterLargeurs). Lue à l'ouverture de l'écran.
+    /// </summary>
+    public double LargeurFrise { get; } =
+        (System.Windows.Application.Current?.Resources["Largeur.Contenu"] as double? ?? 980) - 220;
     /// <summary>Hauteur d'une ligne de périodes dans la frise.</summary>
     public const double HauteurLigne = 26;
 
@@ -32,6 +36,9 @@ public partial class PlanningViewModel : ObservableObject
     public bool SansPlanning => _original is null;
     public string Titre { get; } = "";
     public string? Source { get; }
+
+    /// <summary>Chemin complet du fichier de planning (infobulle).</summary>
+    public string? SourceComplete { get; }
 
     /// <summary>Interrupteur général : suivre le planning (priorité des cartes, échéances sur l'accueil).</summary>
     [ObservableProperty]
@@ -75,7 +82,9 @@ public partial class PlanningViewModel : ObservableObject
         }
 
         Titre = _original.Titre;
-        Source = depot.SourceActive();
+        // Le nom du fichier suffit (« plan-reprise-1A-2026-2027.json ») : le chemin complet est en infobulle.
+        SourceComplete = depot.SourceActive();
+        Source = SourceComplete is { Length: > 0 } s ? "Fichier : " + Path.GetFileName(s) : null;
         var reglages = depot.ChargerReglages(_original.Id);
         Suivre = reglages.Suivre;
         MasquerQuiz = reglages.MasquerQuiz;
@@ -128,7 +137,10 @@ public partial class PlanningViewModel : ObservableObject
         if (_chargement) return;
         _depot.DefinirMasquerQuiz(value);
         foreach (var m in Matieres)
+        {
             foreach (var d in m.Devoirs) d.ActualiserVisibilite();
+            m.Placer(); // les repères restants se redistribuent sur leurs lignes
+        }
     }
 
     internal void EnregistrerMatiere(string matiere, bool suivie)
@@ -292,6 +304,9 @@ public sealed record RepereMois(string Nom, double Gauche);
 /// <summary>Une matière du planning : son interrupteur, sa frise et ses dates.</summary>
 public partial class MatierePlanning : ObservableObject
 {
+    /// <summary>Nom lu par les lecteurs d'écran (sinon ils liraient le nom de la classe).</summary>
+    public override string ToString() => Nom;
+
     private readonly PlanningViewModel _ecran;
 
     public string Nom { get; }
@@ -306,7 +321,12 @@ public partial class MatierePlanning : ObservableObject
     [ObservableProperty]
     private double _hauteurFrise;
 
-    public double HauteurPeriodes => HauteurFrise - 24;
+    /// <summary>Haut de la zone des devoirs (sous les lignes de périodes).</summary>
+    [ObservableProperty]
+    private double _hauteurPeriodes;
+
+    /// <summary>Hauteur d'une ligne de repères de devoirs.</summary>
+    private const double HauteurLigneDevoirs = 16;
 
     public MatierePlanning(PlanningViewModel ecran, string nom, bool suivie, List<PeriodePlanning> periodes, List<DevoirPlanning> devoirs)
     {
@@ -320,7 +340,6 @@ public partial class MatierePlanning : ObservableObject
     }
 
     partial void OnSuivieChanged(bool value) => _ecran.EnregistrerMatiere(Nom, value);
-    partial void OnHauteurFriseChanged(double value) => OnPropertyChanged(nameof(HauteurPeriodes));
 
     /// <summary>
     /// Place les périodes dans la frise : chaque période prend la première ligne libre,
@@ -328,20 +347,36 @@ public partial class MatierePlanning : ObservableObject
     /// </summary>
     internal void Placer()
     {
-        var finsDesLignes = new List<DateOnly>();
-        foreach (var p in Periodes.OrderBy(p => p.Debut))
+        // Bord droit (en pixels) de ce qui occupe chaque ligne : la barre, ou son nom s'il est écrit à côté.
+        var finsDesLignes = new List<double>();
+        foreach (var p in Periodes.OrderBy(p => p.DebutDate))
         {
-            int ligne = finsDesLignes.FindIndex(f => f < p.DebutDate);
+            p.Mesurer();
+            int ligne = finsDesLignes.FindIndex(f => f + 4 <= p.Gauche);
             if (ligne < 0)
             {
-                finsDesLignes.Add(p.FinDate);
+                finsDesLignes.Add(p.BordDroit);
                 ligne = finsDesLignes.Count - 1;
             }
-            else finsDesLignes[ligne] = p.FinDate;
+            else finsDesLignes[ligne] = p.BordDroit;
             p.Placer(ligne);
         }
-        foreach (var d in Devoirs) d.Placer();
-        HauteurFrise = Math.Max(1, finsDesLignes.Count) * PlanningViewModel.HauteurLigne + 24;
+        // Devoirs : même principe, deux codes proches (« QZ3 », « DV2 ») passent sur deux lignes au lieu de se chevaucher.
+        var finsDevoirs = new List<double>();
+        foreach (var d in Devoirs.Where(d => d.Visible).OrderBy(d => d.Lundi))
+        {
+            d.Placer();
+            int ligne = finsDevoirs.FindIndex(f => f + 4 <= d.Gauche);
+            if (ligne < 0)
+            {
+                finsDevoirs.Add(d.BordDroit);
+                ligne = finsDevoirs.Count - 1;
+            }
+            else finsDevoirs[ligne] = d.BordDroit;
+            d.Haut = ligne * HauteurLigneDevoirs;
+        }
+        HauteurPeriodes = Math.Max(1, finsDesLignes.Count) * PlanningViewModel.HauteurLigne;
+        HauteurFrise = HauteurPeriodes + Math.Max(1, finsDevoirs.Count) * HauteurLigneDevoirs + 8;
     }
 
     internal PlanningViewModel Ecran => _ecran;
@@ -350,6 +385,9 @@ public partial class MatierePlanning : ObservableObject
 /// <summary>Une période : barre de la frise et ses deux dates modifiables.</summary>
 public partial class PeriodePlanning : ObservableObject
 {
+    /// <summary>Nom lu par les lecteurs d'écran (sinon ils liraient le nom de la classe).</summary>
+    public override string ToString() => Bulle;
+
     private readonly PlanningViewModel _ecran;
     private readonly Periode _original;
     internal MatierePlanning Matiere { get; set; } = null!;
@@ -426,10 +464,26 @@ public partial class PeriodePlanning : ObservableObject
         Fin = _original.Fin.ToDateTime(TimeOnly.MinValue);
     }
 
-    internal void Placer(int ligne)
+    /// <summary>Le nom ne tient pas dans la barre (période courte) : il est écrit juste à sa droite.</summary>
+    [ObservableProperty]
+    private bool _libelleDehors;
+
+    /// <summary>Bord droit de la place occupée : fin de la barre, ou fin du nom écrit à côté.</summary>
+    internal double BordDroit => Gauche + Largeur + (LibelleDehors ? 6 + LargeurLibelle : 0);
+
+    /// <summary>Largeur approximative du nom (police Méta, environ 6,5 px par caractère, plus les marges).</summary>
+    private double LargeurLibelle => Libelle.Length * 6.5 + 12;
+
+    /// <summary>Position horizontale et largeur de la barre, d'après les dates.</summary>
+    internal void Mesurer()
     {
         Gauche = _ecran.Position(DebutDate);
         Largeur = Math.Max(4, _ecran.Position(FinDate.AddDays(1)) - Gauche);
+        LibelleDehors = Largeur < LargeurLibelle;
+    }
+
+    internal void Placer(int ligne)
+    {
         Haut = ligne * PlanningViewModel.HauteurLigne;
         EnCours = _ecran.Aujourdhui >= DebutDate && _ecran.Aujourdhui <= FinDate;
     }
@@ -438,6 +492,9 @@ public partial class PeriodePlanning : ObservableObject
 /// <summary>Un devoir : repère dans la frise et sa semaine modifiable.</summary>
 public partial class DevoirPlanning : ObservableObject
 {
+    /// <summary>Nom lu par les lecteurs d'écran (sinon ils liraient le nom de la classe).</summary>
+    public override string ToString() => Code;
+
     private readonly PlanningViewModel _ecran;
     private readonly Devoir _original;
     internal MatierePlanning Matiere { get; set; } = null!;
@@ -481,11 +538,18 @@ public partial class DevoirPlanning : ObservableObject
         _ecran.EnregistrerSurcharge(_original.Cle, Modifie ? new Surcharge(Lundi, null) : null);
         OnPropertyChanged(nameof(Texte));
         OnPropertyChanged(nameof(Bulle));
-        Placer();
+        Matiere.Placer();
     }
 
     [RelayCommand]
     private void Reinitialiser() => Semaine = _original.Semaine.ToDateTime(TimeOnly.MinValue);
+
+    /// <summary>Ligne du repère sous les périodes (voir MatierePlanning.Placer).</summary>
+    [ObservableProperty]
+    private double _haut;
+
+    /// <summary>Bord droit du repère : triangle (10 px), marge, puis le code (environ 6,5 px par caractère).</summary>
+    internal double BordDroit => Gauche + 14 + Code.Length * 6.5;
 
     internal void Placer() => Gauche = _ecran.Position(Lundi.AddDays(6)) - 5;
 

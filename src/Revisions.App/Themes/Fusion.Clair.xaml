@@ -1,0 +1,84 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!--
+        Fusion · thème clair (indigo #4F46E5) (docs/design-atome.md). Tokens de « Fusion-systeme » : couleurs, dégradé, lueurs.
+        Ce dictionnaire est échangé à chaud par Services/ServiceFusion.cs selon le thème Windows (ou le choix des Réglages) :
+        les styles (Fusion.xaml) s'y réfèrent en DynamicResource, donc tout change sans redémarrer.
+        Règles : pas de rouge alarme (le « raté » est un corail doux), une lueur sur 4 éléments par écran au maximum.
+    -->
+
+    <!-- ===== Neutres ===== -->
+    <Color x:Key="Fusion.Couleur.Fond">#F3F5FA</Color>
+    <Color x:Key="Fusion.Couleur.Surface">#FFFFFF</Color>
+    <Color x:Key="Fusion.Couleur.Bordure">#E3E7F1</Color>
+    <Color x:Key="Fusion.Couleur.Texte">#0F1430</Color>
+    <Color x:Key="Fusion.Couleur.Attenue">#5A6285</Color>
+    <Color x:Key="Fusion.Couleur.Libelle">#6B7399</Color>
+    <!-- Fond creusé (options, zones de code), rail des barres, fond des puces. -->
+    <Color x:Key="Fusion.Couleur.Creux">#F3F5FA</Color>
+    <Color x:Key="Fusion.Couleur.Piste">#E3E7F1</Color>
+    <Color x:Key="Fusion.Couleur.Puce">#EEF1F8</Color>
+
+    <!-- ===== Couleurs de sens ===== -->
+    <Color x:Key="Fusion.Couleur.Accent">#4F46E5</Color>
+    <Color x:Key="Fusion.Couleur.Accent2">#06B6D4</Color>
+    <Color x:Key="Fusion.Couleur.Ok">#14B8A6</Color>
+    <Color x:Key="Fusion.Couleur.Corail">#E11D48</Color>
+    <Color x:Key="Fusion.Couleur.Ambre">#B45309</Color>
+    <Color x:Key="Fusion.Couleur.Or">#B45309</Color>
+    <!-- Halo diffus du fond de la page (un seul, en haut), et couleurs de la mascotte (orbites et électrons). -->
+    <Color x:Key="Fusion.Couleur.Halo">#DDE3FB</Color>
+    <Color x:Key="Fusion.Couleur.OrbiteA">#B30891B2</Color>
+    <Color x:Key="Fusion.Couleur.OrbiteB">#996366F1</Color>
+    <Color x:Key="Fusion.Couleur.ElectronA">#6366F1</Color>
+    <Color x:Key="Fusion.Couleur.ElectronB">#06B6D4</Color>
+    <Color x:Key="Fusion.Couleur.HaloVide">#00DDE3FB</Color>
+    <SolidColorBrush x:Key="Fusion.OrbiteA" Color="{StaticResource Fusion.Couleur.OrbiteA}" />
+    <SolidColorBrush x:Key="Fusion.OrbiteB" Color="{StaticResource Fusion.Couleur.OrbiteB}" />
+    <SolidColorBrush x:Key="Fusion.ElectronA" Color="{StaticResource Fusion.Couleur.ElectronA}" />
+    <SolidColorBrush x:Key="Fusion.ElectronB" Color="{StaticResource Fusion.Couleur.ElectronB}" />
+
+    <SolidColorBrush x:Key="Fusion.Fond" Color="{StaticResource Fusion.Couleur.Fond}" />
+    <SolidColorBrush x:Key="Fusion.Surface" Color="{StaticResource Fusion.Couleur.Surface}" />
+    <SolidColorBrush x:Key="Fusion.Bordure" Color="{StaticResource Fusion.Couleur.Bordure}" />
+    <SolidColorBrush x:Key="Fusion.Texte" Color="{StaticResource Fusion.Couleur.Texte}" />
+    <SolidColorBrush x:Key="Fusion.Attenue" Color="{StaticResource Fusion.Couleur.Attenue}" />
+    <SolidColorBrush x:Key="Fusion.Libelle" Color="{StaticResource Fusion.Couleur.Libelle}" />
+    <SolidColorBrush x:Key="Fusion.Creux" Color="{StaticResource Fusion.Couleur.Creux}" />
+    <SolidColorBrush x:Key="Fusion.Piste" Color="{StaticResource Fusion.Couleur.Piste}" />
+    <SolidColorBrush x:Key="Fusion.Puce" Color="{StaticResource Fusion.Couleur.Puce}" />
+    <SolidColorBrush x:Key="Fusion.Accent" Color="{StaticResource Fusion.Couleur.Accent}" />
+    <SolidColorBrush x:Key="Fusion.Accent2" Color="{StaticResource Fusion.Couleur.Accent2}" />
+    <SolidColorBrush x:Key="Fusion.Ok" Color="{StaticResource Fusion.Couleur.Ok}" />
+    <SolidColorBrush x:Key="Fusion.Corail" Color="{StaticResource Fusion.Couleur.Corail}" />
+    <SolidColorBrush x:Key="Fusion.Ambre" Color="{StaticResource Fusion.Couleur.Ambre}" />
+    <SolidColorBrush x:Key="Fusion.Or" Color="{StaticResource Fusion.Couleur.Or}" />
+    <!-- Texte posé sur l'accent (bouton principal) et variantes lisibles comme texte sur la surface. -->
+    <SolidColorBrush x:Key="Fusion.SurAccent" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="Fusion.AccentTexte" Color="#4F46E5" />
+    <SolidColorBrush x:Key="Fusion.OkTexte" Color="#0F766E" />
+
+    <!-- ===== Voiles (fond et bordure des boutons de note, de l'option juste) ===== -->
+    <SolidColorBrush x:Key="Fusion.CorailFond" Color="#E11D48" Opacity="0.10" />
+    <SolidColorBrush x:Key="Fusion.CorailBord" Color="#E11D48" Opacity="0.40" />
+    <SolidColorBrush x:Key="Fusion.AmbreFond" Color="#B45309" Opacity="0.10" />
+    <SolidColorBrush x:Key="Fusion.AmbreBord" Color="#B45309" Opacity="0.40" />
+    <SolidColorBrush x:Key="Fusion.AccentFond" Color="#4F46E5" Opacity="0.12" />
+    <SolidColorBrush x:Key="Fusion.AccentBord" Color="#4F46E5" Opacity="0.50" />
+    <SolidColorBrush x:Key="Fusion.OkFond" Color="#14B8A6" Opacity="0.12" />
+    <SolidColorBrush x:Key="Fusion.OkBord" Color="#14B8A6" Opacity="0.45" />
+
+    <!-- ===== Dégradé accent → accent2 (barres, anneaux) ===== -->
+    <LinearGradientBrush x:Key="Fusion.Degrade" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#4F46E5" Offset="0" />
+        <GradientStop Color="#06B6D4" Offset="1" />
+    </LinearGradientBrush>
+
+    <!-- ===== Lueurs : 4 par écran au plus (bouton principal, anneau ou barre de progression, mascotte, barre d'XP).
+              Jamais sur une liste. En thème clair : une ombre douce à la place. ===== -->
+    <DropShadowEffect x:Key="Fusion.Lueur.Bouton" Color="#1B2250" BlurRadius="14" ShadowDepth="3" Direction="270" Opacity="0.22" />
+    <DropShadowEffect x:Key="Fusion.Lueur.Barre" Color="#1B2250" BlurRadius="6" ShadowDepth="3" Direction="270" Opacity="0.18" />
+    <DropShadowEffect x:Key="Fusion.Lueur.Mascotte" Color="#1B2250" BlurRadius="10" ShadowDepth="3" Direction="270" Opacity="0.22" />
+    <!-- Ombre de la carte principale (pas une lueur). -->
+    <DropShadowEffect x:Key="Fusion.Ombre.Carte" Color="#1B2250" BlurRadius="32" ShadowDepth="10" Direction="270" Opacity="0.10" />
+</ResourceDictionary>

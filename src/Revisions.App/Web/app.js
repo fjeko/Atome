@@ -84,7 +84,7 @@
         droite.className = "colonne";
         const titreDroite = document.createElement("div");
         titreDroite.className = "etiquette";
-        titreDroite.textContent = "Réponse";
+        titreDroite.textContent = bloc.classList.contains("code") ? "Une solution possible" : "Réponse";
         const bonne = document.createElement("div");
         bonne.innerHTML = md.render(element.markdown || "");
         droite.append(titreDroite, bonne);
@@ -252,6 +252,8 @@
     }
     // Animations réduites (réglage d'Atome ou de Windows) : de simples fondus très courts.
     document.documentElement.classList.toggle("reduit", (variables || {})["--animations"] === "0");
+    // Habillage « Fusion » (écran de révision) : voir les règles « html.fusion » de app.css.
+    document.documentElement.classList.toggle("fusion", (variables || {})["--fusion"] === "1");
   }
 
   if (hote) hote.addEventListener("message", (e) => {
@@ -262,6 +264,12 @@
   // Les touches utiles sont relayées à l'application (sinon les raccourcis ne marcheraient
   // plus dès qu'on clique dans le contenu).
   document.addEventListener("keydown", (e) => {
+    // Ctrl + K : la calculatrice (l'application décide si elle a sa place ici).
+    if (e.ctrlKey && !e.altKey && !e.metaKey && e.code === "KeyK") {
+      e.preventDefault();
+      envoyer({ type: "calculatrice" });
+      return;
+    }
     if (e.ctrlKey || e.altKey || e.metaKey) return;
     // Entrée ou Espace sur un bouton 🔊 : c'est le bouton qui les reçoit (lecture au clavier).
     if (e.target && e.target.classList && e.target.classList.contains("ecouter")) return;
@@ -284,6 +292,17 @@
       envoyer({ type: "lien", href: lien.getAttribute("href") || "" });
     }
   });
+
+  // Hauteur du contenu, envoyée à l'application à chaque changement : la carte de révision
+  // peut ainsi épouser son contenu au lieu de laisser un grand vide en bas.
+  let derniereHauteur = -1;
+  const signalerHauteur = () => {
+    const corps = getComputedStyle(document.body);
+    const h = Math.ceil(document.body.getBoundingClientRect().height
+      + parseFloat(corps.marginTop || 0) + parseFloat(corps.marginBottom || 0));
+    if (h !== derniereHauteur) { derniereHauteur = h; envoyer({ type: "hauteur", hauteur: h }); }
+  };
+  if (window.ResizeObserver) new ResizeObserver(signalerHauteur).observe(document.body);
 
   envoyer({ type: "pret" });
 })();

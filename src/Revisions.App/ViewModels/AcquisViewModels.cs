@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -24,6 +24,9 @@ public static class ListesAcquis
 /// <summary>Une ligne de l'arbre des acquis : un niveau (matière, partie, séquence) ou une séance.</summary>
 public partial class NoeudAcquis : ObservableObject
 {
+    /// <summary>Nom lu par les lecteurs d'écran (sinon ils liraient le nom de la classe).</summary>
+    public override string ToString() => Titre;
+
     public required string Titre { get; init; }
     /// <summary>Clés des niveaux depuis la matière (une séance se termine par « § » + identifiant du pack).</summary>
     public required List<string> Cles { get; init; }

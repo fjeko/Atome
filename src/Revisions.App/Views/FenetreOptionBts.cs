@@ -16,6 +16,6 @@ public sealed class FenetreOptionBts() : FenetreDialogue(
         new ChoixDialogue("Plus tard", "plus-tard", Annulation: true),
         new ChoixDialogue("Je ne sais pas encore", OptionBts.LesDeux),
         new ChoixDialogue("SISR", OptionBts.Sisr),
-        new ChoixDialogue("SLAM", OptionBts.Slam, Principal: true),
+        new ChoixDialogue("SLAM", OptionBts.Slam),
     ],
     Humeur.Contente);

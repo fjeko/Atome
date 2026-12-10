@@ -21,7 +21,7 @@
         </Style>
     </UserControl.Resources>
 
-    <Grid Margin="{StaticResource Marge.Ecran}" MaxWidth="{StaticResource Largeur.Contenu}" ds:Ton.Matiere="{Binding Matiere}">
+    <Grid Margin="{StaticResource Marge.Ecran}" MaxWidth="{DynamicResource Largeur.Contenu}" ds:Ton.Matiere="{Binding Matiere}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />

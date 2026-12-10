@@ -61,7 +61,7 @@
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-        <StackPanel MaxWidth="{StaticResource Largeur.Contenu}" Margin="{StaticResource Marge.Ecran}">
+        <StackPanel MaxWidth="{DynamicResource Largeur.Contenu}" Margin="{StaticResource Marge.Ecran}">
             <Button Content="Accueil" Command="{Binding RetourCommand}" Style="{StaticResource BoutonFantome}" ds:Forme.Icone="{x:Static ds:Icones.Retour}"
                     HorizontalAlignment="Left" Margin="-10,0,0,8" />
             <TextBlock Text="Autre révision" Style="{StaticResource Texte.Titre}" />
