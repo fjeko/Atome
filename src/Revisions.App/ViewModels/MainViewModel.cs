@@ -344,6 +344,9 @@ public partial class MainViewModel(
                 baseDeDonnees.SauvegarderSiNecessaire(jour);
                 SauvegarderAilleurs(jour);
                 Journal.Etape("Sauvegarde quotidienne finie");
+                // Noms des collections, anglais A1 → C1 à part, anciennes séances libres retirées (après la sauvegarde).
+                int retires = services.GetRequiredService<EntretienCollections>().Appliquer(etat.DossierCoursLibres);
+                if (retires > 0) Journal.Info("Collections", $"{retires} ancienne(s) séance(s) libre(s) retirée(s)");
                 var resultatsImport = ImporterDossier();
                 Journal.Etape($"Scan des packs fini ({resultatsImport.Count} fichiers)");
                 // Cours libres livrés avec Atome : mise à jour si activés, proposition au premier lancement.

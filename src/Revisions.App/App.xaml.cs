@@ -271,6 +271,7 @@ public partial class App : Application
             services.AddSingleton<ImportateurPacks>();
             services.AddSingleton<DepotCoursLibres>();
             services.AddSingleton<DepotCollections>();
+            services.AddSingleton<EntretienCollections>();
             services.AddSingleton<DepotOption>();
             services.AddSingleton<DepotPositionnement>();
             services.AddSingleton<ServiceVoixNaturelle>();

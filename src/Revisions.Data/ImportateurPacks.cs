@@ -182,13 +182,17 @@ public sealed class ImportateurPacks(BaseDeDonnees baseDeDonnees, TimeProvider h
     private static void Enregistrer(SqliteConnection connexion, SqliteTransaction transaction, Pack pack,
         string fichier, string empreinte, string maintenant, string collection)
     {
-        // Matière : créée si elle n'existe pas encore.
+        // Matière : créée si elle n'existe pas encore. Le parcours d'anglais A1 → C1 (ids « en-… ») a sa propre matière,
+        // pour ne pas se mélanger à l'« Anglais » du BTS (Bloc 5) : les deux n'ont pas la même collection.
+        bool anglaisGeneral = pack.Id.StartsWith(Collections.PrefixeAnglais, StringComparison.Ordinal);
+        string matiere = anglaisGeneral ? Collections.MatiereAnglais : pack.Matiere;
+        string? bloc = anglaisGeneral ? Collections.BlocAnglais : pack.Bloc;
         connexion.Execute(
             """
-            INSERT INTO matiere (nom, bloc) VALUES (@Matiere, @Bloc)
+            INSERT INTO matiere (nom, bloc) VALUES (@matiere, @bloc)
             ON CONFLICT(nom) DO UPDATE SET bloc = COALESCE(excluded.bloc, bloc)
-            """, new { pack.Matiere, pack.Bloc }, transaction);
-        long matiereId = connexion.ExecuteScalar<long>("SELECT id FROM matiere WHERE nom = @Matiere", new { pack.Matiere }, transaction);
+            """, new { matiere, bloc }, transaction);
+        long matiereId = connexion.ExecuteScalar<long>("SELECT id FROM matiere WHERE nom = @matiere", new { matiere }, transaction);
 
         // Pack : inséré, ou mis à jour s'il existe (même identifiant).
         connexion.Execute(

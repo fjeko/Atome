@@ -33,8 +33,9 @@ Pour travailler une séance précise tout de suite : ouvre-la et clique sur **R�
 
 Chaque pack appartient à une **collection**, selon d'où il vient :
 
-- **Cours libres** : ceux livrés avec Atome ;
-- **Mes packs** : ceux du dossier des packs ;
+- **Cours BTS SIO** : les cours libres livrés avec Atome ;
+- **Cours d'anglais A1 → C1** : le parcours d'anglais livré avec Atome ;
+- **Pack perso** : tes propres packs, ceux du dossier des packs (proposé seulement si tu en as) ;
 - **Importé : …** (ou « Contenu de … ») : un fichier `.atome` reçu d'un camarade ;
 - **Imports manuels** : les fichiers ajoutés avec **Bibliothèque → Importer…**.
 

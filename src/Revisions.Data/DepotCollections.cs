@@ -33,6 +33,7 @@ public sealed class DepotCollections(BaseDeDonnees baseDeDonnees)
             LEFT JOIN pack p ON p.collection = c.cle
             LEFT JOIN carte ca ON ca.pack_id = p.id AND ca.archivee IN (0, 2)
             GROUP BY c.cle
+            HAVING c.cle <> 'mes-packs' OR COUNT(DISTINCT p.id) > 0   -- « Pack perso » : seulement s'il y a des packs perso
             """);
         return Collections.Trier(lignes.Select(l => new InfoCollection(l.Cle, l.Nom, (int)l.Cours, (int)l.Cartes, l.Masque == 0))).ToList();
     }
@@ -41,6 +42,9 @@ public sealed class DepotCollections(BaseDeDonnees baseDeDonnees)
     internal static bool DeclarerEtDireSiMasquee(SqliteConnection connexion, SqliteTransaction? transaction, string cle, string nom)
     {
         connexion.Execute("INSERT OR IGNORE INTO collection (cle, nom) VALUES (@cle, @nom)", new { cle, nom }, transaction);
+        // Les deux collections livrées avec Atome portent toujours leur nom officiel (renommé dans une version récente).
+        if (cle is Collections.Libres or Collections.Anglais)
+            connexion.Execute("UPDATE collection SET nom = @nom WHERE cle = @cle AND nom <> @nom", new { cle, nom }, transaction);
         return connexion.ExecuteScalar<long>("SELECT masque FROM collection WHERE cle = @cle", new { cle }, transaction) != 0;
     }
 

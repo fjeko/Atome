@@ -25,10 +25,17 @@ public static class Collections
     public const string PrefixeAnglais = "en-";
     private const string PrefixeImporte = "importe:";
 
-    public const string NomLibres = "Cours libres";
-    public const string NomMesPacks = "Mes packs";
+    public const string NomLibres = "Cours BTS SIO";
+    public const string NomMesPacks = "Pack perso";
     public const string NomManuel = "Imports manuels";
-    public const string NomAnglais = "Anglais";
+    public const string NomAnglais = "Cours d'anglais A1 → C1";
+
+    /// <summary>
+    /// Matière (et bloc) des packs du parcours d'anglais A1 → C1 : leur propre tuile dans la Bibliothèque,
+    /// distincte de la matière « Anglais » (Bloc 5) des séances libres d'anglais du BTS.
+    /// </summary>
+    public const string MatiereAnglais = "Anglais général";
+    public const string BlocAnglais = "Langue";
 
     /// <summary>Phrase affichée quand l'étudiant essaie de masquer la dernière collection visible.</summary>
     public const string MessageDerniere =

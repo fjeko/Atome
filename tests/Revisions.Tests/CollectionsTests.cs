@@ -133,7 +133,7 @@ public sealed class CollectionsTests : IDisposable
         var liste = _collections.Lister();
         var parCle = liste.ToDictionary(c => c.Cle);
         Assert.Equal(["libres", "mes-packs", "importe:ami", "manuel"], liste.Select(c => c.Cle)); // ordre d'affichage
-        Assert.Equal(new InfoCollection("libres", "Cours libres", 1, 3, true), parCle["libres"]);
+        Assert.Equal(new InfoCollection("libres", "Cours BTS SIO", 1, 3, true), parCle["libres"]);
         Assert.Equal("Contenu de Léa", parCle["importe:ami"].Nom);
         Assert.Equal(1, parCle["manuel"].NbCours);
     }
