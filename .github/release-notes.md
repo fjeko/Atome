@@ -23,5 +23,6 @@ Atome est livré avec **537 cours libres**, basés sur le référentiel officiel
 - **Thèmes simplifiés** : Comme Windows, Clair, Sombre, Crépuscule, Braise, Menthe et Rose. Si tu utilisais un thème retiré, Atome repasse sur « Comme Windows » (tu peux en rechoisir un dans Réglages).
 - **Deux nouveaux thèmes « Sauge » (clair) et « Sauge nuit » (sombre)**, aux couleurs de mon portfolio, avec un quadrillage de fond qui réagit à la souris.
 - **Calculatrice des TD** : elle s'ouvre dans sa propre fenêtre et reprend les matrices de l'énoncé.
+- **Réponse retournée** : l’encadré « Réponse » a maintenant les mêmes marges que « Ta réponse », et les formules sont à la bonne taille.
 - Corrections et retouches un peu partout (planning, statistiques, acquis, fin de séance).
 - Tes données et ta progression sont conservées.

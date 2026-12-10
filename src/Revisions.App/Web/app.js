@@ -86,6 +86,7 @@
         titreDroite.className = "etiquette";
         titreDroite.textContent = bloc.classList.contains("code") ? "Une solution possible" : "Réponse";
         const bonne = document.createElement("div");
+        bonne.className = "reponse"; // même cadre et mêmes marges que « Ta réponse » (.saisie)
         bonne.innerHTML = md.render(element.markdown || "");
         droite.append(titreDroite, bonne);
         bloc.append(gauche, droite);
