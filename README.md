@@ -20,19 +20,19 @@
 > gamification qui ne punit jamais une absence. Des **cours libres** sont livrés avec, pour commencer tout de suite.
 
 <p align="center">
-  <img src="docs/images/accueil.png" alt="Accueil : la session du jour en un clic" width="49%">
-  <img src="docs/images/lecture.png" alt="Lecture d'un cours avec formule et tableau" width="49%">
+  <img src="docs/images/accueil.png" alt="Accueil : la séance du jour, l'objectif, la série et le niveau" width="49%">
+  <img src="docs/images/bibliotheque.png" alt="Bibliothèque : une tuile par matière, et le choix des collections à afficher" width="49%">
 </p>
 <p align="center">
-  <img src="docs/images/session.png" alt="Session de révision : QCM, notes en couleur et en texte" width="49%">
-  <img src="docs/images/bibliotheque.png" alt="Bibliothèque : une tuile colorée par matière, avec sa maîtrise" width="49%">
+  <img src="docs/images/lecture.png" alt="Lecture d'un cours avec formules et tableau" width="49%">
+  <img src="docs/images/session.png" alt="Session de révision : ta réponse à côté de la correction, puis ta note de 1 à 4" width="49%">
 </p>
 <p align="center">
-  <img src="docs/images/statistiques.png" alt="Statistiques : régularité sur 12 semaines et courbe sur 30 jours" width="49%">
+  <img src="docs/images/td.png" alt="TD guidé : exercice corrigé étape par étape" width="49%">
+  <img src="docs/images/anglais.png" alt="Parcours d'anglais général du A1 au C1" width="49%">
+</p>
+<p align="center">
   <img src="docs/images/themes.png" alt="Le même accueil en thème clair" width="49%">
-</p>
-<p align="center">
-  <img src="docs/images/reglages.png" alt="Réglages : thème, couleur d'accent, taille du texte, animations, sons, mascotte" width="49%">
 </p>
 
 **Atome** est mon tout premier projet. Il a été **entièrement généré par une IA (Claude, d'Anthropic)** :
