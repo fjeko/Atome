@@ -17,6 +17,8 @@ Le code est entièrement visible dans ce dépôt si tu veux vérifier.
 Atome est livré avec **537 cours libres**, basés sur le référentiel officiel du programme de 1ère année de BTS SIO, **option SLAM et option SISR**, pour commencer tout de suite. Pour réviser tes propres cours, lis la section « Créer ses propres packs » du README ; le pack d’exemple (`samples/exemple.json`) permet aussi d’essayer l’application.
 
 ## Nouveautés
+- **Trois collections au choix dans la Bibliothèque** : « Cours BTS SIO », « Cours d'anglais A1 → C1 » et « Pack perso » (si tu as ton propre pack). Le parcours d'anglais A1 → C1 a maintenant sa propre tuile, séparée de l'anglais du BTS.
+- Les anciennes séances libres qui ne sont plus livrées avec Atome sont retirées automatiquement (fini les doublons).
 - **Nouveau look « Fusion »** : nouvelles polices (Sora et JetBrains Mono), couleurs plus vives en sombre comme en clair, mascotte animée, et un écran de révision entièrement repensé. Par défaut, Atome suit maintenant le mode clair ou sombre de Windows.
 - **Thèmes simplifiés** : Comme Windows, Clair, Sombre, Crépuscule, Braise, Menthe et Rose. Si tu utilisais un thème retiré, Atome repasse sur « Comme Windows » (tu peux en rechoisir un dans Réglages).
 - **Calculatrice des TD** : elle s'ouvre dans sa propre fenêtre et reprend les matrices de l'énoncé.
