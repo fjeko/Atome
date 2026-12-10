@@ -17,6 +17,8 @@ Le code est entièrement visible dans ce dépôt si tu veux vérifier.
 Atome est livré avec **537 cours libres**, basés sur le référentiel officiel du programme de 1ère année de BTS SIO, **option SLAM et option SISR**, pour commencer tout de suite. Pour réviser tes propres cours, lis la section « Créer ses propres packs » du README ; le pack d’exemple (`samples/exemple.json`) permet aussi d’essayer l’application.
 
 ## Nouveautés
-- **Le Bloc 2 SISR est inclus** : 97 cours libres et 926 cartes, entièrement relus (commandes et calculs vérifiés). Au programme : câblage, adressage IPv4 et IPv6, DHCP et DNS, VLAN, routage, NAT et pare-feu, Windows Server et Active Directory, GPO, VyOS, stockage et administration Linux, SSH, PowerShell, scripts bash, dépannage, supervision et sauvegarde.
-- **Option SLAM / SISR** : Atome te demande une fois ton option et n'affiche que le Bloc 2 qui te concerne. Tu peux la changer dans Réglages → Révision, sans rien perdre.
+- **Nouveau look « Fusion »** : nouvelles polices (Sora et JetBrains Mono), couleurs plus vives en sombre comme en clair, mascotte animée, et un écran de révision entièrement repensé. Par défaut, Atome suit maintenant le mode clair ou sombre de Windows.
+- **Thèmes simplifiés** : Comme Windows, Clair, Sombre, Crépuscule, Braise, Menthe et Rose. Si tu utilisais un thème retiré, Atome repasse sur « Comme Windows » (tu peux en rechoisir un dans Réglages).
+- **Calculatrice des TD** : elle s'ouvre dans sa propre fenêtre et reprend les matrices de l'énoncé.
+- Corrections et retouches un peu partout (planning, statistiques, acquis, fin de séance).
 - Tes données et ta progression sont conservées.
