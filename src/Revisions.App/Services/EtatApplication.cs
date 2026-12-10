@@ -114,6 +114,10 @@ public sealed class EtatApplication(TimeProvider horloge, DepotProfil profil)
         ServiceTheme.Appliquer(Palette, theme.Sombre, Reglages.TailleTexte / 100.0);
         // Design « Fusion » : mêmes mode sombre / clair que le thème (donc celui de Windows si « Comme Windows »).
         ServiceFusion.Appliquer(Palette.Sombre);
+        // Quadrillage de fond (Controles/GrilleReactive) : seulement avec les thèmes Sauge, couleur du portfolio.
+        if (theme.Cle == "sauge") System.Windows.Application.Current.Resources["Grille.Ligne"] = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(15, 44, 106, 76));
+        else if (theme.Cle == "sauge-nuit") System.Windows.Application.Current.Resources["Grille.Ligne"] = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(10, 143, 202, 165));
+        else System.Windows.Application.Current.Resources.Remove("Grille.Ligne");
         Mouvement.ReductionDemandee = Reglages.ReduireAnimations;
         ServiceSons.Actifs = Reglages.Sons;
         ThemeChange?.Invoke();

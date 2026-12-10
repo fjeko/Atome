@@ -112,7 +112,9 @@
                 Background="{DynamicResource Fusion.Halo}" Opacity="{DynamicResource Halo.Opacite}" />
 
         <!-- ===== Écran courant (vue choisie d'après le type du ViewModel, voir App.xaml) ===== -->
-        <!-- Chaque nouvel écran apparaît en fondu avec un léger glissement (Services/Mouvement.cs). -->        <ContentControl x:Name="Ecran" Grid.Column="1" Content="{Binding VueCourante, NotifyOnTargetUpdated=True}"
+        <!-- Chaque nouvel écran apparaît en fondu avec un léger glissement (Services/Mouvement.cs). -->        <!-- Quadrillage réactif du thème Sauge, sous les écrans transparents (Accueil, Bibliothèque, Réglages…). -->
+        <ds:GrilleReactive Grid.Column="1" Grid.RowSpan="3" />
+        <ContentControl x:Name="Ecran" Grid.Column="1" Content="{Binding VueCourante, NotifyOnTargetUpdated=True}"
                         Binding.TargetUpdated="EcranChange" Focusable="False" />
 
         <!-- ===== Bandeaux, posés en bas du contenu ===== -->

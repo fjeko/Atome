@@ -53,6 +53,9 @@ public static class Themes
         new("braise", "Braise", true, Couleur.Parse("#FF7A59"), Couleur.Parse("#1F1311"), Couleur.Parse("#2B1B17")),
         new("menthe", "Menthe", false, Couleur.Parse("#0F7B5F"), Couleur.Parse("#E8F3EE"), Couleur.Parse("#F6FBF8")),
         new("rose", "Rose", false, Couleur.Parse("#C2256D"), Couleur.Parse("#FCEEF5"), Couleur.Parse("#FFF8FB")),
+        // Thèmes « Sauge » : même direction artistique que le portfolio de Florian (crème et vert sauge / noir verdâtre), avec un quadrillage de fond.
+        new("sauge", "Sauge", false, Couleur.Parse("#2C6A4C"), Couleur.Parse("#F6F3EB"), Couleur.Parse("#FFFDF7")),
+        new("sauge-nuit", "Sauge nuit", true, Couleur.Parse("#8FCAA5"), Couleur.Parse("#111612"), Couleur.Parse("#1A211B")),
     ];
 
     /// <summary>Couleurs d'accent proposées en un clic (un champ libre « #RRGGBB » existe aussi).</summary>

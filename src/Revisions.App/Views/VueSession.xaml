@@ -18,6 +18,7 @@
     <Grid Background="{DynamicResource Fusion.Fond}">
         <!-- Halo diffus en haut de la page (un dégradé radial, pas un flou : léger à dessiner). -->
         <Rectangle Height="420" VerticalAlignment="Top" IsHitTestVisible="False" Fill="{DynamicResource Fusion.Halo}" />
+        <ds:GrilleReactive Height="420" VerticalAlignment="Top" />
 
         <Grid Margin="56,24,56,28" MaxWidth="1100">
             <Grid.RowDefinitions>
